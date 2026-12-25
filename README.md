@@ -55,4 +55,4 @@ A clean, lightweight, offline-first Android timetable reminder assistant built f
 
 ---
 
-<p align="center">CLOY v1.0 · Built by R. Naga Abhishek</p>
+<p align="center">CLOY v1.0 · Built by R NAGA ABISHEIK</p>

@@ -3,7 +3,7 @@
     <string name="app_name">CLOY</string>
     <string name="app_version">v1.0</string>
     <!-- Edit this line anytime to display your name in the quiet footer -->
-    <string name="builder_credit">CLOY v1.0 · Built by R. Naga Abhishek</string>
+    <string name="builder_credit">CLOY v1.0 · Built by R NAGA ABISHEIK</string>
     <string name="notification_channel_name">Class Reminders</string>
     <string name="notification_channel_desc">Offline alerts before your scheduled classes</string>
 
