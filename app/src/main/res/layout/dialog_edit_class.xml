@@ -29,6 +29,7 @@
             android:paddingHorizontal="10dp"
             android:layout_marginBottom="12dp" />
 
+        <!-- Clock Time Pickers (12-hour AM/PM — tap to open clock!) -->
         <LinearLayout
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
@@ -47,20 +48,33 @@
                     android:textColor="@color/cloy_text_tertiary"
                     android:textSize="10.5sp"
                     android:textStyle="bold" />
-                <EditText
-                    android:id="@+id/etStart"
+                <LinearLayout
+                    android:id="@+id/btnPickStart"
                     android:layout_width="match_parent"
-                    android:layout_height="44dp"
+                    android:layout_height="46dp"
                     android:layout_marginTop="4dp"
                     android:background="@drawable/bg_input"
-                    android:hint="9:00 AM"
+                    android:orientation="horizontal"
+                    android:gravity="center_vertical"
                     android:paddingHorizontal="12dp"
-                    android:textSize="13.5sp"
-                    android:textColor="@color/cloy_text"
-                    android:textColorHint="@color/cloy_text_tertiary"
-                    android:fontFeatureSettings="tnum"
-                    android:inputType="text"
-                    android:singleLine="true" />
+                    android:clickable="true"
+                    android:focusable="true">
+                    <ImageView
+                        android:layout_width="16dp"
+                        android:layout_height="16dp"
+                        android:src="@drawable/ic_nav_today"
+                        android:contentDescription="Clock" />
+                    <TextView
+                        android:id="@+id/tvStartPick"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:layout_marginStart="8dp"
+                        android:text="9:00 AM"
+                        android:textSize="13.5sp"
+                        android:textStyle="bold"
+                        android:textColor="@color/cloy_text"
+                        android:fontFeatureSettings="tnum" />
+                </LinearLayout>
             </LinearLayout>
             <LinearLayout
                 android:layout_width="0dp"
@@ -75,20 +89,33 @@
                     android:textColor="@color/cloy_text_tertiary"
                     android:textSize="10.5sp"
                     android:textStyle="bold" />
-                <EditText
-                    android:id="@+id/etEnd"
+                <LinearLayout
+                    android:id="@+id/btnPickEnd"
                     android:layout_width="match_parent"
-                    android:layout_height="44dp"
+                    android:layout_height="46dp"
                     android:layout_marginTop="4dp"
                     android:background="@drawable/bg_input"
-                    android:hint="9:50 AM"
+                    android:orientation="horizontal"
+                    android:gravity="center_vertical"
                     android:paddingHorizontal="12dp"
-                    android:textSize="13.5sp"
-                    android:textColor="@color/cloy_text"
-                    android:textColorHint="@color/cloy_text_tertiary"
-                    android:fontFeatureSettings="tnum"
-                    android:inputType="text"
-                    android:singleLine="true" />
+                    android:clickable="true"
+                    android:focusable="true">
+                    <ImageView
+                        android:layout_width="16dp"
+                        android:layout_height="16dp"
+                        android:src="@drawable/ic_nav_today"
+                        android:contentDescription="Clock" />
+                    <TextView
+                        android:id="@+id/tvEndPick"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:layout_marginStart="8dp"
+                        android:text="9:50 AM"
+                        android:textSize="13.5sp"
+                        android:textStyle="bold"
+                        android:textColor="@color/cloy_text"
+                        android:fontFeatureSettings="tnum" />
+                </LinearLayout>
             </LinearLayout>
         </LinearLayout>
 

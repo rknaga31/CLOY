@@ -1,5 +1,6 @@
 package app.cloy.ui;
 
+import android.app.TimePickerDialog;
 import android.content.ClipData;
 import android.content.ClipboardManager;
 import android.content.Context;
@@ -8,6 +9,7 @@ import android.view.View;
 import android.widget.ArrayAdapter;
 import android.widget.EditText;
 import android.widget.Spinner;
+import android.widget.TextView;
 import android.widget.Toast;
 
 import com.google.android.material.dialog.MaterialAlertDialogBuilder;
@@ -35,8 +37,10 @@ public final class UiDialogs {
                                            OnClassSaved onSave, OnClassDeleted onDelete) {
         View view = LayoutInflater.from(ctx).inflate(R.layout.dialog_edit_class, null);
         Spinner spDay = view.findViewById(R.id.spDayOrder);
-        EditText etStart = view.findViewById(R.id.etStart);
-        EditText etEnd = view.findViewById(R.id.etEnd);
+        View btnPickStart = view.findViewById(R.id.btnPickStart);
+        View btnPickEnd = view.findViewById(R.id.btnPickEnd);
+        TextView tvStartPick = view.findViewById(R.id.tvStartPick);
+        TextView tvEndPick = view.findViewById(R.id.tvEndPick);
         EditText etTitle = view.findViewById(R.id.etTitle);
         EditText etCode = view.findViewById(R.id.etCourseCode);
         EditText etRoom = view.findViewById(R.id.etRoom);
@@ -46,18 +50,47 @@ public final class UiDialogs {
         spDay.setAdapter(adapter);
 
         boolean isEdit = existing != null;
+        final int[] chosenStart = new int[]{isEdit ? existing.startMin : 540};
+        final int[] chosenEnd = new int[]{isEdit ? existing.endMin : 590};
+
         if (isEdit) {
             spDay.setSelection(Math.max(0, Math.min(4, existing.dayOrder - 1)));
-            etStart.setText(TimeUtil.format12(existing.startMin));
-            etEnd.setText(TimeUtil.format12(existing.endMin));
             etTitle.setText(existing.title);
             etCode.setText(existing.courseCode);
             etRoom.setText(existing.room);
         } else {
             spDay.setSelection(Math.max(0, Math.min(4, defaultDayOrder - 1)));
-            etStart.setText("9:00 AM");
-            etEnd.setText("9:50 AM");
         }
+
+        tvStartPick.setText(TimeUtil.format12(chosenStart[0]));
+        tvEndPick.setText(TimeUtil.format12(chosenEnd[0]));
+
+        btnPickStart.setOnClickListener(v -> {
+            int h = (chosenStart[0] / 60) % 24;
+            int m = chosenStart[0] % 60;
+            new TimePickerDialog(ctx, (picker, hourOfDay, minute) -> {
+                chosenStart[0] = hourOfDay * 60 + minute;
+                tvStartPick.setText(TimeUtil.format12(chosenStart[0]));
+                if (chosenEnd[0] <= chosenStart[0]) {
+                    chosenEnd[0] = Math.min(23 * 60 + 59, chosenStart[0] + 50);
+                    tvEndPick.setText(TimeUtil.format12(chosenEnd[0]));
+                }
+            }, h, m, false).show();
+        });
+
+        btnPickEnd.setOnClickListener(v -> {
+            int h = (chosenEnd[0] / 60) % 24;
+            int m = chosenEnd[0] % 60;
+            new TimePickerDialog(ctx, (picker, hourOfDay, minute) -> {
+                int picked = hourOfDay * 60 + minute;
+                if (picked <= chosenStart[0]) {
+                    Toast.makeText(ctx, "End time must be after start time", Toast.LENGTH_SHORT).show();
+                    return;
+                }
+                chosenEnd[0] = picked;
+                tvEndPick.setText(TimeUtil.format12(chosenEnd[0]));
+            }, h, m, false).show();
+        });
 
         MaterialAlertDialogBuilder builder = new MaterialAlertDialogBuilder(ctx, R.style.Theme_CLOY_Dialog)
                 .setTitle(isEdit ? "Edit class" : "Add class")
@@ -67,11 +100,11 @@ public final class UiDialogs {
                     String title = etTitle.getText().toString().trim();
                     String code = etCode.getText().toString().trim();
                     if (title.isEmpty() && code.isEmpty()) {
-                        Toast.makeText(ctx, "Enter a course name or code", Toast.LENGTH_SHORT).show();
+                        Toast.makeText(ctx, "Enter a course code or name", Toast.LENGTH_SHORT).show();
                         return;
                     }
-                    int startMin = TimeUtil.parseTimeToMinutes(etStart.getText().toString());
-                    int endMin = TimeUtil.parseTimeToMinutes(etEnd.getText().toString());
+                    int startMin = chosenStart[0];
+                    int endMin = chosenEnd[0];
                     if (endMin <= startMin) endMin = startMin + 50;
 
                     ClassEntry target = isEdit ? existing : new ClassEntry();

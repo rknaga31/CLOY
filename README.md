@@ -6,7 +6,7 @@ A clean, offline-first Android timetable reminder assistant built for **both stu
 
 ## Download (Android APK)
 
-- **Latest Release:** [Download `CLOY-v2.0.apk`](https://github.com/rknaga31/CLOY/releases/latest)
+- **Latest Release:** [Download `CLOY-v2.1.apk`](https://github.com/rknaga31/CLOY/releases/latest)
 - **Requirements:** Android 8.0+ (`minSdk 26`) · **No API keys, no internet permission required**
 
 > *Download the latest APK anytime from [Releases](https://github.com/rknaga31/CLOY/releases).*
@@ -54,4 +54,4 @@ A clean, offline-first Android timetable reminder assistant built for **both stu
 
 ---
 
-<p align="center">CLOY v2.0 · Built by R NAGA ABISHEIK</p>
+<p align="center">CLOY v2.1 · Built by R NAGA ABISHEIK</p>

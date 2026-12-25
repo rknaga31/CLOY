@@ -114,7 +114,7 @@ public class ReviewActivity extends AppCompatActivity {
             }
         }
 
-        chipTotal.setText(entries.size() + (entries.size() == 1 ? " class" : " classes"));
+        chipTotal.setText(entries.size() + (entries.size() == 1 ? " period" : " periods"));
         if (missing.isEmpty()) {
             chipMissing.setText("All rooms set");
             chipMissing.setBackgroundResource(R.drawable.bg_pill_ok);

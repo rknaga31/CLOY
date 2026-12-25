@@ -1,8 +1,8 @@
 {
-  "latestVersionCode": 7,
-  "latestVersionName": "2.0",
+  "latestVersionCode": 8,
+  "latestVersionName": "2.1",
   "downloadUrl": "https://github.com/rknaga31/CLOY/releases/latest",
-  "releaseNotes": "CLOY v2.0: Strict clean allowlist rebuild — ONLY Course Code (+ clean Course Name on Student sheets), 12-hour AM/PM timing, and Venue. Zero program/category/theory/lab/mixed text anywhere.",
+  "releaseNotes": "CLOY v2.1: Word-level uniform grid OCR solver (fixes missing last/middle periods & duplicates), exact period count pill on Review, and visual 12-hour AM/PM clock picker for adding/editing class times.",
   "announcement": {
     "id": 0,
     "active": false,
