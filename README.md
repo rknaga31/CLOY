@@ -37,7 +37,7 @@ A clean, offline-first Android timetable reminder assistant built for **both stu
 - **Microsoft Windows Defender Verified** — `CLOY-v2.3.apk` scanned cleanly with Microsoft Defender (`0 threats found`).
 - **SHA-256 Integrity Checksum (`CLOY-v2.3.apk`):**
   ```
-  B2D864BBAD5D3777AA090D625C93B2401A6F93901433EEA9E8C8B0939B958144
+  827F8784C07F6960D00E0C8D7CC290BAAE2B7C657933B89C411093C72FF8B1D6
   ```
 - *Note on Android / Google Play Protect:* Because this APK is distributed directly from GitHub (outside the Play Store), Android may show a standard *"Unknown developer / Install anyway"* prompt. You can verify the SHA-256 checksum above or inspect/build the open source code directly.
 

@@ -2,44 +2,96 @@
 <FrameLayout xmlns:android="http://schemas.android.com/apk/res/android"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
-    android:background="@color/cloy_bg">
+    android:background="@color/cloy_bg"
+    android:clipChildren="false"
+    android:clipToPadding="false">
 
-    <!-- Clean centered W2 Signature Script wordmark (letters alone — Instagram style) -->
-    <TextView
+    <!-- Centered W2 Signature Script wordmark split for M1 letter-by-letter reveal + sheen -->
+    <LinearLayout
+        android:id="@+id/wordmarkRow"
         android:layout_width="wrap_content"
         android:layout_height="wrap_content"
         android:layout_gravity="center"
-        android:fontFamily="cursive"
-        android:text="Cloy"
-        android:textColor="@color/cloy_text"
-        android:textSize="64sp"
-        android:textStyle="bold"
-        android:letterSpacing="0.01" />
+        android:clipChildren="false"
+        android:clipToPadding="false"
+        android:gravity="center_vertical"
+        android:orientation="horizontal"
+        android:paddingStart="6dp"
+        android:paddingEnd="8dp">
 
-    <!-- Quiet bottom signature -->
+        <TextView
+            android:id="@+id/tvCloyC"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:fontFamily="cursive"
+            android:includeFontPadding="false"
+            android:text="C"
+            android:textColor="@color/cloy_text"
+            android:textSize="64sp"
+            android:textStyle="bold" />
+
+        <TextView
+            android:id="@+id/tvCloyL"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:fontFamily="cursive"
+            android:includeFontPadding="false"
+            android:text="l"
+            android:textColor="@color/cloy_text"
+            android:textSize="64sp"
+            android:textStyle="bold" />
+
+        <TextView
+            android:id="@+id/tvCloyO"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:fontFamily="cursive"
+            android:includeFontPadding="false"
+            android:text="o"
+            android:textColor="@color/cloy_text"
+            android:textSize="64sp"
+            android:textStyle="bold" />
+
+        <TextView
+            android:id="@+id/tvCloyY"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:fontFamily="cursive"
+            android:includeFontPadding="false"
+            android:text="y"
+            android:textColor="@color/cloy_text"
+            android:textSize="64sp"
+            android:textStyle="bold" />
+    </LinearLayout>
+
+    <!-- S6 Tilted Autograph bottom signature -->
     <LinearLayout
+        android:id="@+id/sigRow"
         android:layout_width="wrap_content"
         android:layout_height="wrap_content"
         android:layout_gravity="bottom|center_horizontal"
         android:layout_marginBottom="40dp"
-        android:gravity="center_horizontal"
-        android:orientation="vertical">
+        android:alpha="0"
+        android:gravity="center_vertical"
+        android:orientation="horizontal"
+        android:rotation="-2.5">
+
+        <ImageView
+            android:layout_width="11dp"
+            android:layout_height="7dp"
+            android:layout_marginEnd="6dp"
+            android:importantForAccessibility="no"
+            android:src="@drawable/ic_sig_wave" />
+
         <TextView
+            android:id="@+id/tvSigText"
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
-            android:text="BUILT BY"
-            android:textColor="@color/cloy_text_tertiary"
-            android:textSize="10sp"
-            android:letterSpacing="0.16" />
-        <TextView
-            android:layout_width="wrap_content"
-            android:layout_height="wrap_content"
-            android:layout_marginTop="2dp"
-            android:text="R NAGA ABISHEIK"
+            android:fontFamily="cursive"
+            android:includeFontPadding="false"
+            android:letterSpacing="0.015"
             android:textColor="@color/cloy_text_secondary"
-            android:textSize="12sp"
-            android:textStyle="bold"
-            android:letterSpacing="0.06" />
+            android:textSize="14sp" />
     </LinearLayout>
 
 </FrameLayout>

@@ -34,5 +34,7 @@
     <color name="do_5">#8A4B5C</color>
     <color name="do_holiday">#CBD3DE</color>
 
+    <color name="cloy_sig_accent">#6096CA</color>
+    <color name="cloy_sheen_highlight">#6096CA</color>
     <color name="ic_launcher_bg">#1E3A5F</color>
 </resources>
