@@ -25,12 +25,11 @@ import app.cloy.alarm.AlarmScheduler;
 import app.cloy.alarm.NotificationHelper;
 import app.cloy.data.CloyDbHelper;
 import app.cloy.data.Prefs;
-import app.cloy.data.VenueRegistry;
 import app.cloy.util.GreetingUtil;
 
 public class SettingsFragment extends Fragment {
     private Prefs prefs;
-    private TextView tvPrefName, tvPrefGreeting, tvPrefRole, tvPrefLead, tvPrefTheme, tvPrefVenues;
+    private TextView tvPrefName, tvPrefGreeting, tvPrefRole, tvPrefLead, tvPrefTheme;
     private SwitchCompat swReminders;
 
     @Nullable
@@ -45,7 +44,6 @@ public class SettingsFragment extends Fragment {
         tvPrefRole = v.findViewById(R.id.tvPrefRole);
         tvPrefLead = v.findViewById(R.id.tvPrefLead);
         tvPrefTheme = v.findViewById(R.id.tvPrefTheme);
-        tvPrefVenues = v.findViewById(R.id.tvPrefVenues);
         swReminders = v.findViewById(R.id.swReminders);
 
         v.findViewById(R.id.rowName).setOnClickListener(x -> showNameDialog());
@@ -53,8 +51,6 @@ public class SettingsFragment extends Fragment {
         v.findViewById(R.id.rowRole).setOnClickListener(x -> showRoleDialog());
         v.findViewById(R.id.rowLeadTime).setOnClickListener(x -> showLeadDialog());
         v.findViewById(R.id.rowTheme).setOnClickListener(x -> showThemeDialog());
-        v.findViewById(R.id.rowManageVenues).setOnClickListener(x ->
-                startActivity(new Intent(requireContext(), ManageVenuesActivity.class)));
 
         v.findViewById(R.id.rowTestNotif).setOnClickListener(x -> {
             NotificationHelper.showClassNotification(
@@ -115,14 +111,6 @@ public class SettingsFragment extends Fragment {
 
         String theme = prefs.getThemeMode();
         tvPrefTheme.setText("dark".equals(theme) ? "Dark" : ("system".equals(theme) ? "Follow system" : "Light"));
-        int vc = VenueRegistry.get(requireContext()).getActiveCount();
-        tvPrefVenues.setText(vc + (vc == 1 ? " active venue" : " active venues"));
-    }
-
-    @Override
-    public void onResume() {
-        super.onResume();
-        if (tvPrefVenues != null) refresh();
     }
 
     private void showNameDialog() {

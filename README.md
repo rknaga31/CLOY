@@ -6,7 +6,7 @@ A clean, offline-first Android timetable reminder assistant built for **both stu
 
 ## Download (Android APK)
 
-- **Latest Release:** [Download `CLOY-v2.4.apk`](https://github.com/rknaga31/CLOY/releases/latest)
+- **Latest Release:** [Download `CLOY-v2.3.apk`](https://github.com/rknaga31/CLOY/releases/latest)
 - **Requirements:** Android 8.0+ (`minSdk 26`) · **No API keys, no internet permission required**
 
 > *Download the latest APK anytime from [Releases](https://github.com/rknaga31/CLOY/releases).*
@@ -20,7 +20,6 @@ A clean, offline-first Android timetable reminder assistant built for **both stu
 - **On-Device Offline Scanning** — Powered by bundled **Google ML Kit OCR** running directly on your phone. Zero API keys, zero accounts, zero servers.
 - **Offline Share Codes (`CLOY1:...`)** — One classmate verifies a timetable once, copies the compact text code, and shares it in the class group. Everyone imports it 100% offline.
 - **Personal & Calm UI** — Clean 12-hour **AM/PM** clock format, automatic time-based greeting (`Good morning` / `Good afternoon` / `Good evening` / `Hello` with optional name), and Light/Dark themes.
-- **Closed-Set Venue Registry (52 Official Venues)** — Bundled offline allowlist (`app/src/main/assets/venues_allowlist.json`) prevents hallucinated rooms for both faculty and students. Includes a searchable venue picker with **time-slot clash warnings** (explicit override allowed) and **Settings → Manage Venues** to add, rename, remove, or **Reset to Default 52 Venues**.
 
 ## How to Install
 
@@ -35,10 +34,10 @@ A clean, offline-first Android timetable reminder assistant built for **both stu
 - **100% Offline (Zero `INTERNET` Permission)** — CLOY does not even declare `android.permission.INTERNET` in `AndroidManifest.xml`. It is physically impossible for the app to upload your timetable or personal data anywhere.
 - **On-Device Google ML Model (ML Kit OCR)** — Timetable scanning runs directly inside your phone using Google's bundled **ML Kit Text Recognition** model (`com.google.mlkit:text-recognition:16.0.0`). Works even in Airplane Mode — zero API keys, zero cloud servers, zero accounts, and zero college portal passwords.
 - **Minimal Permissions & Hardened Storage** — Only requests notification/alarm permissions needed for offline class reminders. **No** contacts, SMS, camera, microphone, location, or internet access. Cloud backup is disabled (`android:allowBackup="false"`).
-- **Microsoft Windows Defender Verified** — `CLOY-v2.4.apk` scanned cleanly with Microsoft Defender (`0 threats found`).
-- **SHA-256 Integrity Checksum (`CLOY-v2.4.apk`):**
+- **Microsoft Windows Defender Verified** — `CLOY-v2.3.apk` scanned cleanly with Microsoft Defender (`0 threats found`).
+- **SHA-256 Integrity Checksum (`CLOY-v2.3.apk`):**
   ```
-  3A62339144B4FA5B56C391D2AB5B1C23DBAFFF43F5394324CFDCEB92D62CE7D3
+  1FA001B5F9537859937EB62F1250348A3BAC2209D54B3280B5C0CF6470E5F15C
   ```
 - *Note on Android / Google Play Protect:* Because this APK is distributed directly from GitHub (outside the Play Store), Android may show a standard *"Unknown developer / Install anyway"* prompt. You can verify the SHA-256 checksum above or inspect/build the open source code directly.
 
@@ -61,4 +60,4 @@ A clean, offline-first Android timetable reminder assistant built for **both stu
 
 ---
 
-<p align="center">CLOY v2.4 · Built by R NAGA ABISHEIK</p>
+<p align="center">CLOY v2.3 · Built by R NAGA ABISHEIK</p>

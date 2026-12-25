@@ -147,47 +147,16 @@
             android:singleLine="true"
             android:layout_marginBottom="10dp" />
 
-        <TextView
-            android:layout_width="wrap_content"
-            android:layout_height="wrap_content"
-            android:text="VENUE (ALLOWLIST)"
-            android:textColor="@color/cloy_text_tertiary"
-            android:textSize="10.5sp"
-            android:textStyle="bold"
-            android:letterSpacing="0.06"
-            android:layout_marginBottom="4dp" />
-
-        <LinearLayout
-            android:id="@+id/btnPickRoom"
+        <EditText
+            android:id="@+id/etRoom"
             android:layout_width="match_parent"
-            android:layout_height="46dp"
+            android:layout_height="44dp"
             android:background="@drawable/bg_input"
-            android:orientation="horizontal"
-            android:gravity="center_vertical"
+            android:hint="Venue (e.g. 8501A, LAB 305, 11410)"
             android:paddingHorizontal="12dp"
-            android:clickable="true"
-            android:focusable="true">
-            <ImageView
-                android:layout_width="16dp"
-                android:layout_height="16dp"
-                android:src="@drawable/ic_pin"
-                android:contentDescription="Venue" />
-            <TextView
-                android:id="@+id/tvRoomPick"
-                android:layout_width="0dp"
-                android:layout_height="wrap_content"
-                android:layout_weight="1"
-                android:layout_marginStart="8dp"
-                android:text="Select venue"
-                android:textSize="13.5sp"
-                android:textColor="@color/cloy_text_tertiary"
-                android:singleLine="true"
-                android:ellipsize="end" />
-            <ImageView
-                android:layout_width="16dp"
-                android:layout_height="16dp"
-                android:src="@drawable/ic_chevron_right"
-                android:contentDescription="Pick" />
-        </LinearLayout>
+            android:textSize="13.5sp"
+            android:textColor="@color/cloy_text"
+            android:textColorHint="@color/cloy_text_tertiary"
+            android:singleLine="true" />
     </LinearLayout>
 </ScrollView>
