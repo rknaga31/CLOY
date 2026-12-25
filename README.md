@@ -1,63 +1,61 @@
+<div align="center">
+
 # CLOY
 
-A clean, offline-first Android timetable reminder assistant built for **both students and faculty**.
+**A simple, 100% offline timetable & class reminder app for students and faculty.**
 
-> Day Order–synced semester calendar + instant class lookup + **10-minute-prior reminders** before every upcoming class (even with your screen locked and zero internet).
+<br />
 
-## Download (Android APK)
+<a href="https://github.com/rknaga31/CLOY/releases/latest">
+  <img src="https://img.shields.io/badge/DOWNLOAD_CLOY_v2.3_(APK)-1E3A5F?style=for-the-badge&logo=android&logoColor=white" alt="Download CLOY v2.3 APK" height="44" />
+</a>
 
-- **Latest Release:** [Download `CLOY-v2.3.apk`](https://github.com/rknaga31/CLOY/releases/latest)
-- **Requirements:** Android 8.0+ (`minSdk 26`) · **No API keys, no internet permission required**
+<br />
 
-> *Download the latest APK anytime from [Releases](https://github.com/rknaga31/CLOY/releases).*
+**[Direct Download: `CLOY-v2.3.apk`](https://github.com/rknaga31/CLOY/releases/latest)** · Android 8.0+ · ~44 MB · **Free & No Login**
 
-## Built for Both Students & Faculty
-
-- **Day Order–Synced Calendar** — Pre-loaded with the semester Day Order schedule (color-coded Day Order 1–5 & holidays). Automatically matches today's date to the right schedule, and lets you tap any date to mark a holiday or update its Day Order.
-- **10-Minute-Prior Offline Reminders** — Fires clean lock-screen alerts 10 minutes before your next class (customizable to 5 / 10 / 15 / 20 min), even during ongoing sessions or with your phone locked and offline. Automatically stays silent on holidays and weekends.
-- **Student Mode (2–3 Sheets Merged)** — Upload your Portal Registration sheet + colored Section Timetable screenshot; CLOY combines real non-zero venues from **both** images (ignoring all `0`s) and shows only **`Course Code · 12-hour AM/PM · Venue`** — zero course names, program names, theory, or practical noise.
-- **Faculty Mode (1 Sheet)** — Upload just your single faculty timetable; CLOY shows **`Course Code · Section/Class · 12-hour AM/PM · Venue`**, including prefixed codes (`211ENT1401`) and full venues (`8501A`, `8501B`, `11310A`, `LAB 305`, `CompBlk Ground Floor`).
-- **On-Device Offline Scanning** — Powered by bundled **Google ML Kit OCR** running directly on your phone. Zero API keys, zero accounts, zero servers.
-- **Offline Share Codes (`CLOY1:...`)** — One classmate verifies a timetable once, copies the compact text code, and shares it in the class group. Everyone imports it 100% offline.
-- **Personal & Calm UI** — Clean 12-hour **AM/PM** clock format, automatic time-based greeting (`Good morning` / `Good afternoon` / `Good evening` / `Hello` with optional name), and Light/Dark themes.
-
-## How to Install
-
-1. Download the `.apk` from the **Releases** page on your Android phone.
-2. Tap the downloaded file and allow **Install unknown apps** if prompted.
-3. Open **CLOY**, optionally enter your name, pick **Student** or **Faculty**, and upload your timetable (or paste a `CLOY1:...` share code).
-4. Allow **Notifications** when prompted.
-   - *Tip for Xiaomi/MIUI, Realme, Oppo, Vivo, and OnePlus:* go to **Settings → Battery optimization → Unrestricted** so alerts always fire on time.
-
-## Privacy, Offline AI & Security Verification
-
-- **100% Offline (Zero `INTERNET` Permission)** — CLOY does not even declare `android.permission.INTERNET` in `AndroidManifest.xml`. It is physically impossible for the app to upload your timetable or personal data anywhere.
-- **On-Device Google ML Model (ML Kit OCR)** — Timetable scanning runs directly inside your phone using Google's bundled **ML Kit Text Recognition** model (`com.google.mlkit:text-recognition:16.0.0`). Works even in Airplane Mode — zero API keys, zero cloud servers, zero accounts, and zero college portal passwords.
-- **Minimal Permissions & Hardened Storage** — Only requests notification/alarm permissions needed for offline class reminders. **No** contacts, SMS, camera, microphone, location, or internet access. Cloud backup is disabled (`android:allowBackup="false"`).
-- **Microsoft Windows Defender Verified** — `CLOY-v2.3.apk` scanned cleanly with Microsoft Defender (`0 threats found`).
-- **SHA-256 Integrity Checksum (`CLOY-v2.3.apk`):**
-  ```
-  9B081D1DDC63A36A1D196DDD3EC50CD49D0214D2DD8FC54A8669E76D2F86FEC2
-  ```
-- *Note on Android / Google Play Protect:* Because this APK is distributed directly from GitHub (outside the Play Store), Android may show a standard *"Unknown developer / Install anyway"* prompt. You can verify the SHA-256 checksum above or inspect/build the open source code directly.
-
-## Build From Source
-
-1. Open this folder in **Android Studio** (JDK 17, Android SDK 34).
-2. Let Gradle sync, then click **Run** or run:
-   ```bash
-   ./gradlew assembleDebug
-   ```
-3. The built APK is output to:
-   `app/build/outputs/apk/debug/app-debug.apk`
-
-## Roadmap
-
-- [ ] Optional remote announcement banner (via `cloy-meta.json` on GitHub)
-- [ ] In-app update prompt linking straight to GitHub Releases
-- [ ] Home screen widget showing next class and room
-- [ ] QR code export for offline share codes
+</div>
 
 ---
 
-<p align="center">CLOY v2.3 · Built by R NAGA ABISHEIK</p>
+## Why Use CLOY?
+
+- **76-day Day Order calendar synced** — Even Sem 2026–27 (DO 1–5), holidays, exams, events & deadlines built in.
+- **10-min reminders** — Alerts before your next class and room, even when your screen is locked.
+- **Works 100% offline** — No Wi-Fi or mobile data needed anywhere on campus.
+- **Snap once, ready to go** — Students merge 2–3 screenshots; Faculty upload 1 sheet. Edit or re-upload anytime.
+- **Smart quiet days** — Auto-silences on holidays, pauses during exam week, plus a one-tap **No class?** mute.
+
+---
+
+## Is It Safe & Secure? *(For Faculty, Staff & Students)*
+
+- **No `INTERNET` permission** — The app literally cannot upload your timetable or data anywhere.
+- **No login or passwords** — Never asks for your college portal password, phone number, or API keys.
+- **No sensitive access** — No contacts, SMS, camera, microphone, or location permissions. Cloud backup is off.
+- **On-device scanning** — Uses bundled Google ML Kit OCR directly on your phone (even in Airplane Mode).
+- **Virus checked** — Scanned with **Microsoft Windows Defender** (`0 threats found`).
+- **Open source** — Anyone can inspect or build the complete source code in this repository.
+
+> **Install note:** Because CLOY is shared directly on GitHub (not the Play Store), Android may show a normal *"Unknown developer / Install anyway"* message. You can verify the file using the checksum below.
+
+```text
+SHA-256 (CLOY-v2.3.apk):
+9B081D1DDC63A36A1D196DDD3EC50CD49D0214D2DD8FC54A8669E76D2F86FEC2
+```
+
+---
+
+## Easy 3-Step Setup
+
+1. Tap the **Download** button above on your Android phone and open `CLOY-v2.3.apk`.
+2. Choose **Student** or **Faculty**, then upload your timetable screenshot *(or paste a friend's `CLOY1:` code)*.
+3. Tap **Allow Notifications**.
+   - *Xiaomi / Realme / Oppo / Vivo / OnePlus:* Open **Settings → Battery optimization → Unrestricted** so reminders always ring on time.
+
+---
+
+<p align="center">
+  <b>CLOY v2.3</b> · Built by <b>R NAGA ABISHEIK</b><br />
+  Bugs or suggestions: <a href="mailto:nagaabisheik.r@gmail.com">nagaabisheik.r@gmail.com</a>
+</p>
