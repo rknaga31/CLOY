@@ -30,7 +30,7 @@ import app.cloy.util.GreetingUtil;
 public class SettingsFragment extends Fragment {
     private Prefs prefs;
     private TextView tvPrefName, tvPrefGreeting, tvPrefRole, tvPrefLead, tvPrefTheme;
-    private SwitchCompat swReminders;
+    private SwitchCompat swReminders, swExamPause, swFeeAlert;
 
     @Nullable
     @Override
@@ -45,10 +45,15 @@ public class SettingsFragment extends Fragment {
         tvPrefLead = v.findViewById(R.id.tvPrefLead);
         tvPrefTheme = v.findViewById(R.id.tvPrefTheme);
         swReminders = v.findViewById(R.id.swReminders);
+        swExamPause = v.findViewById(R.id.swExamPause);
+        swFeeAlert = v.findViewById(R.id.swFeeAlert);
 
         TextView tvFeedbackEmail = v.findViewById(R.id.tvFeedbackEmail);
         tvFeedbackEmail.setPaintFlags(tvFeedbackEmail.getPaintFlags() | android.graphics.Paint.UNDERLINE_TEXT_FLAG);
 
+        v.findViewById(R.id.rowFeatures).setOnClickListener(x -> UiDialogs.showQuickGuideSheet(requireContext()));
+        v.findViewById(R.id.rowReupload).setOnClickListener(x ->
+                startActivity(new Intent(requireContext(), ImportActivity.class)));
         v.findViewById(R.id.rowShareApp).setOnClickListener(x -> UiDialogs.shareApp(requireContext()));
         v.findViewById(R.id.rowFeedback).setOnClickListener(x -> UiDialogs.openFeedbackEmail(requireContext()));
 
@@ -97,6 +102,18 @@ public class SettingsFragment extends Fragment {
             AlarmScheduler.rescheduleAll(requireContext());
         });
 
+        swExamPause.setChecked(prefs.isExamPauseEnabled());
+        swExamPause.setOnCheckedChangeListener((btn, checked) -> {
+            prefs.setExamPauseEnabled(checked);
+            AlarmScheduler.rescheduleAll(requireContext());
+        });
+
+        swFeeAlert.setChecked(prefs.isFeeAlertEnabled());
+        swFeeAlert.setOnCheckedChangeListener((btn, checked) -> {
+            prefs.setFeeAlertEnabled(checked);
+            AlarmScheduler.rescheduleAll(requireContext());
+        });
+
         refresh();
         return v;
     }
@@ -113,7 +130,7 @@ public class SettingsFragment extends Fragment {
         tvPrefGreeting.setText(styleLabel + " · \"" + GreetingUtil.formatGreeting(name, style) + "\"");
 
         tvPrefRole.setText(prefs.isFaculty() ? "Faculty (single sheet)" : "Student (2–3 sheets)");
-        tvPrefLead.setText(prefs.getReminderMinutes() + " min before");
+        tvPrefLead.setText(prefs.getReminderMinutes() + " min before your next class");
 
         String theme = prefs.getThemeMode();
         tvPrefTheme.setText("dark".equals(theme) ? "Dark" : ("system".equals(theme) ? "Follow system" : "Light"));

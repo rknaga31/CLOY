@@ -13,66 +13,190 @@
         android:paddingTop="22dp"
         android:paddingBottom="24dp">
 
-        <!-- Personal Time-Aware Greeting Header -->
+        <!-- Full-width Greeting Header (No Cloy wordmark, no boxy icons, zero clipping) -->
+        <TextView
+            android:id="@+id/tvGreeting"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:text="Good morning"
+            android:textColor="@color/cloy_text"
+            android:textSize="24sp"
+            android:textStyle="bold"
+            android:maxLines="2"
+            android:lineSpacingExtra="1dp" />
+
         <LinearLayout
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:orientation="horizontal"
             android:gravity="center_vertical"
-            android:layout_marginBottom="18dp">
-
-            <LinearLayout
-                android:layout_width="0dp"
-                android:layout_height="wrap_content"
-                android:layout_weight="1"
-                android:orientation="vertical">
-                <TextView
-                    android:id="@+id/tvGreeting"
-                    android:layout_width="match_parent"
-                    android:layout_height="wrap_content"
-                    android:text="Good morning"
-                    android:textColor="@color/cloy_text"
-                    android:textSize="22sp"
-                    android:textStyle="bold"
-                    android:maxLines="1"
-                    android:ellipsize="end" />
-                <TextView
-                    android:id="@+id/tvTodayDate"
-                    android:layout_width="match_parent"
-                    android:layout_height="wrap_content"
-                    android:layout_marginTop="2dp"
-                    android:text="Fri, 25 Dec · Offline ready"
-                    android:textColor="@color/cloy_text_secondary"
-                    android:textSize="12.5sp" />
-            </LinearLayout>
+            android:layout_marginTop="4dp"
+            android:layout_marginBottom="14dp">
 
             <TextView
-                android:id="@+id/badgeDayOrder"
+                android:id="@+id/tvTodayDate"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:text="Fri, 25 Dec · Offline ready"
+                android:textColor="@color/cloy_text_secondary"
+                android:textSize="12.5sp" />
+
+            <LinearLayout
+                android:id="@+id/pillDayOrderWrap"
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
                 android:layout_marginStart="8dp"
                 android:background="@drawable/bg_pill_accent"
-                android:paddingHorizontal="12dp"
-                android:paddingVertical="6dp"
-                android:text="DO 1"
-                android:textColor="@color/cloy_accent"
-                android:textSize="12sp"
-                android:textStyle="bold" />
+                android:gravity="center_vertical"
+                android:orientation="horizontal"
+                android:paddingHorizontal="9dp"
+                android:paddingVertical="3dp">
+                <View
+                    android:id="@+id/dotDayOrder"
+                    android:layout_width="6dp"
+                    android:layout_height="6dp"
+                    android:layout_marginEnd="5dp" />
+                <TextView
+                    android:id="@+id/badgeDayOrder"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:text="DO 1"
+                    android:textColor="@color/cloy_accent"
+                    android:textSize="11sp"
+                    android:textStyle="bold" />
+            </LinearLayout>
+
+            <View
+                android:layout_width="0dp"
+                android:layout_height="1dp"
+                android:layout_weight="1" />
+
+            <ImageView
+                android:id="@+id/btnQuickGuide"
+                android:layout_width="34dp"
+                android:layout_height="34dp"
+                android:padding="7dp"
+                android:background="?attr/selectableItemBackgroundBorderless"
+                android:src="@drawable/ic_info_circle"
+                android:contentDescription="Quick guide"
+                android:clickable="true"
+                android:focusable="true" />
 
             <ImageView
                 android:id="@+id/btnShareApp"
-                android:layout_width="36dp"
-                android:layout_height="36dp"
-                android:layout_marginStart="6dp"
+                android:layout_width="34dp"
+                android:layout_height="34dp"
+                android:layout_marginStart="2dp"
                 android:padding="8dp"
-                android:background="@drawable/bg_card"
+                android:background="?attr/selectableItemBackgroundBorderless"
                 android:src="@drawable/ic_share_nodes"
                 android:contentDescription="Share CLOY"
                 android:clickable="true"
                 android:focusable="true" />
         </LinearLayout>
 
-        <!-- Up Next / Holiday Hero Card -->
+        <!-- Quiet Upcoming Event / Deadline / Exam Strip (shown only when within 7 days) -->
+        <LinearLayout
+            android:id="@+id/stripHeadsUp"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:visibility="gone"
+            android:orientation="horizontal"
+            android:gravity="center_vertical"
+            android:paddingHorizontal="12dp"
+            android:paddingVertical="9dp"
+            android:layout_marginBottom="12dp"
+            android:clickable="true"
+            android:focusable="true">
+            <View
+                android:id="@+id/dotHeadsUp"
+                android:layout_width="7dp"
+                android:layout_height="7dp"
+                android:layout_marginEnd="8dp" />
+            <TextView
+                android:id="@+id/tvHeadsUp"
+                android:layout_width="0dp"
+                android:layout_height="wrap_content"
+                android:layout_weight="1"
+                android:maxLines="1"
+                android:ellipsize="end"
+                android:text="In 3 days · New Year"
+                android:textSize="12sp"
+                android:textStyle="bold" />
+            <ImageView
+                android:layout_width="14dp"
+                android:layout_height="14dp"
+                android:src="@drawable/ic_chevron_right"
+                android:contentDescription="Open calendar" />
+        </LinearLayout>
+
+        <!-- Exam-week pause notice -->
+        <LinearLayout
+            android:id="@+id/stripExamPause"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:visibility="gone"
+            android:background="@drawable/bg_card"
+            android:orientation="horizontal"
+            android:gravity="center_vertical"
+            android:paddingHorizontal="12dp"
+            android:paddingVertical="8dp"
+            android:layout_marginBottom="12dp">
+            <TextView
+                android:layout_width="0dp"
+                android:layout_height="wrap_content"
+                android:layout_weight="1"
+                android:text="Regular class alerts during exams"
+                android:textColor="@color/cloy_text_secondary"
+                android:textSize="11.5sp" />
+            <TextView
+                android:id="@+id/btnExamPauseToggle"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:paddingHorizontal="10dp"
+                android:paddingVertical="4dp"
+                android:text="Paused"
+                android:textSize="11sp"
+                android:textStyle="bold"
+                android:clickable="true"
+                android:focusable="true" />
+        </LinearLayout>
+
+        <!-- Today / Next Day Pill Switcher -->
+        <LinearLayout
+            android:id="@+id/daySwitchRow"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:visibility="gone"
+            android:background="@drawable/bg_pill_muted"
+            android:orientation="horizontal"
+            android:padding="3dp"
+            android:layout_marginBottom="14dp">
+            <TextView
+                android:id="@+id/btnTabToday"
+                android:layout_width="0dp"
+                android:layout_height="34dp"
+                android:layout_weight="1"
+                android:gravity="center"
+                android:text="Today"
+                android:textSize="12.5sp"
+                android:textStyle="bold"
+                android:clickable="true"
+                android:focusable="true" />
+            <TextView
+                android:id="@+id/btnTabNextDay"
+                android:layout_width="0dp"
+                android:layout_height="34dp"
+                android:layout_weight="1"
+                android:gravity="center"
+                android:text="Next Day"
+                android:textSize="12.5sp"
+                android:textStyle="bold"
+                android:clickable="true"
+                android:focusable="true" />
+        </LinearLayout>
+
+        <!-- Up Next / Ongoing / Holiday Hero Card -->
         <LinearLayout
             android:id="@+id/cardHero"
             android:layout_width="match_parent"
@@ -93,15 +217,36 @@
                 android:orientation="vertical"
                 android:padding="16dp">
 
-                <TextView
-                    android:id="@+id/tvHeroLabel"
-                    android:layout_width="wrap_content"
+                <LinearLayout
+                    android:layout_width="match_parent"
                     android:layout_height="wrap_content"
-                    android:text="UP NEXT"
-                    android:textColor="@color/cloy_accent"
-                    android:textSize="10.5sp"
-                    android:textStyle="bold"
-                    android:letterSpacing="0.07" />
+                    android:orientation="horizontal"
+                    android:gravity="center_vertical">
+                    <TextView
+                        android:id="@+id/tvHeroLabel"
+                        android:layout_width="0dp"
+                        android:layout_height="wrap_content"
+                        android:layout_weight="1"
+                        android:text="UP NEXT"
+                        android:textColor="@color/cloy_accent"
+                        android:textSize="10.5sp"
+                        android:textStyle="bold"
+                        android:letterSpacing="0.07" />
+                    <TextView
+                        android:id="@+id/btnMuteToday"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:visibility="gone"
+                        android:background="@drawable/bg_pill_muted"
+                        android:paddingHorizontal="9dp"
+                        android:paddingVertical="3dp"
+                        android:text="No class?"
+                        android:textColor="@color/cloy_text_secondary"
+                        android:textSize="10.5sp"
+                        android:textStyle="bold"
+                        android:clickable="true"
+                        android:focusable="true" />
+                </LinearLayout>
 
                 <TextView
                     android:id="@+id/tvHeroTitle"
@@ -151,6 +296,16 @@
                     android:textSize="12.5sp"
                     android:lineSpacingExtra="2dp"
                     android:fontFeatureSettings="tnum" />
+
+                <ProgressBar
+                    android:id="@+id/progressHero"
+                    style="?android:attr/progressBarStyleHorizontal"
+                    android:layout_width="match_parent"
+                    android:layout_height="5dp"
+                    android:layout_marginTop="10dp"
+                    android:max="100"
+                    android:progress="50"
+                    android:visibility="gone" />
 
                 <LinearLayout
                     android:id="@+id/heroEmptyActions"

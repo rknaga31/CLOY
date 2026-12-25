@@ -53,7 +53,7 @@ public final class NotificationHelper {
                 PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE
         );
 
-        String subHeader = leadMin > 0 ? "in " + leadMin + " min" : "Starting now";
+        String subHeader = leadMin > 0 ? "in " + leadMin + " min" : (leadMin < 0 ? "Reminder" : "Starting now");
         NotificationCompat.Builder b = new NotificationCompat.Builder(ctx, CHANNEL_ID)
                 .setSmallIcon(R.drawable.ic_notif_bell)
                 .setColor(ContextCompat.getColor(ctx, R.color.cloy_accent))

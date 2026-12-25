@@ -12,6 +12,7 @@ import android.widget.Spinner;
 import android.widget.TextView;
 import android.widget.Toast;
 
+import com.google.android.material.bottomsheet.BottomSheetDialog;
 import com.google.android.material.dialog.MaterialAlertDialogBuilder;
 
 import java.util.List;
@@ -239,6 +240,14 @@ public final class UiDialogs {
         } catch (Exception e) {
             Toast.makeText(ctx, "Mail: " + IntroActivity.FEEDBACK_EMAIL, Toast.LENGTH_LONG).show();
         }
+    }
+
+    public static void showQuickGuideSheet(Context ctx) {
+        BottomSheetDialog dialog = new BottomSheetDialog(ctx);
+        View sheet = LayoutInflater.from(ctx).inflate(R.layout.sheet_quick_guide, null);
+        sheet.findViewById(R.id.btnQuickGuideGotIt).setOnClickListener(v -> dialog.dismiss());
+        dialog.setContentView(sheet);
+        dialog.show();
     }
 
     public static int dp(Context ctx, int value) {

@@ -6,6 +6,7 @@ import android.content.Context;
 import android.content.Intent;
 import android.os.Build;
 import app.cloy.data.CalendarDay;
+import app.cloy.data.CampusEvents;
 import app.cloy.data.ClassEntry;
 import app.cloy.data.CloyDbHelper;
 import app.cloy.data.Prefs;
@@ -19,6 +20,7 @@ import java.util.Locale;
 
 public final class AlarmScheduler {
     private static final int MAX_ALARMS = 40;
+    private static final int[] FEE_ALERT_IDS = {2001, 2002};
     private static final String ACTION_FIRE = "app.cloy.action.CLASS_REMINDER";
 
     private AlarmScheduler() {}
@@ -27,21 +29,40 @@ public final class AlarmScheduler {
         cancelAll(ctx);
 
         Prefs prefs = new Prefs(ctx);
-        if (!prefs.isRemindersEnabled()) return;
-
         AlarmManager am = (AlarmManager) ctx.getSystemService(Context.ALARM_SERVICE);
         if (am == null) return;
 
-        int leadMin = prefs.getReminderMinutes();
-        CloyDbHelper db = CloyDbHelper.get(ctx);
-        String todayIso = TimeUtil.todayIso();
-        List<CalendarDay> days = db.getUpcomingWorkingDays(todayIso, 10);
-
         long now = System.currentTimeMillis();
         SimpleDateFormat isoFmt = new SimpleDateFormat("yyyy-MM-dd", Locale.US);
+
+        // Schedule gentle offline tuition fee deadline alerts (2 days prior + morning of)
+        if (prefs.isFeeAlertEnabled()) {
+            scheduleOneShotAlert(ctx, am, isoFmt, now, FEE_ALERT_IDS[0],
+                    "2027-01-20", 9, 0,
+                    "Tuition fee due in 2 days",
+                    "Last date: 22 Jan 2027");
+            scheduleOneShotAlert(ctx, am, isoFmt, now, FEE_ALERT_IDS[1],
+                    "2027-01-22", 8, 30,
+                    "Tuition fee due today",
+                    "Last date for paying tuition fees");
+        }
+
+        if (!prefs.isRemindersEnabled()) return;
+
+        int leadMin = prefs.getReminderMinutes();
+        boolean examPause = prefs.isExamPauseEnabled();
+        String mutedDate = prefs.getMutedDateIso();
+        CloyDbHelper db = CloyDbHelper.get(ctx);
+        String todayIso = TimeUtil.todayIso();
+        List<CalendarDay> days = db.getUpcomingWorkingDays(todayIso, 14);
+
         int reqCode = 1000;
 
         for (CalendarDay day : days) {
+            if (CampusEvents.isHoliday(day.dateIso)) continue;
+            if (day.dateIso.equals(mutedDate)) continue;
+            if (examPause && CampusEvents.isExamDate(day.dateIso)) continue;
+
             Date dateObj;
             try {
                 dateObj = isoFmt.parse(day.dateIso);
@@ -92,17 +113,53 @@ public final class AlarmScheduler {
         AlarmManager am = (AlarmManager) ctx.getSystemService(Context.ALARM_SERVICE);
         if (am == null) return;
         for (int i = 1000; i < 1000 + MAX_ALARMS; i++) {
+            cancelOne(ctx, am, i);
+        }
+        for (int id : FEE_ALERT_IDS) {
+            cancelOne(ctx, am, id);
+        }
+    }
+
+    private static void cancelOne(Context ctx, AlarmManager am, int reqCode) {
+        Intent intent = new Intent(ctx, ClassReminderReceiver.class);
+        intent.setAction(ACTION_FIRE);
+        PendingIntent pi = PendingIntent.getBroadcast(
+                ctx, reqCode, intent,
+                PendingIntent.FLAG_NO_CREATE | PendingIntent.FLAG_IMMUTABLE
+        );
+        if (pi != null) {
+            am.cancel(pi);
+            pi.cancel();
+        }
+    }
+
+    private static void scheduleOneShotAlert(Context ctx, AlarmManager am, SimpleDateFormat isoFmt,
+                                             long now, int reqCode, String dateIso, int hour, int minute,
+                                             String title, String subtitle) {
+        try {
+            Date dateObj = isoFmt.parse(dateIso);
+            if (dateObj == null) return;
+            Calendar cal = Calendar.getInstance();
+            cal.setTime(dateObj);
+            cal.set(Calendar.HOUR_OF_DAY, hour);
+            cal.set(Calendar.MINUTE, minute);
+            cal.set(Calendar.SECOND, 0);
+            cal.set(Calendar.MILLISECOND, 0);
+            if (cal.getTimeInMillis() <= now + 15000L) return;
+
             Intent intent = new Intent(ctx, ClassReminderReceiver.class);
             intent.setAction(ACTION_FIRE);
+            intent.putExtra("notif_id", reqCode);
+            intent.putExtra("title", title);
+            intent.putExtra("subtitle", subtitle);
+            intent.putExtra("lead_min", -1);
+
             PendingIntent pi = PendingIntent.getBroadcast(
-                    ctx, i, intent,
-                    PendingIntent.FLAG_NO_CREATE | PendingIntent.FLAG_IMMUTABLE
+                    ctx, reqCode, intent,
+                    PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE
             );
-            if (pi != null) {
-                am.cancel(pi);
-                pi.cancel();
-            }
-        }
+            scheduleExactSafe(am, cal.getTimeInMillis(), pi);
+        } catch (Exception ignored) {}
     }
 
     private static void scheduleExactSafe(AlarmManager am, long whenMillis, PendingIntent pi) {

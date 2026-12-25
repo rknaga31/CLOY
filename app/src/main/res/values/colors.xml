@@ -36,5 +36,23 @@
 
     <color name="cloy_sig_accent">#6096CA</color>
     <color name="cloy_sheen_highlight">#6096CA</color>
+
+    <!-- Event tints (calm light mode) -->
+    <color name="ev_holiday_bg">#ECFDF3</color>
+    <color name="ev_holiday_text">#166534</color>
+    <color name="ev_holiday_dot">#2B7A69</color>
+    <color name="ev_exam_bg">#FEF2F2</color>
+    <color name="ev_exam_text">#991B1B</color>
+    <color name="ev_exam_dot">#DC2626</color>
+    <color name="ev_event_bg">#EFF6FF</color>
+    <color name="ev_event_text">#1E3A8A</color>
+    <color name="ev_event_dot">#3B6B9A</color>
+    <color name="ev_deadline_bg">#FFFBEB</color>
+    <color name="ev_deadline_text">#92400E</color>
+    <color name="ev_deadline_dot">#D97706</color>
+    <color name="ev_milestone_bg">#F5F3FF</color>
+    <color name="ev_milestone_text">#5B21B6</color>
+    <color name="ev_milestone_dot">#7C3AED</color>
+
     <color name="ic_launcher_bg">#1E3A5F</color>
 </resources>

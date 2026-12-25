@@ -12,6 +12,9 @@ public class Prefs {
     private static final String KEY_ROLE = "role"; // student, faculty
     private static final String KEY_REMINDERS = "reminders_enabled";
     private static final String KEY_REMINDER_MIN = "reminder_minutes";
+    private static final String KEY_EXAM_PAUSE = "exam_pause_enabled";
+    private static final String KEY_FEE_ALERT = "fee_alert_enabled";
+    private static final String KEY_MUTED_DATE = "muted_date_iso";
     private static final String KEY_THEME = "theme_mode"; // system, light, dark
 
     private final SharedPreferences sp;
@@ -41,6 +44,16 @@ public class Prefs {
 
     public int getReminderMinutes() { return sp.getInt(KEY_REMINDER_MIN, 10); }
     public void setReminderMinutes(int min) { sp.edit().putInt(KEY_REMINDER_MIN, min).apply(); }
+
+    public boolean isExamPauseEnabled() { return sp.getBoolean(KEY_EXAM_PAUSE, true); }
+    public void setExamPauseEnabled(boolean v) { sp.edit().putBoolean(KEY_EXAM_PAUSE, v).apply(); }
+
+    public boolean isFeeAlertEnabled() { return sp.getBoolean(KEY_FEE_ALERT, true); }
+    public void setFeeAlertEnabled(boolean v) { sp.edit().putBoolean(KEY_FEE_ALERT, v).apply(); }
+
+    public String getMutedDateIso() { return sp.getString(KEY_MUTED_DATE, ""); }
+    public void setMutedDateIso(String iso) { sp.edit().putString(KEY_MUTED_DATE, iso == null ? "" : iso).apply(); }
+    public boolean isDateMuted(String iso) { return iso != null && iso.equals(getMutedDateIso()); }
 
     public String getThemeMode() { return sp.getString(KEY_THEME, "light"); }
     public void setThemeMode(String mode) { sp.edit().putString(KEY_THEME, mode).apply(); }
