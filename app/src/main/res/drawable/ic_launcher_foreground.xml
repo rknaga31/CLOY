@@ -4,14 +4,47 @@
     android:height="108dp"
     android:viewportWidth="108"
     android:viewportHeight="108">
-    <!-- #1 Open Orbit: sculpted white arc + soft sky-blue accent dot -->
-    <path
-        android:pathData="M72.5,36.5 A26,26 0 1,0 72.5,71.5"
-        android:fillColor="#00000000"
-        android:strokeColor="#FFFFFF"
-        android:strokeWidth="11"
-        android:strokeLineCap="round" />
-    <path
-        android:pathData="M71,54 m-6.5,0 a6.5,6.5 0 1,0 13,0 a6.5,6.5 0 1,0 -13,0"
-        android:fillColor="#93C5FD" />
+    <!-- T3 Live Stacked Card scaled slightly for generous adaptive-icon safe zone -->
+    <group
+        android:pivotX="54"
+        android:pivotY="54"
+        android:scaleX="0.92"
+        android:scaleY="0.92">
+
+        <!-- Back tilted schedule sheet -->
+        <group
+            android:pivotX="54"
+            android:pivotY="54"
+            android:rotation="-11">
+            <path
+                android:fillColor="#DCE6F2"
+                android:pathData="M36,26 L68,26 Q80,26 80,38 L80,72 Q80,84 68,84 L36,84 Q24,84 24,72 L24,38 Q24,26 36,26 Z" />
+        </group>
+
+        <!-- Front navy active timetable card -->
+        <group
+            android:pivotX="54"
+            android:pivotY="54"
+            android:rotation="6">
+            <path
+                android:fillColor="#1E3A5F"
+                android:pathData="M38,24 L70,24 Q82,24 82,36 L82,72 Q82,84 70,84 L38,84 Q26,84 26,72 L26,36 Q26,24 38,24 Z" />
+            <!-- Top slot bar (sky blue) -->
+            <path
+                android:fillColor="#93C5FD"
+                android:pathData="M39,36 L57,36 Q60,36 60,39 Q60,42 57,42 L39,42 Q36,42 36,39 Q36,36 39,36 Z" />
+            <!-- Active class highlight dot (amber) -->
+            <path
+                android:fillColor="#FBBF24"
+                android:pathData="M69,34.5 A4.5,4.5 0 1,1 68.999,34.5 Z" />
+            <!-- Middle slot bar (white) -->
+            <path
+                android:fillColor="#FFFFFF"
+                android:pathData="M39,49 L69,49 Q72,49 72,52 Q72,55 69,55 L39,55 Q36,55 36,52 Q36,49 39,49 Z" />
+            <!-- Bottom slot bar (soft white) -->
+            <path
+                android:fillColor="#73FFFFFF"
+                android:pathData="M39,62 L61,62 Q64,62 64,65 Q64,68 61,68 L39,68 Q36,68 36,65 Q36,62 39,62 Z" />
+        </group>
+    </group>
 </vector>
