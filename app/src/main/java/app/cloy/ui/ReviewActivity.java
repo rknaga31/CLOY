@@ -171,15 +171,15 @@ public class ReviewActivity extends AppCompatActivity {
                     ClassEntry finalTarget = rawTarget;
                     UiDialogs.showEditClassDialog(this, finalTarget, selectedDay,
                             updated -> {
-                                if (!updated.isMissingRoom()) {
-                                    boolean fac = new app.cloy.data.Prefs(this).isFaculty();
-                                    String key = updated.getCourseKey();
-                                    for (ClassEntry r : entries) {
-                                        boolean sameGroup = r.getCourseKey().equals(key)
-                                                && (!fac || r.faculty.equalsIgnoreCase(updated.faculty));
-                                        if (sameGroup && r.isMissingRoom()) {
-                                            r.room = updated.room;
-                                        }
+                                boolean fac = new app.cloy.data.Prefs(this).isFaculty();
+                                String key = updated.getCourseKey();
+                                for (ClassEntry r : entries) {
+                                    if (!r.getCourseKey().equals(key)) continue;
+                                    if (!updated.title.isEmpty() && r.title.isEmpty()) {
+                                        r.title = updated.title;
+                                    }
+                                    if (!updated.isMissingRoom() && (!fac || r.faculty.equalsIgnoreCase(updated.faculty)) && r.isMissingRoom()) {
+                                        r.room = updated.room;
                                     }
                                 }
                                 render();
@@ -202,17 +202,9 @@ public class ReviewActivity extends AppCompatActivity {
         ((TextView) card.findViewById(R.id.tvEndTime)).setText(TimeUtil.format12(e.endMin));
         ((TextView) card.findViewById(R.id.tvClassTitle)).setText(e.getDisplayTitle());
 
-        TextView metaTv = card.findViewById(R.id.tvClassMeta);
-        if (e.faculty != null && !e.faculty.trim().isEmpty()) {
-            metaTv.setText(e.faculty.trim());
-            metaTv.setVisibility(View.VISIBLE);
-        } else {
-            metaTv.setVisibility(View.GONE);
-        }
-
         TextView roomPill = card.findViewById(R.id.tvRoomPill);
         if (e.isMissingRoom()) {
-            roomPill.setText("Set room");
+            roomPill.setText("Set venue");
             roomPill.setBackgroundResource(R.drawable.bg_warn_card);
             roomPill.setTextColor(ContextCompat.getColor(this, R.color.cloy_warn_text));
         } else {

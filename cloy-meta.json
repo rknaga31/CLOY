@@ -1,8 +1,8 @@
 {
-  "latestVersionCode": 6,
-  "latestVersionName": "1.5",
+  "latestVersionCode": 7,
+  "latestVersionName": "2.0",
   "downloadUrl": "https://github.com/rknaga31/CLOY/releases/latest",
-  "releaseNotes": "CLOY v1.5: Optimized Faculty timetable scanning — 3-digit course code prefixes (211ENT1401, 215EXS3201), section/batch parsing (25S07, CBCS ENT4), per-section room isolation, auto faculty-sheet detection, and clean 12-hour AM/PM display.",
+  "releaseNotes": "CLOY v2.0: Strict clean allowlist rebuild — ONLY Course Code (+ clean Course Name on Student sheets), 12-hour AM/PM timing, and Venue. Zero program/category/theory/lab/mixed text anywhere.",
   "announcement": {
     "id": 0,
     "active": false,

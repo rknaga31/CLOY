@@ -6,7 +6,7 @@ A clean, offline-first Android timetable reminder assistant built for **both stu
 
 ## Download (Android APK)
 
-- **Latest Release:** [Download `CLOY-v1.5.apk`](https://github.com/rknaga31/CLOY/releases/latest)
+- **Latest Release:** [Download `CLOY-v2.0.apk`](https://github.com/rknaga31/CLOY/releases/latest)
 - **Requirements:** Android 8.0+ (`minSdk 26`) · **No API keys, no internet permission required**
 
 > *Download the latest APK anytime from [Releases](https://github.com/rknaga31/CLOY/releases).*
@@ -15,8 +15,8 @@ A clean, offline-first Android timetable reminder assistant built for **both stu
 
 - **Day Order–Synced Calendar** — Pre-loaded with the semester Day Order schedule (color-coded Day Order 1–5 & holidays). Automatically matches today's date to the right schedule, and lets you tap any date to mark a holiday or update its Day Order.
 - **10-Minute-Prior Offline Reminders** — Fires clean lock-screen alerts 10 minutes before your next class (customizable to 5 / 10 / 15 / 20 min), even during ongoing sessions or with your phone locked and offline. Automatically stays silent on holidays and weekends.
-- **Student Mode (2–3 Sheets Merged)** — Upload your Portal Registration sheet + Section Timetable screenshot; CLOY keeps your personal free hours, merges missing rooms, and displays clean **`Course Code — Course Name · Time · Venue`** cards.
-- **Faculty Mode (1 Sheet)** — Upload just your single faculty timetable. CLOY automatically reads course codes (including prefixed codes like `211ENT1401`), **sections/batches** (`25S07`, `CBCS ENT4`), and per-section venues (`11410`, `CompBlk Ground Floor`) — keeping every section separate.
+- **Student Mode (2–3 Sheets Merged)** — Upload your Portal Registration sheet + Section Timetable screenshot; CLOY keeps only **`Course Code — Course Name · 12-hour AM/PM · Venue`** (or just **`Course Code`** if a clean name isn't present — no program names, categories, theory, or lab noise).
+- **Faculty Mode (1 Sheet)** — Upload just your single faculty timetable; CLOY keeps only **`Course Code · 12-hour AM/PM · Venue`**, including prefixed codes like `211ENT1401` and venues like `CompBlk Ground Floor`.
 - **On-Device Offline Scanning** — Powered by bundled **Google ML Kit OCR** running directly on your phone. Zero API keys, zero accounts, zero servers.
 - **Offline Share Codes (`CLOY1:...`)** — One classmate verifies a timetable once, copies the compact text code, and shares it in the class group. Everyone imports it 100% offline.
 - **Personal & Calm UI** — Clean 12-hour **AM/PM** clock format, automatic time-based greeting (`Good morning` / `Good afternoon` / `Good evening` / `Hello` with optional name), and Light/Dark themes.
@@ -54,4 +54,4 @@ A clean, offline-first Android timetable reminder assistant built for **both stu
 
 ---
 
-<p align="center">CLOY v1.5 · Built by R NAGA ABISHEIK</p>
+<p align="center">CLOY v2.0 · Built by R NAGA ABISHEIK</p>

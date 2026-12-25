@@ -157,9 +157,8 @@ public class TodayFragment extends Fragment {
         tvHeroLabel.setText(label);
         tvHeroTitle.setText(e.getDisplayTitle());
         heroRoomChip.setVisibility(View.VISIBLE);
-        tvHeroRoom.setText(e.isMissingRoom() ? "Room not set" : "Room " + e.room);
-        String sub = e.faculty.isEmpty() ? timeInfo : timeInfo + " · " + e.faculty;
-        tvHeroSub.setText(sub);
+        tvHeroRoom.setText(e.isMissingRoom() ? "Set venue" : e.room);
+        tvHeroSub.setText(timeInfo);
     }
 
     private void renderClassList(List<ClassEntry> list, int nowMin, boolean dimPast) {
@@ -174,17 +173,9 @@ public class TodayFragment extends Fragment {
 
             ((TextView) card.findViewById(R.id.tvClassTitle)).setText(e.getDisplayTitle());
 
-            TextView metaTv = card.findViewById(R.id.tvClassMeta);
-            if (e.faculty != null && !e.faculty.trim().isEmpty()) {
-                metaTv.setText(e.faculty.trim());
-                metaTv.setVisibility(View.VISIBLE);
-            } else {
-                metaTv.setVisibility(View.GONE);
-            }
-
             TextView roomPill = card.findViewById(R.id.tvRoomPill);
             if (e.isMissingRoom()) {
-                roomPill.setText("Set room");
+                roomPill.setText("Set venue");
                 roomPill.setBackgroundResource(R.drawable.bg_warn_card);
                 roomPill.setTextColor(ContextCompat.getColor(requireContext(), R.color.cloy_warn_text));
             } else {
@@ -210,16 +201,20 @@ public class TodayFragment extends Fragment {
                             updated -> {
                                 CloyDbHelper db = CloyDbHelper.get(requireContext());
                                 db.updateClass(updated);
-                                if (!updated.isMissingRoom()) {
-                                    boolean fac = new Prefs(requireContext()).isFaculty();
-                                    for (ClassEntry r : db.getAllClasses()) {
-                                        boolean sameGroup = r.getCourseKey().equals(updated.getCourseKey())
-                                                && (!fac || r.faculty.equalsIgnoreCase(updated.faculty));
-                                        if (sameGroup && r.isMissingRoom()) {
-                                            r.room = updated.room;
-                                            db.updateClass(r);
-                                        }
+                                boolean fac = new Prefs(requireContext()).isFaculty();
+                                for (ClassEntry r : db.getAllClasses()) {
+                                    boolean sameCode = r.getCourseKey().equals(updated.getCourseKey());
+                                    if (!sameCode) continue;
+                                    boolean changed = false;
+                                    if (!updated.title.isEmpty() && r.title.isEmpty()) {
+                                        r.title = updated.title;
+                                        changed = true;
                                     }
+                                    if (!updated.isMissingRoom() && (!fac || r.faculty.equalsIgnoreCase(updated.faculty)) && r.isMissingRoom()) {
+                                        r.room = updated.room;
+                                        changed = true;
+                                    }
+                                    if (changed) db.updateClass(r);
                                 }
                                 AlarmScheduler.rescheduleAll(requireContext());
                                 refresh();

@@ -6,7 +6,6 @@ import android.content.Context;
 import android.view.LayoutInflater;
 import android.view.View;
 import android.widget.ArrayAdapter;
-import android.widget.CheckBox;
 import android.widget.EditText;
 import android.widget.Spinner;
 import android.widget.Toast;
@@ -17,7 +16,6 @@ import java.util.List;
 
 import app.cloy.R;
 import app.cloy.data.ClassEntry;
-import app.cloy.data.Prefs;
 import app.cloy.util.ShareCodeUtil;
 import app.cloy.util.TimeUtil;
 
@@ -41,12 +39,7 @@ public final class UiDialogs {
         EditText etEnd = view.findViewById(R.id.etEnd);
         EditText etTitle = view.findViewById(R.id.etTitle);
         EditText etCode = view.findViewById(R.id.etCourseCode);
-        EditText etFaculty = view.findViewById(R.id.etFaculty);
         EditText etRoom = view.findViewById(R.id.etRoom);
-        CheckBox cbLab = view.findViewById(R.id.cbIsLab);
-        if (new Prefs(ctx).isFaculty()) {
-            etFaculty.setHint("Section / Batch (e.g. 25S07, CBCS ENT4)");
-        }
 
         String[] dayLabels = new String[]{"Day Order 1", "Day Order 2", "Day Order 3", "Day Order 4", "Day Order 5"};
         ArrayAdapter<String> adapter = new ArrayAdapter<>(ctx, android.R.layout.simple_spinner_dropdown_item, dayLabels);
@@ -59,9 +52,7 @@ public final class UiDialogs {
             etEnd.setText(TimeUtil.format12(existing.endMin));
             etTitle.setText(existing.title);
             etCode.setText(existing.courseCode);
-            etFaculty.setText(existing.faculty);
             etRoom.setText(existing.room);
-            cbLab.setChecked(existing.isLab);
         } else {
             spDay.setSelection(Math.max(0, Math.min(4, defaultDayOrder - 1)));
             etStart.setText("9:00 AM");
@@ -87,11 +78,10 @@ public final class UiDialogs {
                     target.dayOrder = spDay.getSelectedItemPosition() + 1;
                     target.startMin = startMin;
                     target.endMin = endMin;
-                    target.courseCode = code;
-                    target.title = title.isEmpty() ? code : title;
-                    target.faculty = etFaculty.getText().toString().trim();
+                    target.courseCode = code.toUpperCase();
+                    target.title = title;
                     target.room = ClassEntry.normalizeRoom(etRoom.getText().toString());
-                    target.isLab = cbLab.isChecked();
+                    target.isLab = false;
                     if (!isEdit) {
                         int idx = Math.abs(target.getCourseKey().hashCode()) % PALETTE.length;
                         target.colorHex = PALETTE[idx];

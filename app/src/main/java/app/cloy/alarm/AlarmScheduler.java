@@ -62,10 +62,10 @@ public final class AlarmScheduler {
 
                 if (trigger.getTimeInMillis() <= now + 15000L) continue;
 
-                String roomPart = entry.isMissingRoom() ? "Room not set" : "Room " + entry.room;
-                String title = entry.getDisplayTitle() + " — " + roomPart;
+                String roomPart = entry.isMissingRoom() ? "Venue not set" : entry.room;
+                String title = entry.getDisplayTitle();
                 String timePart = TimeUtil.format12(entry.startMin) + " – " + TimeUtil.format12(entry.endMin);
-                String subtitle = entry.faculty.isEmpty() ? timePart : timePart + " · " + entry.faculty;
+                String subtitle = timePart + " · " + roomPart;
 
                 Intent intent = new Intent(ctx, ClassReminderReceiver.class);
                 intent.setAction(ACTION_FIRE);
