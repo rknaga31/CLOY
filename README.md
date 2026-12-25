@@ -29,11 +29,17 @@ A clean, offline-first Android timetable reminder assistant built for **both stu
 4. Allow **Notifications** when prompted.
    - *Tip for Xiaomi/MIUI, Realme, Oppo, Vivo, and OnePlus:* go to **Settings → Battery optimization → Unrestricted** so alerts always fire on time.
 
-## Privacy
+## Privacy, Offline AI & Security Verification
 
-- **All data stays 100% on your device** (`SQLite` + `SharedPreferences`, `allowBackup="false"`).
-- **Zero `INTERNET` permission** — CLOY works completely offline, including on-device timetable OCR via Google ML Kit.
-- **CLOY never asks for API keys, accounts, or college portal passwords.**
+- **100% Offline (Zero `INTERNET` Permission)** — CLOY does not even declare `android.permission.INTERNET` in `AndroidManifest.xml`. It is physically impossible for the app to upload your timetable or personal data anywhere.
+- **On-Device Google ML Model (ML Kit OCR)** — Timetable scanning runs directly inside your phone using Google's bundled **ML Kit Text Recognition** model (`com.google.mlkit:text-recognition:16.0.0`). Works even in Airplane Mode — zero API keys, zero cloud servers, zero accounts, and zero college portal passwords.
+- **Minimal Permissions & Hardened Storage** — Only requests notification/alarm permissions needed for offline class reminders. **No** contacts, SMS, camera, microphone, location, or internet access. Cloud backup is disabled (`android:allowBackup="false"`).
+- **Microsoft Windows Defender Verified** — `CLOY-v2.1.apk` scanned cleanly with Microsoft Defender (`0 threats found`).
+- **SHA-256 Integrity Checksum (`CLOY-v2.1.apk`):**
+  ```
+  A51C10E5241C0C4E6EA254C0C3722C0B23A5C3770D31059AADA9E2247303B114
+  ```
+- *Note on Android / Google Play Protect:* Because this APK is distributed directly from GitHub (outside the Play Store), Android may show a standard *"Unknown developer / Install anyway"* prompt. You can verify the SHA-256 checksum above or inspect/build the open source code directly.
 
 ## Build From Source
 
