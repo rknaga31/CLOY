@@ -195,8 +195,8 @@ public class ReviewActivity extends AppCompatActivity {
         try {
             card.findViewById(R.id.colorStripe).setBackgroundColor(Color.parseColor(e.colorHex));
         } catch (Exception ignored) {}
-        ((TextView) card.findViewById(R.id.tvStartTime)).setText(TimeUtil.format24(e.startMin));
-        ((TextView) card.findViewById(R.id.tvEndTime)).setText(TimeUtil.format24(e.endMin));
+        ((TextView) card.findViewById(R.id.tvStartTime)).setText(TimeUtil.format12(e.startMin));
+        ((TextView) card.findViewById(R.id.tvEndTime)).setText(TimeUtil.format12(e.endMin));
         ((TextView) card.findViewById(R.id.tvClassTitle)).setText(e.getDisplayTitle());
 
         TextView metaTv = card.findViewById(R.id.tvClassMeta);

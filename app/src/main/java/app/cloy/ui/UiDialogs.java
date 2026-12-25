@@ -51,8 +51,8 @@ public final class UiDialogs {
         boolean isEdit = existing != null;
         if (isEdit) {
             spDay.setSelection(Math.max(0, Math.min(4, existing.dayOrder - 1)));
-            etStart.setText(TimeUtil.format24(existing.startMin));
-            etEnd.setText(TimeUtil.format24(existing.endMin));
+            etStart.setText(TimeUtil.format12(existing.startMin));
+            etEnd.setText(TimeUtil.format12(existing.endMin));
             etTitle.setText(existing.title);
             etCode.setText(existing.courseCode);
             etFaculty.setText(existing.faculty);
@@ -60,8 +60,8 @@ public final class UiDialogs {
             cbLab.setChecked(existing.isLab);
         } else {
             spDay.setSelection(Math.max(0, Math.min(4, defaultDayOrder - 1)));
-            etStart.setText("09:00");
-            etEnd.setText("09:50");
+            etStart.setText("9:00 AM");
+            etEnd.setText("9:50 AM");
         }
 
         MaterialAlertDialogBuilder builder = new MaterialAlertDialogBuilder(ctx, R.style.Theme_CLOY_Dialog)
