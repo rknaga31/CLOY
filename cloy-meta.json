@@ -1,8 +1,8 @@
 {
-  "latestVersionCode": 2,
-  "latestVersionName": "1.1",
+  "latestVersionCode": 3,
+  "latestVersionName": "1.2",
   "downloadUrl": "https://github.com/rknaga31/CLOY/releases/latest",
-  "releaseNotes": "CLOY v1.1: 100% offline on-device timetable scanning (Google ML Kit). Zero API keys and zero internet permission required.",
+  "releaseNotes": "CLOY v1.2: Major offline OCR accuracy upgrade — dynamic metadata column detection, OCR digit typo recovery, EXIF rotation & contrast boost, and improved multi-line cell titles.",
   "announcement": {
     "id": 0,
     "active": false,
