@@ -59,12 +59,11 @@
             android:id="@+id/tvClassTitle"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:text="CSE209 — Software Engineering"
+            android:text="CSE209"
             android:textColor="@color/cloy_text"
-            android:textSize="13.5sp"
+            android:textSize="14sp"
             android:textStyle="bold"
-            android:maxLines="2"
-            android:lineSpacingExtra="2dp"
+            android:maxLines="1"
             android:ellipsize="end" />
         <TextView
             android:id="@+id/tvClassSection"

@@ -1,8 +1,8 @@
 {
-  "latestVersionCode": 9,
-  "latestVersionName": "2.2",
+  "latestVersionCode": 10,
+  "latestVersionName": "2.3",
   "downloadUrl": "https://github.com/rknaga31/CLOY/releases/latest",
-  "releaseNotes": "CLOY v2.2: Shows class/section (e.g. 25S07, S7, RACS 18, CBCS ENT4) in Faculty mode cards, hero, notifications, and edit dialog. Student mode completely unchanged.",
+  "releaseNotes": "CLOY v2.3: Course code only (zero course/program/theory/practical names), strict 2-image venue merger ignoring all zeros, and full venue preservation (8501A, 8501B, 11310A, LAB 305, CompBlk Ground Floor).",
   "announcement": {
     "id": 0,
     "active": false,

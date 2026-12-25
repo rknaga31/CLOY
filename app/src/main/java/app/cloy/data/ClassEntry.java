@@ -37,9 +37,18 @@ public class ClassEntry implements Serializable {
 
     public static String normalizeRoom(String raw) {
         if (raw == null) return "";
-        String r = raw.trim();
-        if (r.equals("0") || r.equalsIgnoreCase("null") || r.equalsIgnoreCase("n/a") || r.equals("-")) {
+        String r = raw.trim().replaceAll("\\s+", " ");
+        if (r.isEmpty()) return "";
+        String compact = r.replace(".", "").replace("-", "").replace("_", "").trim().toUpperCase();
+        // Reject all zero/empty placeholders so they NEVER block merging from the second screenshot
+        if (compact.isEmpty() || compact.matches("^0+$") || compact.matches("^O+$")
+                || compact.equals("NIL") || compact.equals("NONE")
+                || compact.equals("NA") || compact.equals("NULL")) {
             return "";
+        }
+        // Stitch OCR-split trailing letter suffix (e.g. "11310 A" -> "11310A", "8501 B" -> "8501B")
+        if (r.matches("^\\d{3,5}\\s+[A-Za-z]$")) {
+            return r.replaceAll("\\s+", "").toUpperCase();
         }
         return r;
     }
@@ -56,18 +65,11 @@ public class ClassEntry implements Serializable {
     }
 
     public String getDisplayTitle() {
-        String code = courseCode == null ? "" : courseCode.trim();
-        String name = title == null ? "" : title.trim();
-
-        // Avoid duplicating "CSE209 — CSE209"
-        if (!code.isEmpty() && !name.isEmpty()) {
-            if (name.equalsIgnoreCase(code)) return code;
-            if (name.toUpperCase().startsWith(code.toUpperCase())) return name;
-            return code + " — " + name;
-        }
+        String code = courseCode == null ? "" : courseCode.trim().toUpperCase();
         if (!code.isEmpty()) return code;
+        String name = title == null ? "" : title.trim();
         if (!name.isEmpty()) return name;
-        return "Untitled Class";
+        return "Untitled";
     }
 
     public ClassEntry copy() {

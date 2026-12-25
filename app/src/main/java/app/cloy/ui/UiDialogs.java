@@ -42,7 +42,6 @@ public final class UiDialogs {
         View btnPickEnd = view.findViewById(R.id.btnPickEnd);
         TextView tvStartPick = view.findViewById(R.id.tvStartPick);
         TextView tvEndPick = view.findViewById(R.id.tvEndPick);
-        EditText etTitle = view.findViewById(R.id.etTitle);
         EditText etCode = view.findViewById(R.id.etCourseCode);
         EditText etSection = view.findViewById(R.id.etSection);
         EditText etRoom = view.findViewById(R.id.etRoom);
@@ -59,8 +58,7 @@ public final class UiDialogs {
 
         if (isEdit) {
             spDay.setSelection(Math.max(0, Math.min(4, existing.dayOrder - 1)));
-            etTitle.setText(existing.title);
-            etCode.setText(existing.courseCode);
+            etCode.setText(existing.courseCode.isEmpty() ? existing.title : existing.courseCode);
             etSection.setText(existing.faculty);
             etRoom.setText(existing.room);
         } else {
@@ -102,10 +100,9 @@ public final class UiDialogs {
                 .setView(view)
                 .setNegativeButton("Cancel", null)
                 .setPositiveButton(isEdit ? "Save" : "Add", (d, w) -> {
-                    String title = etTitle.getText().toString().trim();
-                    String code = etCode.getText().toString().trim();
-                    if (title.isEmpty() && code.isEmpty()) {
-                        Toast.makeText(ctx, "Enter a course code or name", Toast.LENGTH_SHORT).show();
+                    String code = etCode.getText().toString().trim().toUpperCase();
+                    if (code.isEmpty()) {
+                        Toast.makeText(ctx, "Enter a course code", Toast.LENGTH_SHORT).show();
                         return;
                     }
                     int startMin = chosenStart[0];
@@ -116,8 +113,8 @@ public final class UiDialogs {
                     target.dayOrder = spDay.getSelectedItemPosition() + 1;
                     target.startMin = startMin;
                     target.endMin = endMin;
-                    target.courseCode = code.toUpperCase();
-                    target.title = title;
+                    target.courseCode = code;
+                    target.title = "";
                     if (isFaculty) {
                         target.faculty = etSection.getText().toString().trim();
                     }
