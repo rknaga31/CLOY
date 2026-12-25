@@ -1,8 +1,8 @@
 {
-  "latestVersionCode": 5,
-  "latestVersionName": "1.4",
+  "latestVersionCode": 6,
+  "latestVersionName": "1.5",
   "downloadUrl": "https://github.com/rknaga31/CLOY/releases/latest",
-  "releaseNotes": "CLOY v1.4: 12-hour AM/PM clock format across all cards, Review screen, and Edit dialog.",
+  "releaseNotes": "CLOY v1.5: Optimized Faculty timetable scanning — 3-digit course code prefixes (211ENT1401, 215EXS3201), section/batch parsing (25S07, CBCS ENT4), per-section room isolation, auto faculty-sheet detection, and clean 12-hour AM/PM display.",
   "announcement": {
     "id": 0,
     "active": false,

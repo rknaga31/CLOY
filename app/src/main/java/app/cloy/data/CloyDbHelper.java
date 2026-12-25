@@ -208,6 +208,7 @@ public class CloyDbHelper extends SQLiteOpenHelper {
                 ClassEntry prev = out.get(out.size() - 1);
                 boolean sameCourse = prev.dayOrder == e.dayOrder
                         && prev.getCourseKey().equals(e.getCourseKey())
+                        && prev.faculty.equalsIgnoreCase(e.faculty)
                         && prev.room.equals(e.room)
                         && prev.isLab == e.isLab
                         && (e.startMin - prev.endMin) <= 15

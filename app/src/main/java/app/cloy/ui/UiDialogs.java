@@ -17,6 +17,7 @@ import java.util.List;
 
 import app.cloy.R;
 import app.cloy.data.ClassEntry;
+import app.cloy.data.Prefs;
 import app.cloy.util.ShareCodeUtil;
 import app.cloy.util.TimeUtil;
 
@@ -43,6 +44,9 @@ public final class UiDialogs {
         EditText etFaculty = view.findViewById(R.id.etFaculty);
         EditText etRoom = view.findViewById(R.id.etRoom);
         CheckBox cbLab = view.findViewById(R.id.cbIsLab);
+        if (new Prefs(ctx).isFaculty()) {
+            etFaculty.setHint("Section / Batch (e.g. 25S07, CBCS ENT4)");
+        }
 
         String[] dayLabels = new String[]{"Day Order 1", "Day Order 2", "Day Order 3", "Day Order 4", "Day Order 5"};
         ArrayAdapter<String> adapter = new ArrayAdapter<>(ctx, android.R.layout.simple_spinner_dropdown_item, dayLabels);

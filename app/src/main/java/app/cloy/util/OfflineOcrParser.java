@@ -48,9 +48,11 @@ public final class OfflineOcrParser {
             "#3B6B9A", "#2B7A69", "#9B6B28", "#5A4B8A", "#8A4B5C", "#4A6FA5", "#3E7A56"
     };
 
-    // Tolerates optional year prefix (21CSE209J), separators (CSE-209 / CSE.209), and OCR digit lookalikes (O/I/l/S/B).
+    // Tolerates optional 2-3 digit prefix (21CSE209J, 211ENT1401, 215EXS3201), separators, and OCR lookalikes.
     private static final Pattern COURSE_CODE_PATTERN =
-            Pattern.compile("\\b(?:(\\d{2})[-.\\s]?)?([A-Z]{2,4})[-.\\s]?([0-9OIlSB]{3,4})([A-Z]?)\\b");
+            Pattern.compile("\\b(?:(\\d{2,3})[-.\\s]?)?([A-Z]{2,4})[-.\\s]?([0-9OIlSB]{3,4})([A-Z]?)\\b");
+    private static final Pattern SECTION_CODE_PATTERN =
+            Pattern.compile("^(\\d{2}[A-Z]{1,3}\\d{2,3}[A-Z]?|CBCS\\b.*|SEC(TION)?\\s*[-:]?\\s*[A-Z0-9]+)$", Pattern.CASE_INSENSITIVE);
     private static final Pattern PAREN_ROOM_PATTERN =
             Pattern.compile("\\(\\s*([A-Za-z0-9]{1,8})\\s*\\)");
     private static final Pattern ROOM_NUMBER_PATTERN =
@@ -115,6 +117,7 @@ public final class OfflineOcrParser {
 
     private static class ImageResult {
         boolean isPersonalPortal = false;
+        boolean isFacultySheet = false;
         List<ParsedSlot> slots = new ArrayList<>();
         Map<String, CourseMeta> metadata = new HashMap<>();
     }
@@ -236,6 +239,9 @@ public final class OfflineOcrParser {
             if (low.contains("registration details")) {
                 res.isPersonalPortal = true;
             }
+            if (low.contains("periods/week") || low.contains("period/week") || low.contains("periods per week")) {
+                res.isFacultySheet = true;
+            }
             boolean isMetaHeader = low.contains("course code") || low.contains("course name")
                     || low.contains("academic semester") || low.contains("credits")
                     || low.contains("category") || low.contains("faculty")
@@ -293,17 +299,18 @@ public final class OfflineOcrParser {
             }
         }
 
-        // Extract course metadata table if present
-        if (!metaLines.isEmpty()) {
+        // Extract course metadata table only when not a pure single-grid faculty sheet
+        if (!metaLines.isEmpty() && !res.isFacultySheet) {
             res.metadata = extractMetadataTable(metaLines, imgW);
         }
 
         // Extract timetable grid
-        res.slots = extractGrid(gridLines, res.isPersonalPortal, imgW, imgH);
+        res.slots = extractGrid(gridLines, res.isPersonalPortal, res.isFacultySheet, imgW, imgH);
         return res;
     }
 
-    private static List<ParsedSlot> extractGrid(List<OcrLine> lines, boolean isPersonalPortal, int imgW, int imgH) {
+    private static List<ParsedSlot> extractGrid(List<OcrLine> lines, boolean isPersonalPortal,
+                                                boolean isFacultySheet, int imgW, int imgH) {
         List<Anchor> rowAnchors = findRowAnchors(lines, imgW);
         if (rowAnchors.isEmpty()) return new ArrayList<>();
 
@@ -375,7 +382,7 @@ public final class OfflineOcrParser {
             }
             if (low.equals("am") || low.equals("pm") || low.equals("-")) continue;
 
-            ParsedSlot s = parseCellText(fullText, cellLines, dayOrder, startMin, endMin, isPersonalPortal);
+            ParsedSlot s = parseCellText(fullText, cellLines, dayOrder, startMin, endMin, isPersonalPortal, isFacultySheet);
             if (s != null) slots.add(s);
         }
         return slots;
@@ -523,7 +530,7 @@ public final class OfflineOcrParser {
 
     private static ParsedSlot parseCellText(String fullText, List<OcrLine> lines,
                                             int dayOrder, int startMin, int endMin,
-                                            boolean isPersonalPortal) {
+                                            boolean isPersonalPortal, boolean isFacultySheet) {
         ParsedSlot s = new ParsedSlot();
         s.dayOrder = dayOrder;
         s.startMin = startMin;
@@ -541,39 +548,50 @@ public final class OfflineOcrParser {
             s.room = ClassEntry.normalizeRoom(raw);
         } else {
             Matcher mNum = ROOM_NUMBER_PATTERN.matcher(fullText);
-            if (mNum.find()) {
-                s.room = ClassEntry.normalizeRoom(mNum.group(1));
+            while (mNum.find()) {
+                String candidate = mNum.group(1);
+                // Avoid grabbing digits from inside a prefixed course code like "211ENT1401"
+                if (!s.courseCode.isEmpty() && s.courseCode.contains(candidate)) continue;
+                s.room = ClassEntry.normalizeRoom(candidate);
+                break;
             }
         }
 
-        // Collect faculty, location, and any readable course title lines (even without a hyphen!)
+        // Collect faculty/section, location, and any readable course title lines
         List<String> titleCandidates = new ArrayList<>();
         for (OcrLine line : lines) {
             String t = line.text.trim();
             String low = t.toLowerCase(Locale.US);
 
-            if (isFacultyLine(low)) {
-                s.faculty = t;
+            if (isFacultyLine(low) || isSectionLine(t)) {
+                // In faculty timetables, line 2 is the Section/Batch (e.g. "25S07", "CBCS ENT4")
+                if (s.faculty.isEmpty()) s.faculty = t;
             } else if (isLocationLine(low)) {
                 if (s.room.isEmpty()) s.room = t;
             } else if (t.contains("-") || t.contains("–") || t.contains("—")) {
                 String[] p = t.split("[-–—]", 2);
                 if (p.length == 2 && !p[1].trim().isEmpty()) {
                     String rhs = p[1].trim();
-                    if (!rhs.equalsIgnoreCase("lab") && !rhs.matches("^\\d+$")) {
+                    if (!rhs.equalsIgnoreCase("lab") && !rhs.equalsIgnoreCase("practical") && !rhs.matches("^\\d+$")) {
                         titleCandidates.add(rhs);
                     }
                 } else {
                     String cleaned = stripCodeAndRoom(t, s.courseCode, s.room);
-                    if (!cleaned.isEmpty()) titleCandidates.add(cleaned);
+                    if (!cleaned.isEmpty() && !cleaned.equalsIgnoreCase("lab")) titleCandidates.add(cleaned);
                 }
             } else {
                 String cleaned = stripCodeAndRoom(t, s.courseCode, s.room);
                 if (!cleaned.isEmpty()
                         && !cleaned.equalsIgnoreCase("lab")
                         && !cleaned.equalsIgnoreCase("theory")
+                        && !cleaned.equalsIgnoreCase("practical")
                         && !cleaned.matches("^\\d{1,5}[A-Za-z]?$")) {
-                    titleCandidates.add(cleaned);
+                    // For faculty sheets, a middle unrecognized line is more likely a section code than a title
+                    if (isFacultySheet && !s.courseCode.isEmpty() && s.faculty.isEmpty() && cleaned.length() <= 14) {
+                        s.faculty = cleaned;
+                    } else {
+                        titleCandidates.add(cleaned);
+                    }
                 }
             }
         }
@@ -604,6 +622,10 @@ public final class OfflineOcrParser {
                 || low.startsWith("prof.") || low.startsWith("prof ");
     }
 
+    private static boolean isSectionLine(String raw) {
+        return SECTION_CODE_PATTERN.matcher(raw.trim()).matches();
+    }
+
     private static boolean isLocationLine(String low) {
         return low.contains("compblk") || low.contains("floor") || low.contains("block")
                 || low.contains("hall") || low.contains("audi");
@@ -614,7 +636,7 @@ public final class OfflineOcrParser {
         if (!courseCode.isEmpty()) {
             out = out.replaceAll("(?i)\\b" + Pattern.quote(courseCode) + "\\b", "");
             // Also strip spaced form like "CSE 209"
-            out = out.replaceAll("(?i)\\b(?:\\d{2}[-.\\s]?)?[A-Z]{2,4}[-.\\s]?[0-9OIlSB]{3,4}[A-Z]?\\b", "");
+            out = out.replaceAll("(?i)\\b(?:\\d{2,3}[-.\\s]?)?[A-Z]{2,4}[-.\\s]?[0-9OIlSB]{3,4}[A-Z]?\\b", "");
         }
         out = PAREN_ROOM_PATTERN.matcher(out).replaceAll("");
         if (!room.isEmpty()) {
@@ -803,8 +825,10 @@ public final class OfflineOcrParser {
         Map<String, CourseMeta> allMeta = new HashMap<>();
         List<ParsedSlot> personalSlots = new ArrayList<>();
         List<ParsedSlot> sectionSlots = new ArrayList<>();
+        boolean detectedFaculty = isFaculty;
 
         for (ImageResult r : results) {
+            if (r.isFacultySheet) detectedFaculty = true;
             for (Map.Entry<String, CourseMeta> e : r.metadata.entrySet()) {
                 CourseMeta existing = allMeta.get(e.getKey());
                 if (existing == null) {
@@ -820,7 +844,7 @@ public final class OfflineOcrParser {
         }
 
         List<ParsedSlot> baseSlots;
-        if (!isFaculty && !personalSlots.isEmpty()) {
+        if (!detectedFaculty && !personalSlots.isEmpty()) {
             baseSlots = personalSlots;
             for (ParsedSlot p : baseSlots) {
                 ParsedSlot match = findMatchingSectionSlot(p, sectionSlots);
@@ -851,20 +875,25 @@ public final class OfflineOcrParser {
             }
         }
 
-        // Propagate any discovered room per courseCode to other empty-room weekly slots of that same course!
-        // (Preserves specific lab rooms like CompBlk Ground Floor where already populated.)
-        Map<String, String> knownRoomByCourse = new HashMap<>();
+        // Propagate any discovered room to other empty-room weekly slots.
+        // For faculty sheets, key by (courseCode + section) so different sections (25S07 vs 25S05) never mix rooms!
+        Map<String, String> knownRoomByKey = new HashMap<>();
         for (ParsedSlot s : baseSlots) {
             if (!s.courseCode.isEmpty() && !s.room.isEmpty()) {
-                String codeKey = s.courseCode.toUpperCase(Locale.US);
-                if (!knownRoomByCourse.containsKey(codeKey)) {
-                    knownRoomByCourse.put(codeKey, s.room);
+                String rKey = detectedFaculty
+                        ? s.courseCode.toUpperCase(Locale.US) + "|" + s.faculty.toUpperCase(Locale.US)
+                        : s.courseCode.toUpperCase(Locale.US);
+                if (!knownRoomByKey.containsKey(rKey)) {
+                    knownRoomByKey.put(rKey, s.room);
                 }
             }
         }
         for (ParsedSlot s : baseSlots) {
             if (!s.courseCode.isEmpty() && s.room.isEmpty()) {
-                String known = knownRoomByCourse.get(s.courseCode.toUpperCase(Locale.US));
+                String rKey = detectedFaculty
+                        ? s.courseCode.toUpperCase(Locale.US) + "|" + s.faculty.toUpperCase(Locale.US)
+                        : s.courseCode.toUpperCase(Locale.US);
+                String known = knownRoomByKey.get(rKey);
                 if (known != null && !known.isEmpty()) {
                     s.room = known;
                 }

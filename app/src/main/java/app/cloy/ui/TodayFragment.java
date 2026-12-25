@@ -211,8 +211,11 @@ public class TodayFragment extends Fragment {
                                 CloyDbHelper db = CloyDbHelper.get(requireContext());
                                 db.updateClass(updated);
                                 if (!updated.isMissingRoom()) {
+                                    boolean fac = new Prefs(requireContext()).isFaculty();
                                     for (ClassEntry r : db.getAllClasses()) {
-                                        if (r.getCourseKey().equals(updated.getCourseKey()) && r.isMissingRoom()) {
+                                        boolean sameGroup = r.getCourseKey().equals(updated.getCourseKey())
+                                                && (!fac || r.faculty.equalsIgnoreCase(updated.faculty));
+                                        if (sameGroup && r.isMissingRoom()) {
                                             r.room = updated.room;
                                             db.updateClass(r);
                                         }

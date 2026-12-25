@@ -1,9 +1,9 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="app_name">CLOY</string>
-    <string name="app_version">v1.4</string>
+    <string name="app_version">v1.5</string>
     <!-- Edit this line anytime to display your name in the quiet footer -->
-    <string name="builder_credit">CLOY v1.4 · Built by R NAGA ABISHEIK</string>
+    <string name="builder_credit">CLOY v1.5 · Built by R NAGA ABISHEIK</string>
     <string name="notification_channel_name">Class Reminders</string>
     <string name="notification_channel_desc">Offline alerts before your scheduled classes</string>
 

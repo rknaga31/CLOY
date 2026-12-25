@@ -172,9 +172,12 @@ public class ReviewActivity extends AppCompatActivity {
                     UiDialogs.showEditClassDialog(this, finalTarget, selectedDay,
                             updated -> {
                                 if (!updated.isMissingRoom()) {
+                                    boolean fac = new app.cloy.data.Prefs(this).isFaculty();
                                     String key = updated.getCourseKey();
                                     for (ClassEntry r : entries) {
-                                        if (r.getCourseKey().equals(key) && r.isMissingRoom()) {
+                                        boolean sameGroup = r.getCourseKey().equals(key)
+                                                && (!fac || r.faculty.equalsIgnoreCase(updated.faculty));
+                                        if (sameGroup && r.isMissingRoom()) {
                                             r.room = updated.room;
                                         }
                                     }
