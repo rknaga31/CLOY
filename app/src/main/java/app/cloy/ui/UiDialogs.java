@@ -220,6 +220,27 @@ public final class UiDialogs {
         }
     }
 
+    public static void shareApp(Context ctx) {
+        android.content.Intent share = new android.content.Intent(android.content.Intent.ACTION_SEND);
+        share.setType("text/plain");
+        share.putExtra(android.content.Intent.EXTRA_SUBJECT, "CLOY");
+        share.putExtra(android.content.Intent.EXTRA_TEXT,
+                "Try CLOY — 100% offline timetable reminder app for students & faculty.\n" +
+                "Download: https://github.com/rknaga31/CLOY/releases/latest");
+        ctx.startActivity(android.content.Intent.createChooser(share, "Share CLOY"));
+    }
+
+    public static void openFeedbackEmail(Context ctx) {
+        try {
+            android.content.Intent mail = new android.content.Intent(android.content.Intent.ACTION_SENDTO);
+            mail.setData(android.net.Uri.parse("mailto:" + IntroActivity.FEEDBACK_EMAIL));
+            mail.putExtra(android.content.Intent.EXTRA_SUBJECT, "CLOY Feedback");
+            ctx.startActivity(android.content.Intent.createChooser(mail, "Send feedback"));
+        } catch (Exception e) {
+            Toast.makeText(ctx, "Mail: " + IntroActivity.FEEDBACK_EMAIL, Toast.LENGTH_LONG).show();
+        }
+    }
+
     public static int dp(Context ctx, int value) {
         return Math.round(value * ctx.getResources().getDisplayMetrics().density);
     }

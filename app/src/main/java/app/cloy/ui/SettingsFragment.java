@@ -46,6 +46,12 @@ public class SettingsFragment extends Fragment {
         tvPrefTheme = v.findViewById(R.id.tvPrefTheme);
         swReminders = v.findViewById(R.id.swReminders);
 
+        TextView tvFeedbackEmail = v.findViewById(R.id.tvFeedbackEmail);
+        tvFeedbackEmail.setPaintFlags(tvFeedbackEmail.getPaintFlags() | android.graphics.Paint.UNDERLINE_TEXT_FLAG);
+
+        v.findViewById(R.id.rowShareApp).setOnClickListener(x -> UiDialogs.shareApp(requireContext()));
+        v.findViewById(R.id.rowFeedback).setOnClickListener(x -> UiDialogs.openFeedbackEmail(requireContext()));
+
         v.findViewById(R.id.rowName).setOnClickListener(x -> showNameDialog());
         v.findViewById(R.id.rowGreetingStyle).setOnClickListener(x -> showGreetingDialog());
         v.findViewById(R.id.rowRole).setOnClickListener(x -> showRoleDialog());

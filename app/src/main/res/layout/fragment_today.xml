@@ -58,6 +58,18 @@
                 android:textColor="@color/cloy_accent"
                 android:textSize="12sp"
                 android:textStyle="bold" />
+
+            <ImageView
+                android:id="@+id/btnShareApp"
+                android:layout_width="36dp"
+                android:layout_height="36dp"
+                android:layout_marginStart="6dp"
+                android:padding="8dp"
+                android:background="@drawable/bg_card"
+                android:src="@drawable/ic_share_nodes"
+                android:contentDescription="Share CLOY"
+                android:clickable="true"
+                android:focusable="true" />
         </LinearLayout>
 
         <!-- Up Next / Holiday Hero Card -->

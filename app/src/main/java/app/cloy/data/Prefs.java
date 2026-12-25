@@ -6,6 +6,7 @@ import android.content.SharedPreferences;
 public class Prefs {
     private static final String NAME = "cloy_prefs";
     private static final String KEY_ONBOARDED = "onboarded";
+    private static final String KEY_INTRO_SEEN = "intro_seen";
     private static final String KEY_USER_NAME = "user_name";
     private static final String KEY_GREETING_STYLE = "greeting_style"; // time, hey, hi, plain
     private static final String KEY_ROLE = "role"; // student, faculty
@@ -21,6 +22,9 @@ public class Prefs {
 
     public boolean isOnboarded() { return sp.getBoolean(KEY_ONBOARDED, false); }
     public void setOnboarded(boolean v) { sp.edit().putBoolean(KEY_ONBOARDED, v).apply(); }
+
+    public boolean isIntroSeen() { return sp.getBoolean(KEY_INTRO_SEEN, false); }
+    public void setIntroSeen(boolean v) { sp.edit().putBoolean(KEY_INTRO_SEEN, v).apply(); }
 
     public String getUserName() { return sp.getString(KEY_USER_NAME, "").trim(); }
     public void setUserName(String v) { sp.edit().putString(KEY_USER_NAME, v == null ? "" : v.trim()).apply(); }

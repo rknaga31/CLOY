@@ -48,6 +48,8 @@ public class TodayFragment extends Fragment {
         tvClassCount = v.findViewById(R.id.tvClassCount);
         todayListContainer = v.findViewById(R.id.todayListContainer);
 
+        v.findViewById(R.id.btnShareApp).setOnClickListener(x ->
+                UiDialogs.shareApp(requireContext()));
         v.findViewById(R.id.btnUploadNow).setOnClickListener(x ->
                 startActivity(new Intent(requireContext(), ImportActivity.class)));
         v.findViewById(R.id.btnAddNow).setOnClickListener(x ->

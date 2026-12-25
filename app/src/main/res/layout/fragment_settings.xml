@@ -258,6 +258,90 @@
             </LinearLayout>
         </LinearLayout>
 
+        <!-- SHARE & FEEDBACK -->
+        <TextView
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:text="SHARE &amp; FEEDBACK"
+            android:textColor="@color/cloy_text_tertiary"
+            android:textSize="11sp"
+            android:textStyle="bold"
+            android:letterSpacing="0.06"
+            android:layout_marginBottom="6dp" />
+
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:background="@drawable/bg_card"
+            android:orientation="vertical"
+            android:layout_marginBottom="20dp">
+
+            <LinearLayout
+                android:id="@+id/rowShareApp"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:orientation="horizontal"
+                android:gravity="center_vertical"
+                android:padding="14dp"
+                android:clickable="true"
+                android:focusable="true">
+                <LinearLayout
+                    android:layout_width="0dp"
+                    android:layout_height="wrap_content"
+                    android:layout_weight="1"
+                    android:orientation="vertical">
+                    <TextView android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="Share CLOY" android:textColor="@color/cloy_text" android:textSize="14sp" android:textStyle="bold" />
+                    <TextView android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="Send download link to friends" android:textColor="@color/cloy_text_secondary" android:textSize="12sp" android:layout_marginTop="2dp" />
+                </LinearLayout>
+                <ImageView android:layout_width="18dp" android:layout_height="18dp" android:src="@drawable/ic_share_nodes" android:contentDescription="Share" />
+            </LinearLayout>
+
+            <View android:layout_width="match_parent" android:layout_height="1dp" android:layout_marginHorizontal="14dp" android:background="@color/cloy_border" />
+
+            <LinearLayout
+                android:id="@+id/rowFeedback"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:orientation="horizontal"
+                android:gravity="center_vertical"
+                android:padding="14dp"
+                android:clickable="true"
+                android:focusable="true">
+                <LinearLayout
+                    android:layout_width="0dp"
+                    android:layout_height="wrap_content"
+                    android:layout_weight="1"
+                    android:orientation="vertical">
+                    <TextView android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="Feedback" android:textColor="@color/cloy_text" android:textSize="14sp" android:textStyle="bold" />
+                    <TextView android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="Bugs, improvements, or want to contribute?" android:textColor="@color/cloy_text_secondary" android:textSize="12sp" android:layout_marginTop="2dp" />
+                    <TextView android:id="@+id/tvFeedbackEmail" android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="nagaabisheik.r@gmail.com" android:textColor="@color/cloy_accent" android:textSize="12sp" android:textStyle="bold" android:layout_marginTop="3dp" />
+                </LinearLayout>
+                <ImageView android:layout_width="18dp" android:layout_height="18dp" android:src="@drawable/ic_chevron_right" android:contentDescription="Email" />
+            </LinearLayout>
+        </LinearLayout>
+
+        <!-- Quiet standalone Steve Jobs quote (no separate heading) -->
+        <TextView
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:paddingHorizontal="16dp"
+            android:gravity="center"
+            android:text="“The people who are crazy enough to think they can change the world are the ones who do.”"
+            android:textColor="@color/cloy_text_secondary"
+            android:textSize="12sp"
+            android:textStyle="italic"
+            android:lineSpacingExtra="3dp" />
+
+        <TextView
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="4dp"
+            android:layout_marginBottom="16dp"
+            android:gravity="center"
+            android:text="— Steve Jobs"
+            android:textColor="@color/cloy_text_tertiary"
+            android:textSize="11sp" />
+
         <!-- Quiet About / Builder Credit Footer -->
         <TextView
             android:layout_width="match_parent"
