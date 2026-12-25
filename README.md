@@ -1,8 +1,8 @@
 # CLOY
 
-A clean, lightweight, offline-first Android timetable reminder assistant built for college students and faculty.
+A clean, offline-first Android timetable reminder assistant built for **both students and faculty**.
 
-> Built to replace scattered screenshots and clunky campus portals with one calm, fast, offline schedule that notifies you before every class — even with your screen locked and zero internet.
+> Day Order–synced semester calendar + instant class lookup + **10-minute-prior reminders** before every upcoming class (even with your screen locked and zero internet).
 
 ## Download (Android APK)
 
@@ -11,15 +11,15 @@ A clean, lightweight, offline-first Android timetable reminder assistant built f
 
 > *Download the latest APK anytime from [Releases](https://github.com/rknaga31/CLOY/releases).*
 
-## Features
+## Built for Both Students & Faculty
 
-- **Clean Personal Greeting** — Automatic time-based greeting (`Good morning` / `Good afternoon` / `Good evening` / `Hello`) using your phone's local clock, with an optional name and greeting style (`Time-based`, `Hey`, `Hi`, or `Plain`).
-- **Student & Faculty Modes** — Students can upload **2–3 screenshots** to merge courses, timings, faculty, labs, and room numbers. Faculty only need **1 sheet**.
-- **Smart Review & Missing Room Fix** — Verify every detected class before saving offline. Automatically groups back-to-back lab sessions and fixes missing rooms (`Room 0`) across all weekly slots in one tap.
-- **Locked-Screen Offline Reminders** — Uses Android `AlarmManager` (`setExactAndAllowWhileIdle`) + `BootReceiver` so reminders fire offline with your screen locked and stay silent on holidays/weekends.
-- **Offline Share Codes (`CLOY1:...`)** — One classmate sets up the section timetable once, copies a tiny compressed text code, and shares it in the class group. Everyone else imports it 100% offline — no server needed.
-- **Editable Day Order Calendar** — Color-coded monthly view. Tap any date to mark a holiday or update its Day Order, and alarms automatically reschedule.
-- **Calm Light & Dark Themes** — Clean Material 3 interface with zero bloat, zero trackers, and zero college passwords stored.
+- **Day Order–Synced Calendar** — Pre-loaded with the semester Day Order schedule (color-coded Day Order 1–5 & holidays). Automatically matches today's date to the right schedule, and lets you tap any date to mark a holiday or update its Day Order.
+- **10-Minute-Prior Offline Reminders** — Fires clean lock-screen alerts 10 minutes before your next class (customizable to 5 / 10 / 15 / 20 min), even during ongoing sessions or with your phone locked and offline. Automatically stays silent on holidays and weekends.
+- **Student Mode (2–3 Sheets Merged)** — Upload your Portal Registration sheet + Section Timetable screenshot; CLOY keeps your personal free hours, merges missing rooms, and displays clean **`Course Code — Course Name · Time · Venue`** cards.
+- **Faculty Mode (1 Sheet)** — Upload just your single faculty timetable. CLOY automatically reads course codes (including prefixed codes like `211ENT1401`), **sections/batches** (`25S07`, `CBCS ENT4`), and per-section venues (`11410`, `CompBlk Ground Floor`) — keeping every section separate.
+- **On-Device Offline Scanning** — Powered by bundled **Google ML Kit OCR** running directly on your phone. Zero API keys, zero accounts, zero servers.
+- **Offline Share Codes (`CLOY1:...`)** — One classmate verifies a timetable once, copies the compact text code, and shares it in the class group. Everyone imports it 100% offline.
+- **Personal & Calm UI** — Clean 12-hour **AM/PM** clock format, automatic time-based greeting (`Good morning` / `Good afternoon` / `Good evening` / `Hello` with optional name), and Light/Dark themes.
 
 ## How to Install
 
