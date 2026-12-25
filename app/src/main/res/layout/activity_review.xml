@@ -31,8 +31,11 @@
             android:textSize="16sp"
             android:textStyle="bold" />
         <TextView
-            android:layout_width="60dp"
+            android:layout_width="wrap_content"
             android:layout_height="wrap_content"
+            android:minWidth="64dp"
+            android:maxLines="1"
+            android:singleLine="true"
             android:gravity="end"
             android:paddingEnd="4dp"
             android:text="Step 2 / 2"

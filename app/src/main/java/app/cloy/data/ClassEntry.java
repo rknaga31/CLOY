@@ -56,12 +56,17 @@ public class ClassEntry implements Serializable {
     }
 
     public String getDisplayTitle() {
-        if (title != null && !title.trim().isEmpty()) {
-            return title.trim();
+        String code = courseCode == null ? "" : courseCode.trim();
+        String name = title == null ? "" : title.trim();
+
+        // Avoid duplicating "CSE209 — CSE209"
+        if (!code.isEmpty() && !name.isEmpty()) {
+            if (name.equalsIgnoreCase(code)) return code;
+            if (name.toUpperCase().startsWith(code.toUpperCase())) return name;
+            return code + " — " + name;
         }
-        if (courseCode != null && !courseCode.trim().isEmpty()) {
-            return courseCode.trim();
-        }
+        if (!code.isEmpty()) return code;
+        if (!name.isEmpty()) return name;
         return "Untitled Class";
     }
 

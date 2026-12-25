@@ -172,13 +172,15 @@ public class TodayFragment extends Fragment {
             ((TextView) card.findViewById(R.id.tvStartTime)).setText(TimeUtil.format24(e.startMin));
             ((TextView) card.findViewById(R.id.tvEndTime)).setText(TimeUtil.format24(e.endMin));
 
-            String title = e.getDisplayTitle();
-            String dur = TimeUtil.formatDurationBadge(e.startMin, e.endMin);
-            if (!dur.isEmpty()) title += " · " + dur;
-            ((TextView) card.findViewById(R.id.tvClassTitle)).setText(title);
+            ((TextView) card.findViewById(R.id.tvClassTitle)).setText(e.getDisplayTitle());
 
-            String meta = e.faculty.isEmpty() ? (e.isLab ? "Lab" : "Theory") : e.faculty + (e.isLab ? " · Lab" : "");
-            ((TextView) card.findViewById(R.id.tvClassMeta)).setText(meta);
+            TextView metaTv = card.findViewById(R.id.tvClassMeta);
+            if (e.faculty != null && !e.faculty.trim().isEmpty()) {
+                metaTv.setText(e.faculty.trim());
+                metaTv.setVisibility(View.VISIBLE);
+            } else {
+                metaTv.setVisibility(View.GONE);
+            }
 
             TextView roomPill = card.findViewById(R.id.tvRoomPill);
             if (e.isMissingRoom()) {
@@ -206,7 +208,16 @@ public class TodayFragment extends Fragment {
                 } else {
                     UiDialogs.showEditClassDialog(requireContext(), e, e.dayOrder,
                             updated -> {
-                                CloyDbHelper.get(requireContext()).updateClass(updated);
+                                CloyDbHelper db = CloyDbHelper.get(requireContext());
+                                db.updateClass(updated);
+                                if (!updated.isMissingRoom()) {
+                                    for (ClassEntry r : db.getAllClasses()) {
+                                        if (r.getCourseKey().equals(updated.getCourseKey()) && r.isMissingRoom()) {
+                                            r.room = updated.room;
+                                            db.updateClass(r);
+                                        }
+                                    }
+                                }
                                 AlarmScheduler.rescheduleAll(requireContext());
                                 refresh();
                             },

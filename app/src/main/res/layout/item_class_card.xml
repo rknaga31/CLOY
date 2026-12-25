@@ -55,20 +55,22 @@
             android:id="@+id/tvClassTitle"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:text="Subject Title"
+            android:text="CSE209 — Software Engineering"
             android:textColor="@color/cloy_text"
-            android:textSize="13.5sp"
+            android:textSize="13sp"
             android:textStyle="bold"
-            android:maxLines="1"
+            android:maxLines="2"
+            android:lineSpacingExtra="1dp"
             android:ellipsize="end" />
         <TextView
             android:id="@+id/tvClassMeta"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:layout_marginTop="2dp"
-            android:text="Faculty · Theory"
+            android:text=""
+            android:visibility="gone"
             android:textColor="@color/cloy_text_secondary"
-            android:textSize="11.5sp"
+            android:textSize="11sp"
             android:maxLines="1"
             android:ellipsize="end" />
     </LinearLayout>
