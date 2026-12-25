@@ -1,8 +1,8 @@
 {
-  "latestVersionCode": 8,
-  "latestVersionName": "2.1",
+  "latestVersionCode": 9,
+  "latestVersionName": "2.2",
   "downloadUrl": "https://github.com/rknaga31/CLOY/releases/latest",
-  "releaseNotes": "CLOY v2.1: Word-level uniform grid OCR solver (fixes missing last/middle periods & duplicates), exact period count pill on Review, and visual 12-hour AM/PM clock picker for adding/editing class times.",
+  "releaseNotes": "CLOY v2.2: Shows class/section (e.g. 25S07, S7, RACS 18, CBCS ENT4) in Faculty mode cards, hero, notifications, and edit dialog. Student mode completely unchanged.",
   "announcement": {
     "id": 0,
     "active": false,

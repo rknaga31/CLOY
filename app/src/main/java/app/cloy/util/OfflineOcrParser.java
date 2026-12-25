@@ -57,7 +57,7 @@ public final class OfflineOcrParser {
     private static final Pattern ROOM_NUMBER_PATTERN =
             Pattern.compile("\\b(\\d{4,5}[A-Z]?)\\b");
     private static final Pattern SECTION_CODE_PATTERN =
-            Pattern.compile("^(\\d{2}[A-Z]{1,3}\\d{2,3}[A-Z]?|CBCS\\b.*|SEC(TION)?\\s*[-:]?\\s*[A-Z0-9]+)$", Pattern.CASE_INSENSITIVE);
+            Pattern.compile("^(\\d{2}[A-Z]{1,3}\\d{2,3}[A-Z]?|S\\d{1,2}|RACS\\s*\\d{0,2}|CBCS\\b.*|SEC(TION)?\\s*[-:]?\\s*[A-Z0-9]+)$", Pattern.CASE_INSENSITIVE);
     private static final Pattern RANGE_HOUR_PATTERN =
             Pattern.compile("(\\d{1,2})\\s*[-–—]\\s*(\\d{1,2})");
     private static final Pattern TIME_HHMM_PATTERN =

@@ -158,7 +158,11 @@ public class TodayFragment extends Fragment {
         tvHeroTitle.setText(e.getDisplayTitle());
         heroRoomChip.setVisibility(View.VISIBLE);
         tvHeroRoom.setText(e.isMissingRoom() ? "Set venue" : e.room);
-        tvHeroSub.setText(timeInfo);
+        boolean isFaculty = new Prefs(requireContext()).isFaculty();
+        String sub = (isFaculty && e.faculty != null && !e.faculty.trim().isEmpty())
+                ? timeInfo + " · " + e.faculty.trim()
+                : timeInfo;
+        tvHeroSub.setText(sub);
     }
 
     private void renderClassList(List<ClassEntry> list, int nowMin, boolean dimPast) {
@@ -172,6 +176,15 @@ public class TodayFragment extends Fragment {
             ((TextView) card.findViewById(R.id.tvEndTime)).setText(TimeUtil.format12(e.endMin));
 
             ((TextView) card.findViewById(R.id.tvClassTitle)).setText(e.getDisplayTitle());
+
+            TextView sectionTv = card.findViewById(R.id.tvClassSection);
+            boolean isFaculty = new Prefs(requireContext()).isFaculty();
+            if (isFaculty && e.faculty != null && !e.faculty.trim().isEmpty()) {
+                sectionTv.setText(e.faculty.trim());
+                sectionTv.setVisibility(View.VISIBLE);
+            } else {
+                sectionTv.setVisibility(View.GONE);
+            }
 
             TextView roomPill = card.findViewById(R.id.tvRoomPill);
             if (e.isMissingRoom()) {

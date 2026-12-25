@@ -49,19 +49,35 @@
             android:fontFeatureSettings="tnum" />
     </LinearLayout>
 
-    <!-- Course Code (+ Course Name if available) ONLY -->
-    <TextView
-        android:id="@+id/tvClassTitle"
+    <!-- Course Code (+ Course Name if Student, + Section if Faculty) -->
+    <LinearLayout
         android:layout_width="0dp"
         android:layout_height="wrap_content"
         android:layout_weight="1"
-        android:text="CSE209 — Software Engineering"
-        android:textColor="@color/cloy_text"
-        android:textSize="13.5sp"
-        android:textStyle="bold"
-        android:maxLines="2"
-        android:lineSpacingExtra="2dp"
-        android:ellipsize="end" />
+        android:orientation="vertical">
+        <TextView
+            android:id="@+id/tvClassTitle"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:text="CSE209 — Software Engineering"
+            android:textColor="@color/cloy_text"
+            android:textSize="13.5sp"
+            android:textStyle="bold"
+            android:maxLines="2"
+            android:lineSpacingExtra="2dp"
+            android:ellipsize="end" />
+        <TextView
+            android:id="@+id/tvClassSection"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="2dp"
+            android:visibility="gone"
+            android:text="25S07"
+            android:textColor="@color/cloy_text_secondary"
+            android:textSize="11.5sp"
+            android:maxLines="1"
+            android:ellipsize="end" />
+    </LinearLayout>
 
     <!-- Venue pill ONLY -->
     <TextView

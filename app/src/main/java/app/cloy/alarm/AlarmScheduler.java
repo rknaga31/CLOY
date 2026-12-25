@@ -65,7 +65,9 @@ public final class AlarmScheduler {
                 String roomPart = entry.isMissingRoom() ? "Venue not set" : entry.room;
                 String title = entry.getDisplayTitle();
                 String timePart = TimeUtil.format12(entry.startMin) + " – " + TimeUtil.format12(entry.endMin);
-                String subtitle = timePart + " · " + roomPart;
+                String subtitle = (prefs.isFaculty() && entry.faculty != null && !entry.faculty.trim().isEmpty())
+                        ? timePart + " · " + entry.faculty.trim() + " · " + roomPart
+                        : timePart + " · " + roomPart;
 
                 Intent intent = new Intent(ctx, ClassReminderReceiver.class);
                 intent.setAction(ACTION_FIRE);

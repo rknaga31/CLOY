@@ -18,6 +18,7 @@ import java.util.List;
 
 import app.cloy.R;
 import app.cloy.data.ClassEntry;
+import app.cloy.data.Prefs;
 import app.cloy.util.ShareCodeUtil;
 import app.cloy.util.TimeUtil;
 
@@ -43,7 +44,10 @@ public final class UiDialogs {
         TextView tvEndPick = view.findViewById(R.id.tvEndPick);
         EditText etTitle = view.findViewById(R.id.etTitle);
         EditText etCode = view.findViewById(R.id.etCourseCode);
+        EditText etSection = view.findViewById(R.id.etSection);
         EditText etRoom = view.findViewById(R.id.etRoom);
+        boolean isFaculty = new Prefs(ctx).isFaculty();
+        etSection.setVisibility(isFaculty ? View.VISIBLE : View.GONE);
 
         String[] dayLabels = new String[]{"Day Order 1", "Day Order 2", "Day Order 3", "Day Order 4", "Day Order 5"};
         ArrayAdapter<String> adapter = new ArrayAdapter<>(ctx, android.R.layout.simple_spinner_dropdown_item, dayLabels);
@@ -57,6 +61,7 @@ public final class UiDialogs {
             spDay.setSelection(Math.max(0, Math.min(4, existing.dayOrder - 1)));
             etTitle.setText(existing.title);
             etCode.setText(existing.courseCode);
+            etSection.setText(existing.faculty);
             etRoom.setText(existing.room);
         } else {
             spDay.setSelection(Math.max(0, Math.min(4, defaultDayOrder - 1)));
@@ -113,6 +118,9 @@ public final class UiDialogs {
                     target.endMin = endMin;
                     target.courseCode = code.toUpperCase();
                     target.title = title;
+                    if (isFaculty) {
+                        target.faculty = etSection.getText().toString().trim();
+                    }
                     target.room = ClassEntry.normalizeRoom(etRoom.getText().toString());
                     target.isLab = false;
                     if (!isEdit) {

@@ -6,7 +6,7 @@ A clean, offline-first Android timetable reminder assistant built for **both stu
 
 ## Download (Android APK)
 
-- **Latest Release:** [Download `CLOY-v2.1.apk`](https://github.com/rknaga31/CLOY/releases/latest)
+- **Latest Release:** [Download `CLOY-v2.2.apk`](https://github.com/rknaga31/CLOY/releases/latest)
 - **Requirements:** Android 8.0+ (`minSdk 26`) · **No API keys, no internet permission required**
 
 > *Download the latest APK anytime from [Releases](https://github.com/rknaga31/CLOY/releases).*
@@ -34,10 +34,10 @@ A clean, offline-first Android timetable reminder assistant built for **both stu
 - **100% Offline (Zero `INTERNET` Permission)** — CLOY does not even declare `android.permission.INTERNET` in `AndroidManifest.xml`. It is physically impossible for the app to upload your timetable or personal data anywhere.
 - **On-Device Google ML Model (ML Kit OCR)** — Timetable scanning runs directly inside your phone using Google's bundled **ML Kit Text Recognition** model (`com.google.mlkit:text-recognition:16.0.0`). Works even in Airplane Mode — zero API keys, zero cloud servers, zero accounts, and zero college portal passwords.
 - **Minimal Permissions & Hardened Storage** — Only requests notification/alarm permissions needed for offline class reminders. **No** contacts, SMS, camera, microphone, location, or internet access. Cloud backup is disabled (`android:allowBackup="false"`).
-- **Microsoft Windows Defender Verified** — `CLOY-v2.1.apk` scanned cleanly with Microsoft Defender (`0 threats found`).
-- **SHA-256 Integrity Checksum (`CLOY-v2.1.apk`):**
+- **Microsoft Windows Defender Verified** — `CLOY-v2.2.apk` scanned cleanly with Microsoft Defender (`0 threats found`).
+- **SHA-256 Integrity Checksum (`CLOY-v2.2.apk`):**
   ```
-  A51C10E5241C0C4E6EA254C0C3722C0B23A5C3770D31059AADA9E2247303B114
+  C97202FC45D81FFF40A3ED6AAFA4BB2759989CEFCFB879DAD790779D6FA2D126
   ```
 - *Note on Android / Google Play Protect:* Because this APK is distributed directly from GitHub (outside the Play Store), Android may show a standard *"Unknown developer / Install anyway"* prompt. You can verify the SHA-256 checksum above or inspect/build the open source code directly.
 
@@ -60,4 +60,4 @@ A clean, offline-first Android timetable reminder assistant built for **both stu
 
 ---
 
-<p align="center">CLOY v2.1 · Built by R NAGA ABISHEIK</p>
+<p align="center">CLOY v2.2 · Built by R NAGA ABISHEIK</p>
