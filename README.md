@@ -6,9 +6,8 @@ A clean, lightweight, offline-first Android timetable reminder assistant built f
 
 ## Download (Android APK)
 
-- **Latest Release:** [Download `CLOY-v1.0.apk`](https://github.com/rknaga31/CLOY/releases/latest)
-- **App Size:** ~5.4 MB (debug) / ~2 MB (release)
-- **Requirements:** Android 8.0+ (`minSdk 26`)
+- **Latest Release:** [Download `CLOY-v1.1.apk`](https://github.com/rknaga31/CLOY/releases/latest)
+- **Requirements:** Android 8.0+ (`minSdk 26`) · **No API keys, no internet permission required**
 
 > *Download the latest APK anytime from [Releases](https://github.com/rknaga31/CLOY/releases).*
 
@@ -32,9 +31,9 @@ A clean, lightweight, offline-first Android timetable reminder assistant built f
 
 ## Privacy
 
-- All timetables, settings, and schedules live **100% locally** on your device (`SQLite` + `SharedPreferences`).
-- **CLOY never asks for or stores college portal passwords.**
-- Image scanning uses an optional user-supplied Gemini API key saved only on the device.
+- **All data stays 100% on your device** (`SQLite` + `SharedPreferences`, `allowBackup="false"`).
+- **Zero `INTERNET` permission** — CLOY works completely offline, including on-device timetable OCR via Google ML Kit.
+- **CLOY never asks for API keys, accounts, or college portal passwords.**
 
 ## Build From Source
 
@@ -55,4 +54,4 @@ A clean, lightweight, offline-first Android timetable reminder assistant built f
 
 ---
 
-<p align="center">CLOY v1.0 · Built by R NAGA ABISHEIK</p>
+<p align="center">CLOY v1.1 · Built by R NAGA ABISHEIK</p>

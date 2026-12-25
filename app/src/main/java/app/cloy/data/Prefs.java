@@ -12,7 +12,6 @@ public class Prefs {
     private static final String KEY_REMINDERS = "reminders_enabled";
     private static final String KEY_REMINDER_MIN = "reminder_minutes";
     private static final String KEY_THEME = "theme_mode"; // system, light, dark
-    private static final String KEY_API_KEY = "gemini_api_key";
 
     private final SharedPreferences sp;
 
@@ -41,7 +40,4 @@ public class Prefs {
 
     public String getThemeMode() { return sp.getString(KEY_THEME, "light"); }
     public void setThemeMode(String mode) { sp.edit().putString(KEY_THEME, mode).apply(); }
-
-    public String getGeminiApiKey() { return sp.getString(KEY_API_KEY, "").trim(); }
-    public void setGeminiApiKey(String key) { sp.edit().putString(KEY_API_KEY, key == null ? "" : key.trim()).apply(); }
 }

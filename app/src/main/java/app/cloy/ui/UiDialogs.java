@@ -3,7 +3,6 @@ package app.cloy.ui;
 import android.content.ClipData;
 import android.content.ClipboardManager;
 import android.content.Context;
-import android.text.InputType;
 import android.view.LayoutInflater;
 import android.view.View;
 import android.widget.ArrayAdapter;
@@ -18,7 +17,6 @@ import java.util.List;
 
 import app.cloy.R;
 import app.cloy.data.ClassEntry;
-import app.cloy.data.Prefs;
 import app.cloy.util.ShareCodeUtil;
 import app.cloy.util.TimeUtil;
 
@@ -128,37 +126,6 @@ public final class UiDialogs {
                         return;
                     }
                     onSave.onSave(room);
-                })
-                .show();
-    }
-
-    public static void showApiKeyDialog(Context ctx, Prefs prefs, Runnable onUpdated) {
-        EditText input = new EditText(ctx);
-        input.setHint("AIza...");
-        input.setText(prefs.getGeminiApiKey());
-        input.setSingleLine(true);
-        input.setInputType(InputType.TYPE_CLASS_TEXT | InputType.TYPE_TEXT_VARIATION_VISIBLE_PASSWORD);
-        input.setBackgroundResource(R.drawable.bg_input);
-        int pad = dp(ctx, 12);
-        input.setPadding(pad, pad, pad, pad);
-
-        android.widget.FrameLayout container = new android.widget.FrameLayout(ctx);
-        container.setPadding(dp(ctx, 20), dp(ctx, 10), dp(ctx, 20), dp(ctx, 4));
-        container.addView(input);
-
-        new MaterialAlertDialogBuilder(ctx, R.style.Theme_CLOY_Dialog)
-                .setTitle("Image Reader Key (Gemini)")
-                .setMessage("Used only when scanning uploaded timetable images. Saved locally on this phone.")
-                .setView(container)
-                .setNeutralButton("Clear", (d, w) -> {
-                    prefs.setGeminiApiKey("");
-                    if (onUpdated != null) onUpdated.run();
-                })
-                .setNegativeButton("Cancel", null)
-                .setPositiveButton("Save", (d, w) -> {
-                    prefs.setGeminiApiKey(input.getText().toString().trim());
-                    Toast.makeText(ctx, "Key saved locally", Toast.LENGTH_SHORT).show();
-                    if (onUpdated != null) onUpdated.run();
                 })
                 .show();
     }

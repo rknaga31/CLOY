@@ -1,8 +1,8 @@
 {
-  "latestVersionCode": 1,
-  "latestVersionName": "1.0",
+  "latestVersionCode": 2,
+  "latestVersionName": "1.1",
   "downloadUrl": "https://github.com/rknaga31/CLOY/releases/latest",
-  "releaseNotes": "Initial release of CLOY.",
+  "releaseNotes": "CLOY v1.1: 100% offline on-device timetable scanning (Google ML Kit). Zero API keys and zero internet permission required.",
   "announcement": {
     "id": 0,
     "active": false,

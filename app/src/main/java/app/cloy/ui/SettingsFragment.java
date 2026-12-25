@@ -29,7 +29,7 @@ import app.cloy.util.GreetingUtil;
 
 public class SettingsFragment extends Fragment {
     private Prefs prefs;
-    private TextView tvPrefName, tvPrefGreeting, tvPrefRole, tvPrefLead, tvPrefTheme, tvPrefApi;
+    private TextView tvPrefName, tvPrefGreeting, tvPrefRole, tvPrefLead, tvPrefTheme;
     private SwitchCompat swReminders;
 
     @Nullable
@@ -44,7 +44,6 @@ public class SettingsFragment extends Fragment {
         tvPrefRole = v.findViewById(R.id.tvPrefRole);
         tvPrefLead = v.findViewById(R.id.tvPrefLead);
         tvPrefTheme = v.findViewById(R.id.tvPrefTheme);
-        tvPrefApi = v.findViewById(R.id.tvPrefApi);
         swReminders = v.findViewById(R.id.swReminders);
 
         v.findViewById(R.id.rowName).setOnClickListener(x -> showNameDialog());
@@ -52,8 +51,6 @@ public class SettingsFragment extends Fragment {
         v.findViewById(R.id.rowRole).setOnClickListener(x -> showRoleDialog());
         v.findViewById(R.id.rowLeadTime).setOnClickListener(x -> showLeadDialog());
         v.findViewById(R.id.rowTheme).setOnClickListener(x -> showThemeDialog());
-        v.findViewById(R.id.rowApiKey).setOnClickListener(x ->
-                UiDialogs.showApiKeyDialog(requireContext(), prefs, this::refresh));
 
         v.findViewById(R.id.rowTestNotif).setOnClickListener(x -> {
             NotificationHelper.showClassNotification(
@@ -114,9 +111,6 @@ public class SettingsFragment extends Fragment {
 
         String theme = prefs.getThemeMode();
         tvPrefTheme.setText("dark".equals(theme) ? "Dark" : ("system".equals(theme) ? "Follow system" : "Light"));
-
-        String key = prefs.getGeminiApiKey();
-        tvPrefApi.setText(key.isEmpty() ? "Not set" : "Saved locally");
     }
 
     private void showNameDialog() {

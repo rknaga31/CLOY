@@ -251,44 +251,23 @@
                     android:textStyle="bold" />
             </LinearLayout>
 
-            <!-- Vision API Key Card -->
+            <!-- Offline OCR Info Card -->
             <LinearLayout
-                android:id="@+id/cardApiKey"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:background="@drawable/bg_card"
+                android:background="@drawable/bg_pill_ok"
                 android:orientation="horizontal"
                 android:gravity="center_vertical"
-                android:padding="14dp"
-                android:layout_marginBottom="10dp"
-                android:clickable="true"
-                android:focusable="true">
-                <LinearLayout
-                    android:layout_width="0dp"
+                android:paddingHorizontal="14dp"
+                android:paddingVertical="11dp"
+                android:layout_marginBottom="10dp">
+                <TextView
+                    android:layout_width="match_parent"
                     android:layout_height="wrap_content"
-                    android:layout_weight="1"
-                    android:orientation="vertical">
-                    <TextView
-                        android:layout_width="wrap_content"
-                        android:layout_height="wrap_content"
-                        android:text="Image Reader Key (Gemini)"
-                        android:textColor="@color/cloy_text"
-                        android:textSize="13sp"
-                        android:textStyle="bold" />
-                    <TextView
-                        android:id="@+id/tvApiStatus"
-                        android:layout_width="wrap_content"
-                        android:layout_height="wrap_content"
-                        android:layout_marginTop="2dp"
-                        android:text="Tap to add your API key (stored locally)"
-                        android:textColor="@color/cloy_text_secondary"
-                        android:textSize="12sp" />
-                </LinearLayout>
-                <ImageView
-                    android:layout_width="18dp"
-                    android:layout_height="18dp"
-                    android:src="@drawable/ic_chevron_right"
-                    android:contentDescription="Configure" />
+                    android:text="100% offline on-device reader · No API key or internet needed"
+                    android:textColor="@color/cloy_ok_text"
+                    android:textSize="12sp"
+                    android:textStyle="bold" />
             </LinearLayout>
 
             <!-- Paste Share Code Card -->

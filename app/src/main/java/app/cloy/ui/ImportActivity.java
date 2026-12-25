@@ -28,7 +28,7 @@ import app.cloy.alarm.AlarmScheduler;
 import app.cloy.data.ClassEntry;
 import app.cloy.data.CloyDbHelper;
 import app.cloy.data.Prefs;
-import app.cloy.util.VisionParser;
+import app.cloy.util.OfflineOcrParser;
 
 public class ImportActivity extends AppCompatActivity {
     private Prefs prefs;
@@ -37,7 +37,7 @@ public class ImportActivity extends AppCompatActivity {
     private boolean fromWelcome = false;
 
     private ImageView img1, img2, img3;
-    private TextView badge1, badge2, badge3, tvApiStatus, tvError, tvScanHint;
+    private TextView badge1, badge2, badge3, tvError, tvScanHint;
     private ProgressBar progressScan;
     private MaterialButton btnDetect;
     private final ExecutorService executor = Executors.newSingleThreadExecutor();
@@ -70,7 +70,6 @@ public class ImportActivity extends AppCompatActivity {
         badge1 = findViewById(R.id.badgeSlot1);
         badge2 = findViewById(R.id.badgeSlot2);
         badge3 = findViewById(R.id.badgeSlot3);
-        tvApiStatus = findViewById(R.id.tvApiStatus);
         tvError = findViewById(R.id.tvScanError);
         tvScanHint = findViewById(R.id.tvScanningHint);
         progressScan = findViewById(R.id.progressScan);
@@ -91,9 +90,6 @@ public class ImportActivity extends AppCompatActivity {
         slot2Card.setOnClickListener(v -> { activeSlot = 1; imagePicker.launch("image/*"); });
         slot3Card.setOnClickListener(v -> { activeSlot = 2; imagePicker.launch("image/*"); });
 
-        findViewById(R.id.cardApiKey).setOnClickListener(v ->
-                UiDialogs.showApiKeyDialog(this, prefs, this::refreshApiStatus));
-
         findViewById(R.id.cardPasteCode).setOnClickListener(v ->
                 UiDialogs.showPasteShareCodeDialog(this, entries -> {
                     CloyDbHelper.get(this).replaceAllClasses(entries);
@@ -107,7 +103,6 @@ public class ImportActivity extends AppCompatActivity {
         btnDetect.setOnClickListener(v -> runDetection());
 
         refreshSlotUI();
-        refreshApiStatus();
     }
 
     private void refreshSlotUI() {
@@ -133,18 +128,6 @@ public class ImportActivity extends AppCompatActivity {
         }
     }
 
-    private void refreshApiStatus() {
-        String key = prefs.getGeminiApiKey();
-        if (key.isEmpty()) {
-            tvApiStatus.setText("Not set — tap to add Gemini API key");
-            tvApiStatus.setTextColor(ContextCompat.getColor(this, R.color.cloy_text_secondary));
-        } else {
-            String masked = key.length() > 8 ? key.substring(0, 4) + "••••" + key.substring(key.length() - 4) : "Saved";
-            tvApiStatus.setText("Ready (" + masked + ") · stored on device");
-            tvApiStatus.setTextColor(ContextCompat.getColor(this, R.color.cloy_ok_text));
-        }
-    }
-
     private void runDetection() {
         List<Uri> chosen = new ArrayList<>();
         for (Uri u : slotUris) {
@@ -154,11 +137,6 @@ public class ImportActivity extends AppCompatActivity {
             showError("Please upload at least 1 timetable image first.");
             return;
         }
-        String key = prefs.getGeminiApiKey();
-        if (key.isEmpty()) {
-            showError("Add your Gemini API key above to scan images automatically, or tap 'Start empty & add classes manually'.");
-            return;
-        }
 
         tvError.setVisibility(View.GONE);
         setLoading(true);
@@ -166,11 +144,11 @@ public class ImportActivity extends AppCompatActivity {
         boolean isFaculty = prefs.isFaculty();
         executor.execute(() -> {
             try {
-                List<ClassEntry> parsed = VisionParser.parseImages(this, chosen, isFaculty, key);
+                List<ClassEntry> parsed = OfflineOcrParser.parseImages(this, chosen, isFaculty);
                 runOnUiThread(() -> {
                     setLoading(false);
                     if (parsed.isEmpty()) {
-                        showError("No classes detected in those images. Try clearer screenshots or add classes manually.");
+                        showError("Couldn't detect a grid in those images. Try clearer uncropped screenshots, or tap 'Start empty & add classes manually'.");
                         return;
                     }
                     Intent intent = new Intent(this, ReviewActivity.class);
@@ -180,7 +158,7 @@ public class ImportActivity extends AppCompatActivity {
             } catch (Exception e) {
                 runOnUiThread(() -> {
                     setLoading(false);
-                    showError(e.getMessage() == null ? "Could not scan images. Check your internet and API key." : e.getMessage());
+                    showError(e.getMessage() == null ? "Could not read images. Try clearer screenshots or add manually." : e.getMessage());
                 });
             }
         });
