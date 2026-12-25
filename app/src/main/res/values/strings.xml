@@ -1,0 +1,17 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">CLOY</string>
+    <string name="app_version">v1.0</string>
+    <!-- Edit this line anytime to display your name in the quiet footer -->
+    <string name="builder_credit">CLOY v1.0 · Built by R. Naga Abhishek</string>
+    <string name="notification_channel_name">Class Reminders</string>
+    <string name="notification_channel_desc">Offline alerts before your scheduled classes</string>
+
+    <string name="welcome_title">Your timetable,\nquietly sorted.</string>
+    <string name="welcome_sub">Upload your timetable once. CLOY keeps track of your day and reminds you before every class — even offline.</string>
+
+    <string name="nav_today">Today</string>
+    <string name="nav_timetable">Timetable</string>
+    <string name="nav_calendar">Calendar</string>
+    <string name="nav_settings">Settings</string>
+</resources>

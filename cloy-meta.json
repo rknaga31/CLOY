@@ -1,0 +1,12 @@
+{
+  "latestVersionCode": 1,
+  "latestVersionName": "1.0",
+  "downloadUrl": "https://github.com/rknaga31/CLOY/releases/latest",
+  "releaseNotes": "Initial release of CLOY.",
+  "announcement": {
+    "id": 0,
+    "active": false,
+    "title": "",
+    "message": ""
+  }
+}

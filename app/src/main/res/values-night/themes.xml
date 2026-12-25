@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <style name="Theme.CLOY" parent="Theme.Material3.DayNight.NoActionBar">
+        <item name="colorPrimary">@color/cloy_accent</item>
+        <item name="colorOnPrimary">@color/cloy_accent_text</item>
+        <item name="colorSecondary">@color/cloy_accent</item>
+        <item name="colorSurface">@color/cloy_surface</item>
+        <item name="colorOnSurface">@color/cloy_text</item>
+        <item name="android:windowBackground">@color/cloy_bg</item>
+        <item name="android:statusBarColor">@color/cloy_bg</item>
+        <item name="android:navigationBarColor">@color/cloy_surface</item>
+        <item name="android:windowLightStatusBar">false</item>
+        <item name="android:windowLightNavigationBar">false</item>
+        <item name="materialButtonStyle">@style/Widget.CLOY.Button</item>
+    </style>
+</resources>

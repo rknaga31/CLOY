@@ -1,0 +1,91 @@
+<?xml version="1.0" encoding="utf-8"?>
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:layout_width="match_parent"
+    android:layout_height="wrap_content"
+    android:layout_marginBottom="9dp"
+    android:background="@drawable/bg_card"
+    android:orientation="horizontal"
+    android:gravity="center_vertical"
+    android:paddingEnd="12dp"
+    android:paddingVertical="12dp"
+    android:clickable="true"
+    android:focusable="true">
+
+    <!-- Subtle color accent stripe -->
+    <View
+        android:id="@+id/colorStripe"
+        android:layout_width="4dp"
+        android:layout_height="40dp"
+        android:layout_marginStart="6dp"
+        android:layout_marginEnd="11dp"
+        android:background="@color/cloy_accent" />
+
+    <!-- Time Column -->
+    <LinearLayout
+        android:layout_width="52dp"
+        android:layout_height="wrap_content"
+        android:orientation="vertical"
+        android:layout_marginEnd="10dp">
+        <TextView
+            android:id="@+id/tvStartTime"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:text="09:00"
+            android:textColor="@color/cloy_text"
+            android:textSize="12.5sp"
+            android:textStyle="bold"
+            android:fontFeatureSettings="tnum" />
+        <TextView
+            android:id="@+id/tvEndTime"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:text="09:50"
+            android:textColor="@color/cloy_text_tertiary"
+            android:textSize="11.5sp"
+            android:fontFeatureSettings="tnum" />
+    </LinearLayout>
+
+    <!-- Subject & Faculty -->
+    <LinearLayout
+        android:layout_width="0dp"
+        android:layout_height="wrap_content"
+        android:layout_weight="1"
+        android:orientation="vertical">
+        <TextView
+            android:id="@+id/tvClassTitle"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:text="Subject Title"
+            android:textColor="@color/cloy_text"
+            android:textSize="13.5sp"
+            android:textStyle="bold"
+            android:maxLines="1"
+            android:ellipsize="end" />
+        <TextView
+            android:id="@+id/tvClassMeta"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="2dp"
+            android:text="Faculty · Theory"
+            android:textColor="@color/cloy_text_secondary"
+            android:textSize="11.5sp"
+            android:maxLines="1"
+            android:ellipsize="end" />
+    </LinearLayout>
+
+    <!-- Room pill -->
+    <TextView
+        android:id="@+id/tvRoomPill"
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:layout_marginStart="8dp"
+        android:background="@drawable/bg_pill_muted"
+        android:paddingHorizontal="9dp"
+        android:paddingVertical="4dp"
+        android:text="11410"
+        android:textColor="@color/cloy_text"
+        android:textSize="11.5sp"
+        android:textStyle="bold"
+        android:fontFeatureSettings="tnum" />
+
+</LinearLayout>

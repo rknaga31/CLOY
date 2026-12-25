@@ -1,0 +1,37 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Calm charcoal dark palette -->
+    <color name="cloy_bg">#0F141B</color>
+    <color name="cloy_surface">#171E28</color>
+    <color name="cloy_surface_muted">#1E2733</color>
+    <color name="cloy_border">#263140</color>
+    <color name="cloy_border_strong">#374558</color>
+
+    <color name="cloy_text">#F1F5F9</color>
+    <color name="cloy_text_secondary">#9AA6B5</color>
+    <color name="cloy_text_tertiary">#6D7A8A</color>
+
+    <color name="cloy_accent">#4F7CAC</color>
+    <color name="cloy_accent_soft">#1B2A3C</color>
+    <color name="cloy_accent_text">#FFFFFF</color>
+
+    <color name="cloy_ok_bg">#102A1C</color>
+    <color name="cloy_ok_text">#6EE7B7</color>
+    <color name="cloy_ok_border">#1E4D35</color>
+
+    <color name="cloy_warn_bg">#2D220D</color>
+    <color name="cloy_warn_text">#FCD34D</color>
+    <color name="cloy_warn_border">#594316</color>
+
+    <color name="cloy_err_text">#FCA5A5</color>
+    <color name="cloy_err_bg">#2D1515</color>
+
+    <color name="do_1">#6096CA</color>
+    <color name="do_2">#4DB39C</color>
+    <color name="do_3">#D6A151</color>
+    <color name="do_4">#907FD1</color>
+    <color name="do_5">#CC7A91</color>
+    <color name="do_holiday">#334155</color>
+
+    <color name="ic_launcher_bg">#1E3A5F</color>
+</resources>

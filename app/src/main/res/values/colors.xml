@@ -1,0 +1,38 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Calm light palette matching studio mockup -->
+    <color name="cloy_bg">#F6F7F9</color>
+    <color name="cloy_surface">#FFFFFF</color>
+    <color name="cloy_surface_muted">#F1F4F8</color>
+    <color name="cloy_border">#E3E7ED</color>
+    <color name="cloy_border_strong">#CBD3DE</color>
+
+    <color name="cloy_text">#111827</color>
+    <color name="cloy_text_secondary">#5B6472</color>
+    <color name="cloy_text_tertiary">#8892A0</color>
+
+    <color name="cloy_accent">#1E3A5F</color>
+    <color name="cloy_accent_soft">#EDF2F7</color>
+    <color name="cloy_accent_text">#FFFFFF</color>
+
+    <color name="cloy_ok_bg">#ECFDF3</color>
+    <color name="cloy_ok_text">#166534</color>
+    <color name="cloy_ok_border">#BBF7D0</color>
+
+    <color name="cloy_warn_bg">#FFFBEB</color>
+    <color name="cloy_warn_text">#92400E</color>
+    <color name="cloy_warn_border">#FDE68A</color>
+
+    <color name="cloy_err_text">#B91C1C</color>
+    <color name="cloy_err_bg">#FEF2F2</color>
+
+    <!-- Subtle Day Order dot colors -->
+    <color name="do_1">#3B6B9A</color>
+    <color name="do_2">#2B7A69</color>
+    <color name="do_3">#9B6B28</color>
+    <color name="do_4">#5A4B8A</color>
+    <color name="do_5">#8A4B5C</color>
+    <color name="do_holiday">#CBD3DE</color>
+
+    <color name="ic_launcher_bg">#1E3A5F</color>
+</resources>

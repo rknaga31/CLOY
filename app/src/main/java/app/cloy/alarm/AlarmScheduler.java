@@ -1,0 +1,117 @@
+package app.cloy.alarm;
+
+import android.app.AlarmManager;
+import android.app.PendingIntent;
+import android.content.Context;
+import android.content.Intent;
+import android.os.Build;
+import app.cloy.data.CalendarDay;
+import app.cloy.data.ClassEntry;
+import app.cloy.data.CloyDbHelper;
+import app.cloy.data.Prefs;
+import app.cloy.util.TimeUtil;
+
+import java.text.SimpleDateFormat;
+import java.util.Calendar;
+import java.util.Date;
+import java.util.List;
+import java.util.Locale;
+
+public final class AlarmScheduler {
+    private static final int MAX_ALARMS = 40;
+    private static final String ACTION_FIRE = "app.cloy.action.CLASS_REMINDER";
+
+    private AlarmScheduler() {}
+
+    public static void rescheduleAll(Context ctx) {
+        cancelAll(ctx);
+
+        Prefs prefs = new Prefs(ctx);
+        if (!prefs.isRemindersEnabled()) return;
+
+        AlarmManager am = (AlarmManager) ctx.getSystemService(Context.ALARM_SERVICE);
+        if (am == null) return;
+
+        int leadMin = prefs.getReminderMinutes();
+        CloyDbHelper db = CloyDbHelper.get(ctx);
+        String todayIso = TimeUtil.todayIso();
+        List<CalendarDay> days = db.getUpcomingWorkingDays(todayIso, 10);
+
+        long now = System.currentTimeMillis();
+        SimpleDateFormat isoFmt = new SimpleDateFormat("yyyy-MM-dd", Locale.US);
+        int reqCode = 1000;
+
+        for (CalendarDay day : days) {
+            Date dateObj;
+            try {
+                dateObj = isoFmt.parse(day.dateIso);
+            } catch (Exception e) {
+                continue;
+            }
+            if (dateObj == null) continue;
+
+            List<ClassEntry> grouped = CloyDbHelper.groupConsecutive(db.getClassesForDayOrder(day.dayOrder));
+            for (ClassEntry entry : grouped) {
+                Calendar trigger = Calendar.getInstance();
+                trigger.setTime(dateObj);
+                int triggerMin = Math.max(0, entry.startMin - leadMin);
+                trigger.set(Calendar.HOUR_OF_DAY, triggerMin / 60);
+                trigger.set(Calendar.MINUTE, triggerMin % 60);
+                trigger.set(Calendar.SECOND, 0);
+                trigger.set(Calendar.MILLISECOND, 0);
+
+                if (trigger.getTimeInMillis() <= now + 15000L) continue;
+
+                String roomPart = entry.isMissingRoom() ? "Room not set" : "Room " + entry.room;
+                String title = entry.getDisplayTitle() + " — " + roomPart;
+                String timePart = TimeUtil.format12(entry.startMin) + " – " + TimeUtil.format12(entry.endMin);
+                String subtitle = entry.faculty.isEmpty() ? timePart : timePart + " · " + entry.faculty;
+
+                Intent intent = new Intent(ctx, ClassReminderReceiver.class);
+                intent.setAction(ACTION_FIRE);
+                intent.putExtra("notif_id", reqCode);
+                intent.putExtra("title", title);
+                intent.putExtra("subtitle", subtitle);
+                intent.putExtra("lead_min", leadMin);
+
+                PendingIntent pi = PendingIntent.getBroadcast(
+                        ctx, reqCode, intent,
+                        PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE
+                );
+
+                scheduleExactSafe(am, trigger.getTimeInMillis(), pi);
+                reqCode++;
+                if (reqCode >= 1000 + MAX_ALARMS) return;
+            }
+        }
+    }
+
+    public static void cancelAll(Context ctx) {
+        AlarmManager am = (AlarmManager) ctx.getSystemService(Context.ALARM_SERVICE);
+        if (am == null) return;
+        for (int i = 1000; i < 1000 + MAX_ALARMS; i++) {
+            Intent intent = new Intent(ctx, ClassReminderReceiver.class);
+            intent.setAction(ACTION_FIRE);
+            PendingIntent pi = PendingIntent.getBroadcast(
+                    ctx, i, intent,
+                    PendingIntent.FLAG_NO_CREATE | PendingIntent.FLAG_IMMUTABLE
+            );
+            if (pi != null) {
+                am.cancel(pi);
+                pi.cancel();
+            }
+        }
+    }
+
+    private static void scheduleExactSafe(AlarmManager am, long whenMillis, PendingIntent pi) {
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
+            if (am.canScheduleExactAlarms()) {
+                am.setExactAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, whenMillis, pi);
+            } else {
+                am.setAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, whenMillis, pi);
+            }
+        } else {
+            am.setExactAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, whenMillis, pi);
+        }
+    }
+}
