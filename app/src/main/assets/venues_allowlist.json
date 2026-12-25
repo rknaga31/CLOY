@@ -1,0 +1,31 @@
+{
+  "canonical_venues": [
+    "5103", "8003", "8205 / 8205-A", "8301-A", "8301-B",
+    "8401", "8402", "8403", "8404", "8405", "8406",
+    "8501-A", "8501-B", "8504", "8505", "8507", "8509-A", "8510",
+    "8601-A", "8601-B", "8603", "8604", "8605", "8606", "8607", "8608", "8609", "8610",
+    "9312-A", "9312-B",
+    "11302", "11307", "11311", "11312",
+    "11404", "11405", "11406", "11407", "11408", "11410", "11411", "11412",
+    "11502", "11503", "11504", "11507 / 11509", "11508", "11510",
+    "CompBlk First Floor", "CompBlk Ground Floor", "DSP Lab 325", "TPO Lab"
+  ],
+  "aliases": {
+    "8205": "8205 / 8205-A",
+    "8205-a": "8205 / 8205-A",
+    "11507": "11507 / 11509",
+    "11509": "11507 / 11509",
+    "computer block ground floor lab": "CompBlk Ground Floor",
+    "compblk ground floor": "CompBlk Ground Floor",
+    "compblk first floor": "CompBlk First Floor",
+    "tpo": "TPO Lab",
+    "tpo lab": "TPO Lab",
+    "dsp lab": "DSP Lab 325",
+    "venue: 8609": "8609"
+  },
+  "rules": {
+    "allow_unknown_venues": false,
+    "treat_reserved_as_occupied": true,
+    "fallback_message": "Venue not found in the official 52-venue timetable."
+  }
+}

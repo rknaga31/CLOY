@@ -1,0 +1,118 @@
+<?xml version="1.0" encoding="utf-8"?>
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:orientation="vertical"
+    android:background="@color/cloy_bg">
+
+    <!-- Top App Bar -->
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="54dp"
+        android:orientation="horizontal"
+        android:gravity="center_vertical"
+        android:paddingHorizontal="12dp">
+        <ImageView
+            android:id="@+id/btnBack"
+            android:layout_width="40dp"
+            android:layout_height="40dp"
+            android:padding="8dp"
+            android:src="@drawable/ic_back"
+            android:contentDescription="Back"
+            android:clickable="true"
+            android:focusable="true" />
+        <TextView
+            android:layout_width="0dp"
+            android:layout_height="wrap_content"
+            android:layout_weight="1"
+            android:gravity="center"
+            android:text="Manage Venues"
+            android:textColor="@color/cloy_text"
+            android:textSize="16sp"
+            android:textStyle="bold" />
+        <TextView
+            android:id="@+id/tvVenueCount"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:minWidth="44dp"
+            android:gravity="end"
+            android:paddingEnd="6dp"
+            android:text="52"
+            android:textColor="@color/cloy_text_tertiary"
+            android:textSize="12.5sp"
+            android:textStyle="bold"
+            android:fontFeatureSettings="tnum" />
+    </LinearLayout>
+
+    <View
+        android:layout_width="match_parent"
+        android:layout_height="1dp"
+        android:background="@color/cloy_border" />
+
+    <!-- Search + Add Row -->
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:orientation="horizontal"
+        android:gravity="center_vertical"
+        android:paddingHorizontal="16dp"
+        android:paddingTop="12dp"
+        android:paddingBottom="10dp">
+        <EditText
+            android:id="@+id/etFilterVenues"
+            android:layout_width="0dp"
+            android:layout_height="44dp"
+            android:layout_weight="1"
+            android:layout_marginEnd="8dp"
+            android:background="@drawable/bg_input"
+            android:hint="Search venues..."
+            android:paddingHorizontal="12dp"
+            android:textSize="13.5sp"
+            android:textColor="@color/cloy_text"
+            android:textColorHint="@color/cloy_text_tertiary"
+            android:singleLine="true" />
+        <com.google.android.material.button.MaterialButton
+            android:id="@+id/btnAddVenue"
+            android:layout_width="wrap_content"
+            android:layout_height="44dp"
+            android:text="+ Add"
+            android:textSize="13sp"
+            android:textStyle="bold" />
+    </LinearLayout>
+
+    <TextView
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:paddingHorizontal="18dp"
+        android:paddingBottom="8dp"
+        android:text="Tap any venue to rename or remove. Only venues listed here are allowed during scanning and allocation."
+        android:textColor="@color/cloy_text_secondary"
+        android:textSize="11.5sp" />
+
+    <ListView
+        android:id="@+id/lvManageVenues"
+        android:layout_width="match_parent"
+        android:layout_height="0dp"
+        android:layout_weight="1"
+        android:paddingHorizontal="16dp"
+        android:divider="@color/cloy_border"
+        android:dividerHeight="1dp"
+        android:clipToPadding="false" />
+
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:background="@color/cloy_surface"
+        android:paddingHorizontal="16dp"
+        android:paddingVertical="12dp">
+        <com.google.android.material.button.MaterialButton
+            android:id="@+id/btnResetVenues"
+            style="@style/Widget.CLOY.Button.Outlined"
+            android:layout_width="match_parent"
+            android:layout_height="46dp"
+            android:text="Reset to Default 52 Venues"
+            android:textSize="13sp"
+            android:textStyle="bold" />
+    </LinearLayout>
+
+</LinearLayout>

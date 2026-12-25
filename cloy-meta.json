@@ -1,8 +1,8 @@
 {
-  "latestVersionCode": 10,
-  "latestVersionName": "2.3",
+  "latestVersionCode": 11,
+  "latestVersionName": "2.4",
   "downloadUrl": "https://github.com/rknaga31/CLOY/releases/latest",
-  "releaseNotes": "CLOY v2.3: Course code only (zero course/program/theory/practical names), strict 2-image venue merger ignoring all zeros, and full venue preservation (8501A, 8501B, 11310A, LAB 305, CompBlk Ground Floor).",
+  "releaseNotes": "CLOY v2.4: Closed-set offline Venue Registry (52 canonical venues + aliases), searchable venue picker with clash warnings & override, Manage Venues UI (add/rename/remove/reset), zero hallucinated venues.",
   "announcement": {
     "id": 0,
     "active": false,

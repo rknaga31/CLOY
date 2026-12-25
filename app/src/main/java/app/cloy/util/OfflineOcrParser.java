@@ -33,6 +33,7 @@ import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 
 import app.cloy.data.ClassEntry;
+import app.cloy.data.VenueRegistry;
 
 /**
  * 100% offline, on-device multi-image timetable parser (Google ML Kit).
@@ -133,6 +134,7 @@ public final class OfflineOcrParser {
         }
 
         TextRecognizer recognizer = TextRecognition.getClient(TextRecognizerOptions.DEFAULT_OPTIONS);
+        VenueRegistry registry = VenueRegistry.get(ctx);
         List<ImageResult> results = new ArrayList<>();
 
         try {
@@ -146,7 +148,7 @@ public final class OfflineOcrParser {
                     List<OcrToken> lines = flattenLines(ocr);
                     List<OcrToken> words = flattenWords(ocr);
                     if (!lines.isEmpty()) {
-                        results.add(analyzeImage(lines, words, bmp.getWidth(), bmp.getHeight()));
+                        results.add(analyzeImage(lines, words, bmp.getWidth(), bmp.getHeight(), registry));
                     }
                 } finally {
                     bmp.recycle();
@@ -156,7 +158,7 @@ public final class OfflineOcrParser {
             recognizer.close();
         }
 
-        return mergeResults(results, isFaculty);
+        return mergeResults(results, isFaculty, registry);
     }
 
     private static List<OcrToken> flattenLines(Text ocr) {
@@ -301,7 +303,8 @@ public final class OfflineOcrParser {
 
     // ---- Per-image classification & partitioning ----
 
-    private static ImageResult analyzeImage(List<OcrToken> lines, List<OcrToken> words, int imgW, int imgH) {
+    private static ImageResult analyzeImage(List<OcrToken> lines, List<OcrToken> words, int imgW, int imgH,
+                                            VenueRegistry registry) {
         ImageResult res = new ImageResult();
 
         List<Anchor> initialRows = findRowAnchors(words, lines, imgW);
@@ -373,16 +376,16 @@ public final class OfflineOcrParser {
 
         // Bottom Portal table is used STRICTLY for non-zero room lookup (ZERO course names!)
         if (!metaLines.isEmpty() && !res.isFacultySheet) {
-            res.tableRooms = extractTableRoomsOnly(metaLines, imgW);
+            res.tableRooms = extractTableRoomsOnly(metaLines, imgW, registry);
         }
-        res.slots = extractGrid(gridWords, gridLines, tableHeaderY, imgW, imgH);
+        res.slots = extractGrid(gridWords, gridLines, tableHeaderY, imgW, imgH, registry);
         return res;
     }
 
     // ---- Uniform Word-Level Grid Solver ----
 
     private static List<ParsedSlot> extractGrid(List<OcrToken> words, List<OcrToken> lines,
-                                                int tableHeaderY, int imgW, int imgH) {
+                                                int tableHeaderY, int imgW, int imgH, VenueRegistry registry) {
         List<Anchor> rawRows = findRowAnchors(words, lines, imgW);
         if (rawRows.isEmpty()) return new ArrayList<>();
 
@@ -459,24 +462,29 @@ public final class OfflineOcrParser {
             s.endMin = endMin;
             s.courseCode = code;
 
-            // 1) Try Portal parenthesized venue first: (10203), (8501A), (LAB 305), (0 -> "")
+            // 1) Try Portal parenthesized venue first — STRICTLY resolved against active VenueRegistry!
             Matcher mParen = PAREN_ROOM_PATTERN.matcher(fullText);
             if (mParen.find()) {
                 String inside = mParen.group(1).replaceAll("\\s+", " ").trim();
-                String normalized = ClassEntry.normalizeRoom(inside);
-                if (!normalized.isEmpty()) {
-                    String checked = extractVenueFromLine(normalized, code);
-                    s.room = checked.isEmpty() ? normalized : checked;
-                }
+                s.room = registry.resolveCanonical(inside);
             }
 
-            // 2) Walk BOTTOM-UP across lines in cell to capture full venue (8501A, LAB 305, 11310A, CompBlk Ground Floor)
+            // 2) Walk BOTTOM-UP across lines in cell — STRICTLY resolved against active VenueRegistry!
             if (s.room.isEmpty()) {
                 for (int i = cellLineTexts.size() - 1; i >= 0; i--) {
-                    String found = extractVenueFromLine(cellLineTexts.get(i), code);
-                    if (!found.isEmpty()) {
-                        s.room = found;
+                    String lineText = cellLineTexts.get(i).trim();
+                    String direct = registry.resolveCanonical(lineText);
+                    if (!direct.isEmpty()) {
+                        s.room = direct;
                         break;
+                    }
+                    String extracted = extractVenueFromLine(lineText, code);
+                    if (!extracted.isEmpty()) {
+                        String canonical = registry.resolveCanonical(extracted);
+                        if (!canonical.isEmpty()) {
+                            s.room = canonical;
+                            break;
+                        }
                     }
                 }
             }
@@ -797,7 +805,7 @@ public final class OfflineOcrParser {
 
     // ---- Bottom Portal table: STRICTLY extracts non-zero Room numbers (never course names!) ----
 
-    private static Map<String, String> extractTableRoomsOnly(List<OcrToken> metaLines, int imgW) {
+    private static Map<String, String> extractTableRoomsOnly(List<OcrToken> metaLines, int imgW, VenueRegistry registry) {
         Map<String, String> roomByCode = new HashMap<>();
 
         int colCodeX = -1, colFacultyX = -1, colRoomX = -1, colWaX = -1;
@@ -855,13 +863,14 @@ public final class OfflineOcrParser {
                 if (cx >= roomLeft && cx <= roomRight) {
                     String cleaned = ClassEntry.normalizeRoom(l.text);
                     if (cleaned.isEmpty()) continue; // skip 0, 00, O, NIL, etc.
-                    String venue = extractVenueFromLine(cleaned, code);
-                    String finalRoom = venue.isEmpty() ? cleaned : venue;
-                    // Reject stray header words like "Room" / "No" / "Whatsapp"
-                    String low = finalRoom.toLowerCase(Locale.US);
-                    if (low.contains("room") && !low.matches(".*\\d.*")) continue;
-                    if (low.contains("whatsapp") || low.equals("no")) continue;
-                    roomByCode.put(code, finalRoom);
+                    String canonical = registry.resolveCanonical(cleaned);
+                    if (canonical.isEmpty()) {
+                        String venue = extractVenueFromLine(cleaned, code);
+                        if (!venue.isEmpty()) canonical = registry.resolveCanonical(venue);
+                    }
+                    if (!canonical.isEmpty()) {
+                        roomByCode.put(code, canonical);
+                    }
                 }
             }
         }
@@ -870,7 +879,7 @@ public final class OfflineOcrParser {
 
     // ---- Strict 2-Image Venue Merger (BOTH images always combine, zeros ignored!) ----
 
-    private static List<ClassEntry> mergeResults(List<ImageResult> results, boolean isFaculty) {
+    private static List<ClassEntry> mergeResults(List<ImageResult> results, boolean isFaculty, VenueRegistry registry) {
         Map<String, String> allTableRooms = new HashMap<>();
         List<ParsedSlot> personalSlots = new ArrayList<>();
         List<ParsedSlot> sectionSlots = new ArrayList<>();
@@ -879,7 +888,7 @@ public final class OfflineOcrParser {
         for (ImageResult r : results) {
             if (r.isFacultySheet) detectedFaculty = true;
             for (Map.Entry<String, String> e : r.tableRooms.entrySet()) {
-                String rm = ClassEntry.normalizeRoom(e.getValue());
+                String rm = registry.resolveCanonical(e.getValue());
                 if (!rm.isEmpty() && !allTableRooms.containsKey(e.getKey())) {
                     allTableRooms.put(e.getKey(), rm);
                 }
@@ -888,9 +897,9 @@ public final class OfflineOcrParser {
             else sectionSlots.addAll(r.slots);
         }
 
-        // Clean any stray zero/placeholder rooms upfront
-        for (ParsedSlot p : personalSlots) p.room = ClassEntry.normalizeRoom(p.room);
-        for (ParsedSlot s : sectionSlots) s.room = ClassEntry.normalizeRoom(s.room);
+        // Strict closed-set normalization upfront (unknown venues become "")
+        for (ParsedSlot p : personalSlots) p.room = registry.resolveCanonical(p.room);
+        for (ParsedSlot s : sectionSlots) s.room = registry.resolveCanonical(s.room);
 
         // Index every non-zero venue found anywhere in Image 2 (Section / colored Excel sheet)
         Map<String, String> sectionRoomByCode = new HashMap<>();
@@ -981,7 +990,7 @@ public final class OfflineOcrParser {
                         s.dayOrder, s.startMin, s.endMin,
                         code, "",
                         detectedFaculty ? s.sectionKey : "",
-                        ClassEntry.normalizeRoom(s.room), false, color
+                        registry.resolveCanonical(s.room), false, color
                 ));
             }
         }

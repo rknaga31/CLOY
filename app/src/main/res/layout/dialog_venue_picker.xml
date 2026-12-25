@@ -1,0 +1,50 @@
+<?xml version="1.0" encoding="utf-8"?>
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:layout_width="match_parent"
+    android:layout_height="wrap_content"
+    android:orientation="vertical"
+    android:paddingHorizontal="18dp"
+    android:paddingTop="10dp"
+    android:paddingBottom="6dp">
+
+    <EditText
+        android:id="@+id/etSearchVenue"
+        android:layout_width="match_parent"
+        android:layout_height="44dp"
+        android:background="@drawable/bg_input"
+        android:hint="Search venues (e.g. 8501-A, DSP Lab)"
+        android:paddingHorizontal="12dp"
+        android:textSize="13.5sp"
+        android:textColor="@color/cloy_text"
+        android:textColorHint="@color/cloy_text_tertiary"
+        android:singleLine="true"
+        android:layout_marginBottom="8dp" />
+
+    <TextView
+        android:id="@+id/tvVenueEmpty"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:visibility="gone"
+        android:gravity="center"
+        android:paddingVertical="18dp"
+        android:text="Venue not found in the official 52-venue timetable."
+        android:textColor="@color/cloy_warn_text"
+        android:textSize="12.5sp" />
+
+    <ListView
+        android:id="@+id/lvVenues"
+        android:layout_width="match_parent"
+        android:layout_height="290dp"
+        android:divider="@color/cloy_border"
+        android:dividerHeight="1dp" />
+
+    <TextView
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="8dp"
+        android:gravity="center"
+        android:text="Need a custom room? Add it in Settings → Manage Venues."
+        android:textColor="@color/cloy_text_tertiary"
+        android:textSize="11sp" />
+
+</LinearLayout>
