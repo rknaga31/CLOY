@@ -1,8 +1,8 @@
 {
-  "latestVersionCode": 23,
-  "latestVersionName": "3.0",
+  "latestVersionCode": 24,
+  "latestVersionName": "3.1",
   "downloadUrl": "https://github.com/rknaga31/CLOY/releases/latest",
-  "releaseNotes": "CLOY v3.0 — 100% offline timetable, home widget, room reminders, Step 1-2-3 start guide, Log out reset, 3-chapter Developer's Note (Email/GitHub), Fade & Redraw Glow signature & hidden Quiet Corner (tap Cloy 3 times).",
+  "releaseNotes": "CLOY v3.1 — Fixed Student SIS Portal period time detection using exact pixel-grid column counting, individual cropped header OCR with dark-header auto-inversion, and majority-vote period alignment (Faculty untouched).",
   "announcement": {
     "id": 0,
     "active": false,

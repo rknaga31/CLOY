@@ -7,12 +7,12 @@
 <br />
 
 <a href="https://github.com/rknaga31/CLOY/releases/latest">
-  <img src="https://img.shields.io/badge/DOWNLOAD_CLOY_v3.0_(APK)-1E3A5F?style=for-the-badge&logo=android&logoColor=white" alt="Download CLOY v3.0 APK" height="44" />
+  <img src="https://img.shields.io/badge/DOWNLOAD_CLOY_v3.1_(APK)-1E3A5F?style=for-the-badge&logo=android&logoColor=white" alt="Download CLOY v3.1 APK" height="44" />
 </a>
 
 <br />
 
-**[Direct Download: `CLOY-v3.0.apk`](https://github.com/rknaga31/CLOY/releases/latest)** · Android 8.0+ · ~44.8 MB · **Free & No Login**
+**[Direct Download: `CLOY-v3.1.apk`](https://github.com/rknaga31/CLOY/releases/latest)** · Android 8.0+ · ~44.7 MB · **Free & No Login**
 
 <br />
 
@@ -84,15 +84,15 @@ Tap the cursive **`Cloy`** wordmark in the top-right corner of any tab:
 > **Install note:** Because CLOY is shared directly on GitHub (not the Play Store), Android may show a normal *"Unknown developer / More details → Install anyway"* prompt. You can verify your download anytime using the checksum below.
 
 ```text
-SHA-256 (CLOY-v3.0.apk):
-05AB0AEC5DF5881D4621759695FD07DCB27D87499C4C35264FF09A18F66AA8D2
+SHA-256 (CLOY-v3.1.apk):
+D5D5A110D0C2B5CD72B51245A12F0344F913335F6F9DDB98FCA335123B298FD3
 ```
 
 ---
 
 ## Easy 3-Step Setup
 
-1. Tap the **Download** button above on your Android phone and open `CLOY-v3.0.apk`.
+1. Tap the **Download** button above on your Android phone and open `CLOY-v3.1.apk`.
 2. Choose **Student** or **Faculty**, then upload your screenshot *(or scan a friend's QR code)*.
 3. Tap **Allow Notifications**.
    - *Tip:* Add the **CLOY Home Screen Widget** to see your current or next class at a glance.
@@ -101,6 +101,6 @@ SHA-256 (CLOY-v3.0.apk):
 ---
 
 <p align="center">
-  <b>CLOY v3.0</b> · Designed by <b>R NAGA ABISHEIK</b><br />
+  <b>CLOY v3.1</b> · Designed by <b>R NAGA ABISHEIK</b><br />
   Bugs or suggestions: <a href="mailto:nagaabisheik.r@gmail.com">nagaabisheik.r@gmail.com</a>
 </p>

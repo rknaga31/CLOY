@@ -4,6 +4,7 @@ import android.content.Context;
 import android.graphics.Bitmap;
 import android.graphics.BitmapFactory;
 import android.graphics.Canvas;
+import android.graphics.Color;
 import android.graphics.ColorMatrix;
 import android.graphics.ColorMatrixColorFilter;
 import android.graphics.Matrix;
@@ -218,38 +219,48 @@ public final class OfflineOcrParser {
             if (botY - topY > 100) {
                 Bitmap gridCrop = cropAndUpscale(oriented, 0, topY, oriented.getWidth(), botY, 2400);
                 try {
-                    Bitmap gridGray = applyContrastCopy(gridCrop, 1.25f, true, 16f);
-                    try {
-                        Text gOcrA = Tasks.await(recognizer.process(InputImage.fromBitmap(gridGray, 0)), 30, TimeUnit.SECONDS);
-                        List<OcrToken> gLinesA = flattenLines(gOcrA);
-                        List<OcrToken> gWordsA = flattenWords(gOcrA);
-                        if (!gLinesA.isEmpty()) {
-                            ImageResult gResA = analyzeImage(gLinesA, gWordsA, gridCrop.getWidth(), gridCrop.getHeight(), false);
-                            gResA.isPersonalPortal = true;
-                            if (gResA.slots.size() >= best.slots.size()) {
-                                // Preserve table rooms from Pass 1
-                                gResA.tableRooms.putAll(best.tableRooms);
-                                best = gResA;
-                            } else {
-                                mergeMissingIntoResult(best, gResA);
+                    // FIRST: Exact pixel-grid + per-header-cell OCR + majority-vote period timing (Student SIS Portal ONLY!)
+                    List<ParsedSlot> exactGridSlots = parseStudentExactPixelGrid(recognizer, gridCrop);
+                    if (exactGridSlots != null && exactGridSlots.size() >= 3) {
+                        ImageResult exactRes = new ImageResult();
+                        exactRes.isPersonalPortal = true;
+                        exactRes.slots = exactGridSlots;
+                        exactRes.tableRooms.putAll(best.tableRooms);
+                        best = exactRes;
+                    } else {
+                        Bitmap gridGray = applyContrastCopy(gridCrop, 1.25f, true, 16f);
+                        try {
+                            Text gOcrA = Tasks.await(recognizer.process(InputImage.fromBitmap(gridGray, 0)), 30, TimeUnit.SECONDS);
+                            List<OcrToken> gLinesA = flattenLines(gOcrA);
+                            List<OcrToken> gWordsA = flattenWords(gOcrA);
+                            if (!gLinesA.isEmpty()) {
+                                ImageResult gResA = analyzeImage(gLinesA, gWordsA, gridCrop.getWidth(), gridCrop.getHeight(), false);
+                                gResA.isPersonalPortal = true;
+                                if (gResA.slots.size() >= best.slots.size()) {
+                                    // Preserve table rooms from Pass 1
+                                    gResA.tableRooms.putAll(best.tableRooms);
+                                    best = gResA;
+                                } else {
+                                    mergeMissingIntoResult(best, gResA);
+                                }
                             }
+                        } finally {
+                            gridGray.recycle();
                         }
-                    } finally {
-                        gridGray.recycle();
-                    }
 
-                    // Pass B crisp B&W on top grid to catch any faint slots
-                    Bitmap gridBw = applyContrastCopy(gridCrop, 2.0f, true, 26f);
-                    try {
-                        Text gOcrB = Tasks.await(recognizer.process(InputImage.fromBitmap(gridBw, 0)), 30, TimeUnit.SECONDS);
-                        List<OcrToken> gLinesB = flattenLines(gOcrB);
-                        List<OcrToken> gWordsB = flattenWords(gOcrB);
-                        if (!gLinesB.isEmpty()) {
-                            ImageResult gResB = analyzeImage(gLinesB, gWordsB, gridCrop.getWidth(), gridCrop.getHeight(), false);
-                            mergeMissingIntoResult(best, gResB);
+                        // Pass B crisp B&W on top grid ONLY if we didn't get exact pixel grid
+                        Bitmap gridBw = applyContrastCopy(gridCrop, 2.0f, true, 26f);
+                        try {
+                            Text gOcrB = Tasks.await(recognizer.process(InputImage.fromBitmap(gridBw, 0)), 30, TimeUnit.SECONDS);
+                            List<OcrToken> gLinesB = flattenLines(gOcrB);
+                            List<OcrToken> gWordsB = flattenWords(gOcrB);
+                            if (!gLinesB.isEmpty()) {
+                                ImageResult gResB = analyzeImage(gLinesB, gWordsB, gridCrop.getWidth(), gridCrop.getHeight(), false);
+                                mergeMissingIntoResult(best, gResB);
+                            }
+                        } finally {
+                            gridBw.recycle();
                         }
-                    } finally {
-                        gridBw.recycle();
                     }
                 } finally {
                     gridCrop.recycle();
@@ -283,6 +294,18 @@ public final class OfflineOcrParser {
         }
 
         // --- EXCEL / FACULTY / SINGLE-GRID SHEET: Auto-Crop + Dual-Pass Grayscale & Crisp B&W ---
+        // If Student uploaded a pre-cropped SIS Portal grid without the bottom table, try exact pixel-grid first!
+        if (!isFaculty && !res1.isFacultySheet && res1.isPersonalPortal) {
+            List<ParsedSlot> exactCropped = parseStudentExactPixelGrid(recognizer, oriented);
+            if (exactCropped != null && exactCropped.size() >= 3) {
+                ImageResult exactRes = new ImageResult();
+                exactRes.isPersonalPortal = true;
+                exactRes.slots = exactCropped;
+                exactRes.tableRooms.putAll(best.tableRooms);
+                return exactRes;
+            }
+        }
+
         Rect cropRect = computeAutoCropRect(lines1, words1, oriented.getWidth(), oriented.getHeight());
         Bitmap activeBmp = oriented;
         boolean ownsActive = false;
@@ -1869,5 +1892,429 @@ public final class OfflineOcrParser {
         paint.setColorFilter(new ColorMatrixColorFilter(cm));
         canvas.drawBitmap(src, 0, 0, paint);
         return out;
+    }
+
+    // ---- Student SIS Portal ONLY: Exact Pixel-Grid Column Counter & Per-Header-Cell OCR ----
+    // Never invoked for Faculty sheets. Guarantees exact period count (e.g. Period 1 = 09:00 AM, NEVER shifted to 10:00 AM).
+
+    private static List<ParsedSlot> parseStudentExactPixelGrid(TextRecognizer recognizer, Bitmap src) {
+        if (src == null || src.getWidth() < 300 || src.getHeight() < 160) return null;
+        try {
+            // Fast downsampled grayscale buffer for crisp border detection
+            float scale = Math.min(1f, 960f / Math.max(src.getWidth(), src.getHeight()));
+            int sw = Math.max(120, Math.round(src.getWidth() * scale));
+            int sh = Math.max(80, Math.round(src.getHeight() * scale));
+            Bitmap small = Bitmap.createScaledBitmap(src, sw, sh, true);
+            int[] px = new int[sw * sh];
+            small.getPixels(px, 0, sw, 0, 0, sw, sh);
+            if (small != src) small.recycle();
+
+            int[] luma = new int[sw * sh];
+            for (int i = 0; i < px.length; i++) {
+                int c = px[i];
+                luma[i] = (Color.red(c) * 30 + Color.green(c) * 59 + Color.blue(c) * 11) / 100;
+            }
+
+            // 1) Detect vertical grid border positions across the image
+            int[] rawColsSmall = detectBorderPeaks(luma, sw, sh, true, Math.max(24, sw / 18));
+            rawColsSmall = keepBestUniformSpan(rawColsSmall, sw / 18, sw);
+            if (rawColsSmall.length < 5) return null; // Need at least Day col + 4 periods
+
+            int minX = rawColsSmall[0];
+            int maxX = rawColsSmall[rawColsSmall.length - 1];
+
+            // 2) Detect horizontal grid border positions strictly inside [minX..maxX]
+            int[] rawRowsSmall = detectBorderPeaksInRange(luma, sw, sh, false, minX, maxX, Math.max(16, sh / 14));
+            if (rawRowsSmall.length < 4) return null; // Need header + at least 3 day rows
+
+            // Keep tightest contiguous cluster of table rows (header + up to 5–6 days)
+            int[] rowEdges = new int[rawRowsSmall.length];
+            for (int i = 0; i < rawRowsSmall.length; i++) rowEdges[i] = Math.round(rawRowsSmall[i] / scale);
+            int[] colEdges = new int[rawColsSmall.length];
+            for (int i = 0; i < rawColsSmall.length; i++) colEdges[i] = Math.round(rawColsSmall[i] / scale);
+
+            // Clamp safely to source bitmap bounds
+            for (int i = 0; i < colEdges.length; i++) colEdges[i] = Math.max(0, Math.min(src.getWidth() - 1, colEdges[i]));
+            for (int i = 0; i < rowEdges.length; i++) rowEdges[i] = Math.max(0, Math.min(src.getHeight() - 1, rowEdges[i]));
+
+            int numCols = colEdges.length - 1;
+            int numRows = rowEdges.length - 1;
+            if (numCols < 4 || numRows < 3) return null;
+
+            // 3) Identify the Time Header row (usually row 0, or row 1 if a title row sits above it)
+            int headerRowIdx = -1;
+            int firstPeriodCol = 1; // col 0 is normally the Day column
+            int[][] parsedTimes = null;
+
+            int maxHeaderTry = Math.min(2, numRows - 2);
+            for (int hr = 0; hr <= maxHeaderTry; hr++) {
+                int y1 = rowEdges[hr], y2 = rowEdges[hr + 1];
+                if (y2 - y1 < 14) continue;
+                // Check col 0 to confirm it's Day/Time label (not Period 1!)
+                String c0Text = ocrSingleCell(recognizer, src, colEdges[0], y1, colEdges[1], y2, 320);
+                String c0Low = c0Text.toLowerCase(Locale.US);
+                boolean c0LooksLikeTime = !parseStudentTimeRanges(normalizeStudentTimeText(c0Text), -1).isEmpty();
+                int startCol = (!c0LooksLikeTime || c0Low.contains("day") || c0Low.contains("order") || c0Low.contains("period")) ? 1 : 0;
+
+                int periodCount = numCols - startCol;
+                if (periodCount < 3) continue;
+
+                int[][] candTimes = new int[periodCount][];
+                int hits = 0;
+                int runningPrev = -1;
+                for (int p = 0; p < periodCount; p++) {
+                    int col = startCol + p;
+                    String hTxt = ocrSingleCell(recognizer, src, colEdges[col], y1, colEdges[col + 1], y2, 360);
+                    String norm = normalizeStudentTimeText(hTxt);
+                    List<int[]> ranges = parseStudentTimeRanges(norm, runningPrev);
+                    if (!ranges.isEmpty()) {
+                        candTimes[p] = ranges.get(0);
+                        runningPrev = ranges.get(0)[0];
+                        hits++;
+                    }
+                }
+                if (hits >= 2) {
+                    headerRowIdx = hr;
+                    firstPeriodCol = startCol;
+                    parsedTimes = candTimes;
+                    break;
+                }
+            }
+            if (headerRowIdx < 0 || parsedTimes == null) return null;
+
+            // 4) Solve exact timing for EVERY period 1..P using majority-vote baseStartHour!
+            // Example: even if Period 1 (9:00 AM) was blurry/missed, Period 2 (10:00), 3 (11:00), 4 (12:00)
+            // all vote baseStartHour = 9 -> Period 1 is guaranteed locked to 09:00 - 09:50!
+            int periodCount = parsedTimes.length;
+            Map<Integer, Integer> baseVotes = new HashMap<>();
+            for (int p = 0; p < periodCount; p++) {
+                if (parsedTimes[p] == null) continue;
+                int h = parsedTimes[p][0] / 60;
+                int vote = h - p;
+                if (vote >= 6 && vote <= 12) {
+                    baseVotes.put(vote, baseVotes.getOrDefault(vote, 0) + 1);
+                }
+            }
+            int consensusBaseHour = -1;
+            int bestVotes = 0;
+            for (Map.Entry<Integer, Integer> e : baseVotes.entrySet()) {
+                if (e.getValue() > bestVotes || (e.getValue() == bestVotes && e.getKey() < consensusBaseHour)) {
+                    bestVotes = e.getValue();
+                    consensusBaseHour = e.getKey();
+                }
+            }
+
+            // Detect real non-uniform jump (e.g. a lunch break column between 12:00 and 14:00)
+            int[] pStart = new int[periodCount];
+            int[] pEnd = new int[periodCount];
+            for (int p = 0; p < periodCount; p++) {
+                if (parsedTimes[p] != null) {
+                    int h = parsedTimes[p][0] / 60;
+                    boolean agrees = (consensusBaseHour < 0) || (h - p == consensusBaseHour);
+                    if (agrees) {
+                        pStart[p] = parsedTimes[p][0];
+                        pEnd[p] = parsedTimes[p][1];
+                        continue;
+                    }
+                    // Keep genuine strictly-increasing afternoon header (e.g. after lunch skip)
+                    if (p > 0 && pStart[p - 1] > 0 && parsedTimes[p][0] > pStart[p - 1]
+                            && parsedTimes[p][0] - pStart[p - 1] >= 50
+                            && parsedTimes[p][0] - pStart[p - 1] <= 120) {
+                        pStart[p] = parsedTimes[p][0];
+                        pEnd[p] = parsedTimes[p][1];
+                        continue;
+                    }
+                }
+                // Fill missing/misread header strictly from consensus sequence (or neighbor + 60m)
+                if (p > 0 && pStart[p - 1] > 0 && consensusBaseHour < 0) {
+                    pStart[p] = pStart[p - 1] + 60;
+                } else if (consensusBaseHour > 0) {
+                    pStart[p] = (consensusBaseHour + p) * 60;
+                } else {
+                    pStart[p] = (9 + p) * 60;
+                }
+                pEnd[p] = pStart[p] + 50;
+            }
+            // Final monotonic guard: never allow Period 1 to shift right onto Period 2's time!
+            for (int p = periodCount - 2; p >= 0; p--) {
+                if (pStart[p] >= pStart[p + 1]) {
+                    pStart[p] = pStart[p + 1] - 60;
+                    pEnd[p] = pStart[p] + 50;
+                }
+            }
+
+            // 5) Read each Day row & every period cell inside its exact pixel box
+            List<ParsedSlot> slots = new ArrayList<>();
+            int nextExpectedDay = 1;
+            for (int r = headerRowIdx + 1; r < numRows && nextExpectedDay <= 6; r++) {
+                int y1 = rowEdges[r], y2 = rowEdges[r + 1];
+                if (y2 - y1 < 18) continue;
+
+                int dayOrder = 0;
+                if (firstPeriodCol > 0) {
+                    String dayTxt = ocrSingleCell(recognizer, src, colEdges[0], y1, colEdges[1], y2, 320);
+                    dayOrder = parseDayOrder(dayTxt);
+                }
+                if (dayOrder == 0) {
+                    // Stop if we've already captured all 5 day orders and hit a non-day footer row
+                    if (nextExpectedDay > 5) break;
+                    dayOrder = nextExpectedDay;
+                }
+                nextExpectedDay = Math.max(nextExpectedDay, dayOrder + 1);
+
+                for (int p = 0; p < periodCount; p++) {
+                    int col = firstPeriodCol + p;
+                    int x1 = colEdges[col], x2 = colEdges[col + 1];
+                    if (x2 - x1 < 20) continue;
+
+                    // Skip completely blank solid-white cells instantly
+                    if (isCellBlank(src, x1, y1, x2, y2)) continue;
+
+                    String cellTxt = ocrSingleCell(recognizer, src, x1, y1, x2, y2, 420);
+                    if (cellTxt.isEmpty()) continue;
+                    String low = cellTxt.toLowerCase(Locale.US);
+                    if (low.contains("lunch") || low.equals("l") || low.equals("break")) continue;
+
+                    String code = extractCourseCode(cellTxt);
+                    if (code.isEmpty()) continue;
+
+                    int startMin = pStart[p];
+                    int endMin = pEnd[p];
+
+                    // Check if the right border of this cell is missing inside a merged 2-hour lab block
+                    if (p + 1 < periodCount) {
+                        int midColX = colEdges[col + 1];
+                        int sx = Math.max(2, Math.min(sw - 3, Math.round(midColX * scale)));
+                        int sy1 = Math.max(0, Math.round(y1 * scale) + 4);
+                        int sy2 = Math.min(sh - 1, Math.round(y2 * scale) - 4);
+                        if (isCellBlank(src, colEdges[col + 1], y1, colEdges[col + 2], y2)
+                                && !hasLocalVerticalBorder(luma, sw, sx, sy1, sy2)) {
+                            endMin = pEnd[p + 1];
+                        }
+                    }
+
+                    ParsedSlot slot = new ParsedSlot();
+                    slot.dayOrder = dayOrder;
+                    slot.startMin = startMin;
+                    slot.endMin = endMin;
+                    slot.courseCode = code;
+
+                    String paren = extractFirstBalancedParen(cellTxt);
+                    if (!paren.isEmpty() && isValidStudentParenRoom(paren)) {
+                        slot.room = ClassEntry.normalizeRoom(paren);
+                    }
+                    if (slot.room.isEmpty()) {
+                        String[] lines = cellTxt.split("\\n");
+                        for (int li = lines.length - 1; li >= 0; li--) {
+                            String found = extractVenueFromLine(lines[li], code, false);
+                            if (!found.isEmpty()) {
+                                slot.room = found;
+                                break;
+                            }
+                        }
+                    }
+                    slots.add(slot);
+                }
+            }
+
+            return slots.isEmpty() ? null : slots;
+        } catch (Throwable ignored) {
+            return null;
+        }
+    }
+
+    private static int[] detectBorderPeaks(int[] luma, int w, int h, boolean vertical, int minGap) {
+        return detectBorderPeaksInRange(luma, w, h, vertical, 0, vertical ? h : w, minGap);
+    }
+
+    private static int[] detectBorderPeaksInRange(int[] luma, int w, int h, boolean vertical,
+                                                  int startOrth, int endOrth, int minGap) {
+        int len = vertical ? w : h;
+        int oStart = Math.max(2, Math.min((vertical ? h : w) - 3, startOrth));
+        int oEnd = Math.max(oStart + 10, Math.min((vertical ? h : w) - 2, endOrth));
+        int samples = Math.max(1, (oEnd - oStart) / 3);
+
+        float[] score = new float[len];
+        for (int i = 2; i < len - 2; i++) {
+            int hits = 0;
+            float sum = 0f;
+            for (int k = 0; k < samples; k++) {
+                int o = oStart + (k * (oEnd - oStart)) / samples;
+                int c0, cm, cp;
+                if (vertical) {
+                    c0 = luma[o * w + i];
+                    cm = luma[o * w + (i - 2)];
+                    cp = luma[o * w + (i + 2)];
+                } else {
+                    c0 = luma[i * w + o];
+                    cm = luma[(i - 2) * w + o];
+                    cp = luma[(i + 2) * w + o];
+                }
+                int diff = Math.abs(c0 - cm) + Math.abs(c0 - cp);
+                sum += diff;
+                if (diff > 24) hits++;
+            }
+            float avgDiff = sum / samples;
+            float hitFrac = hits / (float) samples;
+            // True table border line is present across most of the table length
+            score[i] = hitFrac >= 0.42f ? avgDiff * hitFrac : 0f;
+        }
+
+        // Peak picking with non-maximum suppression
+        float maxScore = 0f;
+        for (float v : score) if (v > maxScore) maxScore = v;
+        if (maxScore < 8f) return new int[0];
+
+        float thresh = maxScore * 0.28f;
+        List<Integer> peaks = new ArrayList<>();
+        for (int i = 2; i < len - 2; i++) {
+            if (score[i] < thresh) continue;
+            if (score[i] >= score[i - 1] && score[i] >= score[i + 1]) {
+                if (!peaks.isEmpty() && i - peaks.get(peaks.size() - 1) < minGap) {
+                    int prevIdx = peaks.get(peaks.size() - 1);
+                    if (score[i] > score[prevIdx]) peaks.set(peaks.size() - 1, i);
+                } else {
+                    peaks.add(i);
+                }
+            }
+        }
+        int[] out = new int[peaks.size()];
+        for (int i = 0; i < peaks.size(); i++) out[i] = peaks.get(i);
+        return out;
+    }
+
+    /** Filters out stray UI borders outside the main table by keeping the best contiguous uniform column span. */
+    private static int[] keepBestUniformSpan(int[] peaks, int minW, int maxX) {
+        if (peaks.length < 5) return peaks;
+        List<Integer> gaps = new ArrayList<>();
+        for (int i = 1; i < peaks.length; i++) {
+            int g = peaks[i] - peaks[i - 1];
+            if (g >= minW && g <= maxX / 3) gaps.add(g);
+        }
+        if (gaps.isEmpty()) return peaks;
+        Collections.sort(gaps);
+        int med = gaps.get(gaps.size() / 2);
+
+        int bestStart = 0, bestEnd = 0;
+        int curStart = 0;
+        for (int i = 1; i < peaks.length; i++) {
+            int g = peaks[i] - peaks[i - 1];
+            boolean ok = g >= med * 0.50f && g <= med * 1.55f;
+            if (!ok) {
+                if (i - 1 - curStart > bestEnd - bestStart) {
+                    bestStart = curStart;
+                    bestEnd = i - 1;
+                }
+                curStart = i;
+            }
+        }
+        if (peaks.length - 1 - curStart > bestEnd - bestStart) {
+            bestStart = curStart;
+            bestEnd = peaks.length - 1;
+        }
+        int len = bestEnd - bestStart + 1;
+        int[] out = new int[len];
+        System.arraycopy(peaks, bestStart, out, 0, len);
+        return out;
+    }
+
+    private static boolean hasLocalVerticalBorder(int[] luma, int sw, int x, int y1, int y2) {
+        if (y2 <= y1 + 4) return true;
+        int hits = 0, total = 0;
+        for (int y = y1; y <= y2; y += 2) {
+            int diff = Math.abs(luma[y * sw + x] - luma[y * sw + (x - 2)])
+                    + Math.abs(luma[y * sw + x] - luma[y * sw + (x + 2)]);
+            if (diff > 24) hits++;
+            total++;
+        }
+        return total > 0 && (hits / (float) total) >= 0.45f;
+    }
+
+    private static boolean isCellBlank(Bitmap src, int x1, int y1, int x2, int y2) {
+        int padX = Math.max(2, (x2 - x1) / 10);
+        int padY = Math.max(2, (y2 - y1) / 10);
+        int lx1 = Math.max(0, x1 + padX), ly1 = Math.max(0, y1 + padY);
+        int lx2 = Math.min(src.getWidth() - 1, x2 - padX);
+        int ly2 = Math.min(src.getHeight() - 1, y2 - padY);
+        if (lx2 <= lx1 || ly2 <= ly1) return true;
+
+        int minL = 255, maxL = 0;
+        int stepX = Math.max(1, (lx2 - lx1) / 12);
+        int stepY = Math.max(1, (ly2 - ly1) / 10);
+        for (int y = ly1; y <= ly2; y += stepY) {
+            for (int x = lx1; x <= lx2; x += stepX) {
+                int c = src.getPixel(x, y);
+                int lv = (Color.red(c) * 30 + Color.green(c) * 59 + Color.blue(c) * 11) / 100;
+                if (lv < minL) minL = lv;
+                if (lv > maxL) maxL = lv;
+                if (maxL - minL > 36) return false;
+            }
+        }
+        return true;
+    }
+
+    private static String ocrSingleCell(TextRecognizer recognizer, Bitmap src,
+                                        int x1, int y1, int x2, int y2, int targetW) throws Exception {
+        int padX = Math.max(1, Math.min(4, (x2 - x1) / 20));
+        int padY = Math.max(1, Math.min(4, (y2 - y1) / 20));
+        int l = Math.max(0, x1 + padX);
+        int t = Math.max(0, y1 + padY);
+        int r = Math.min(src.getWidth(), x2 - padX);
+        int b = Math.min(src.getHeight(), y2 - padY);
+        if (r - l < 10 || b - t < 10) return "";
+
+        Bitmap cell = Bitmap.createBitmap(src, l, t, r - l, b - t);
+        Bitmap work = cell;
+        if (cell.getWidth() < targetW) {
+            float sc = Math.min(3.5f, targetW / (float) cell.getWidth());
+            work = Bitmap.createScaledBitmap(cell,
+                    Math.max(1, Math.round(cell.getWidth() * sc)),
+                    Math.max(1, Math.round(cell.getHeight() * sc)), true);
+            if (work != cell) cell.recycle();
+        }
+
+        // Auto-detect dark header / colored background (white text on navy) and invert to crisp black-on-white!
+        long sumLuma = 0;
+        int samples = 0;
+        int sx = Math.max(1, work.getWidth() / 16), sy = Math.max(1, work.getHeight() / 12);
+        for (int y = 0; y < work.getHeight(); y += sy) {
+            for (int x = 0; x < work.getWidth(); x += sx) {
+                int c = work.getPixel(x, y);
+                sumLuma += (Color.red(c) * 30 + Color.green(c) * 59 + Color.blue(c) * 11) / 100;
+                samples++;
+            }
+        }
+        boolean darkBg = samples > 0 && (sumLuma / samples) < 145;
+
+        Bitmap prep = Bitmap.createBitmap(work.getWidth(), work.getHeight(), Bitmap.Config.ARGB_8888);
+        Canvas cv = new Canvas(prep);
+        Paint pt = new Paint(Paint.ANTI_ALIAS_FLAG | Paint.FILTER_BITMAP_FLAG);
+        ColorMatrix cm = new ColorMatrix();
+        cm.setSaturation(0f);
+        if (darkBg) {
+            cm.postConcat(new ColorMatrix(new float[]{
+                    -1, 0, 0, 0, 255,
+                    0, -1, 0, 0, 255,
+                    0, 0, -1, 0, 255,
+                    0, 0, 0, 1, 0
+            }));
+        }
+        float contrast = 1.45f, off = (-0.5f * contrast + 0.5f) * 255f;
+        cm.postConcat(new ColorMatrix(new float[]{
+                contrast, 0, 0, 0, off,
+                0, contrast, 0, 0, off,
+                0, 0, contrast, 0, off,
+                0, 0, 0, 1, 0
+        }));
+        pt.setColorFilter(new ColorMatrixColorFilter(cm));
+        cv.drawBitmap(work, 0, 0, pt);
+        if (work != cell) work.recycle();
+
+        try {
+            Text res = Tasks.await(recognizer.process(InputImage.fromBitmap(prep, 0)), 15, TimeUnit.SECONDS);
+            return res.getText() == null ? "" : res.getText().trim();
+        } finally {
+            prep.recycle();
+        }
     }
 }
