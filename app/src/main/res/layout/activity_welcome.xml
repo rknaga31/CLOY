@@ -219,7 +219,7 @@
             android:layout_marginTop="8dp"
             android:gravity="center"
             android:paddingVertical="4dp"
-            android:text="Or paste a classmate's CLOY1: code"
+            android:text="Or paste a classmate's share code"
             android:textColor="@color/cloy_text_secondary"
             android:textSize="12sp"
             android:clickable="true"

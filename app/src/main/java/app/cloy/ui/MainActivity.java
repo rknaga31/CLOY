@@ -22,6 +22,9 @@ import androidx.activity.result.ActivityResultLauncher;
 import androidx.activity.result.contract.ActivityResultContracts;
 import androidx.appcompat.app.AppCompatActivity;
 import androidx.core.content.ContextCompat;
+import androidx.core.graphics.Insets;
+import androidx.core.view.ViewCompat;
+import androidx.core.view.WindowInsetsCompat;
 import androidx.fragment.app.Fragment;
 
 import java.util.ArrayList;
@@ -81,6 +84,7 @@ public class MainActivity extends AppCompatActivity {
         }
 
         applyAtmosphere();
+        setupEdgeToEdgeInsets();
         startFlowingOrbs();
 
         dockTabRow.post(() -> {
@@ -198,6 +202,7 @@ public class MainActivity extends AppCompatActivity {
 
     public void applyAtmosphere() {
         CloyTheme.applyWindowBackground(this, findViewById(R.id.mainRoot));
+        CloyTheme.applyWordmarkGradient(this, findViewById(R.id.tvMainBrandLogo));
         boolean sunset = CloyTheme.isSunset(this);
         int c1 = sunset ? Color.parseColor("#47F97316") : Color.parseColor("#476366F1");
         int c2 = sunset ? Color.parseColor("#40EC4899") : Color.parseColor("#400EA5E9");
@@ -206,6 +211,30 @@ public class MainActivity extends AppCompatActivity {
         bgOrb2.setBackground(makeSoftOrb(c2, UiDialogs.dp(this, 120)));
         bgOrb3.setBackground(makeSoftOrb(c3, UiDialogs.dp(this, 95)));
         updateDockStyles(currentTabIndex, false);
+    }
+
+    private void setupEdgeToEdgeInsets() {
+        View mainRoot = findViewById(R.id.mainRoot);
+        View contentColumn = findViewById(R.id.contentColumn);
+        View bottomNavDock = findViewById(R.id.bottomNavDock);
+        final int baseDockMarginBottom = UiDialogs.dp(this, 14);
+        final int baseDockMarginH = UiDialogs.dp(this, 14);
+
+        ViewCompat.setOnApplyWindowInsetsListener(mainRoot, (v, insets) -> {
+            Insets bars = insets.getInsets(WindowInsetsCompat.Type.systemBars() | WindowInsetsCompat.Type.displayCutout());
+            if (contentColumn != null) {
+                contentColumn.setPadding(bars.left, bars.top, bars.right, bars.bottom);
+            }
+            if (bottomNavDock != null && bottomNavDock.getLayoutParams() instanceof ViewGroup.MarginLayoutParams) {
+                ViewGroup.MarginLayoutParams mlp = (ViewGroup.MarginLayoutParams) bottomNavDock.getLayoutParams();
+                mlp.leftMargin = baseDockMarginH + bars.left;
+                mlp.rightMargin = baseDockMarginH + bars.right;
+                mlp.bottomMargin = baseDockMarginBottom + bars.bottom;
+                bottomNavDock.setLayoutParams(mlp);
+            }
+            return insets;
+        });
+        ViewCompat.requestApplyInsets(mainRoot);
     }
 
     private GradientDrawable makeSoftOrb(int centerColor, float radiusPx) {

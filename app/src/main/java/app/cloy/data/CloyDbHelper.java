@@ -237,6 +237,40 @@ public class CloyDbHelper extends SQLiteOpenHelper {
         return out;
     }
 
+    /** Matches every raw row that was merged into a grouped consecutive card. */
+    public static boolean isSameBlockMember(ClassEntry raw, int origDay, int origStart, int origEnd,
+                                            String origCourseKey, String origFaculty) {
+        String rFac = raw.faculty == null ? "" : raw.faculty;
+        String oFac = origFaculty == null ? "" : origFaculty;
+        return raw.dayOrder == origDay
+                && raw.getCourseKey().equals(origCourseKey)
+                && rFac.equalsIgnoreCase(oFac)
+                && raw.startMin >= origStart
+                && raw.startMin < origEnd;
+    }
+
+    /** Deletes all raw rows belonging to the original merged block except keepId (-1 to delete all). */
+    public void deleteBlockMembersExcept(int origDay, int origStart, int origEnd,
+                                         String origCourseKey, String origFaculty, long keepId) {
+        SQLiteDatabase db = getWritableDatabase();
+        db.beginTransaction();
+        try {
+            for (ClassEntry r : getClassesForDayOrder(origDay)) {
+                if (r.id != keepId && isSameBlockMember(r, origDay, origStart, origEnd, origCourseKey, origFaculty)) {
+                    db.delete(T_CLASSES, "id=?", new String[]{String.valueOf(r.id)});
+                }
+            }
+            db.setTransactionSuccessful();
+        } finally {
+            db.endTransaction();
+        }
+    }
+
+    /** True when a date is explicitly overridden to a working Day Order by the user. */
+    public static boolean isWorkingDayOverride(CalendarDay cal) {
+        return cal != null && "override".equals(cal.note);
+    }
+
     private ContentValues toContentValues(ClassEntry e) {
         ContentValues cv = new ContentValues();
         cv.put("day_order", e.dayOrder);

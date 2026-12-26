@@ -119,6 +119,16 @@
             </LinearLayout>
         </LinearLayout>
 
+        <TextView
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:text="COURSE CODE"
+            android:textColor="@color/cloy_text_tertiary"
+            android:textSize="10.5sp"
+            android:textStyle="bold"
+            android:letterSpacing="0.06"
+            android:layout_marginBottom="4dp" />
+
         <EditText
             android:id="@+id/etCourseCode"
             android:layout_width="match_parent"
@@ -133,6 +143,18 @@
             android:singleLine="true"
             android:layout_marginBottom="10dp" />
 
+        <TextView
+            android:id="@+id/lblSection"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:visibility="gone"
+            android:text="SECTION / CLASS"
+            android:textColor="@color/cloy_text_tertiary"
+            android:textSize="10.5sp"
+            android:textStyle="bold"
+            android:letterSpacing="0.06"
+            android:layout_marginBottom="4dp" />
+
         <EditText
             android:id="@+id/etSection"
             android:layout_width="match_parent"
@@ -146,6 +168,16 @@
             android:textColorHint="@color/cloy_text_tertiary"
             android:singleLine="true"
             android:layout_marginBottom="10dp" />
+
+        <TextView
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:text="VENUE"
+            android:textColor="@color/cloy_text_tertiary"
+            android:textSize="10.5sp"
+            android:textStyle="bold"
+            android:letterSpacing="0.06"
+            android:layout_marginBottom="4dp" />
 
         <EditText
             android:id="@+id/etRoom"

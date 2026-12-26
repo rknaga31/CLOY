@@ -81,7 +81,6 @@ public class TimetableFragment extends Fragment {
     public View onCreateView(@NonNull LayoutInflater inflater, @Nullable ViewGroup container,
                              @Nullable Bundle savedInstanceState) {
         View v = inflater.inflate(R.layout.fragment_timetable, container, false);
-        CloyTheme.startWordmarkShine(requireContext(), v.findViewById(R.id.tvTimetableLogo));
         dayTabRow = v.findViewById(R.id.dayTabRow);
         timetableList = v.findViewById(R.id.timetableList);
         missingBanner = v.findViewById(R.id.ttMissingBanner);
@@ -262,9 +261,15 @@ public class TimetableFragment extends Fragment {
                 roomPill.setTextColor(ContextCompat.getColor(requireContext(), R.color.cloy_text));
             }
 
-            card.setOnClickListener(v ->
+            card.setOnClickListener(v -> {
+                    final int origDay = e.dayOrder;
+                    final int origStart = e.startMin;
+                    final int origEnd = e.endMin;
+                    final String origKey = e.getCourseKey();
+                    final String origFac = e.faculty;
                     UiDialogs.showEditClassDialog(requireContext(), e, selectedDay,
                             updated -> {
+                                db.deleteBlockMembersExcept(origDay, origStart, origEnd, origKey, origFac, updated.id);
                                 db.updateClass(updated);
                                 boolean fac = new Prefs(requireContext()).isFaculty();
                                 for (ClassEntry r : db.getAllClasses()) {
@@ -286,11 +291,12 @@ public class TimetableFragment extends Fragment {
                                 render();
                             },
                             deleted -> {
-                                db.deleteClass(deleted.id);
+                                db.deleteBlockMembersExcept(origDay, origStart, origEnd, origKey, origFac, -1L);
                                 AlarmScheduler.rescheduleAll(requireContext());
                                 CloyWidgetProvider.updateAll(requireContext());
                                 render();
-                            }));
+                            });
+            });
             timetableList.addView(card);
         }
     }

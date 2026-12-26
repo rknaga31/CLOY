@@ -63,9 +63,11 @@ public final class UiDialogs {
         TextView tvStartPick = view.findViewById(R.id.tvStartPick);
         TextView tvEndPick = view.findViewById(R.id.tvEndPick);
         EditText etCode = view.findViewById(R.id.etCourseCode);
+        View lblSection = view.findViewById(R.id.lblSection);
         EditText etSection = view.findViewById(R.id.etSection);
         EditText etRoom = view.findViewById(R.id.etRoom);
         boolean isFaculty = new Prefs(ctx).isFaculty();
+        lblSection.setVisibility(isFaculty ? View.VISIBLE : View.GONE);
         etSection.setVisibility(isFaculty ? View.VISIBLE : View.GONE);
 
         String[] dayLabels = new String[]{"Day Order 1", "Day Order 2", "Day Order 3", "Day Order 4", "Day Order 5"};
@@ -184,7 +186,7 @@ public final class UiDialogs {
 
     public static void showPasteShareCodeDialog(Context ctx, OnShareImported onImported) {
         EditText input = new EditText(ctx);
-        input.setHint("Paste CLOY1:... code here");
+        input.setHint("Paste the share code here");
         input.setMinLines(3);
         input.setMaxLines(5);
         input.setBackgroundResource(R.drawable.bg_input);
@@ -197,7 +199,7 @@ public final class UiDialogs {
 
         new MaterialAlertDialogBuilder(ctx, R.style.Theme_CLOY_Dialog)
                 .setTitle("Import Share Code")
-                .setMessage("Decodes 100% offline — no internet needed.")
+                .setMessage("Works completely offline — no internet needed.")
                 .setView(container)
                 .setNegativeButton("Cancel", null)
                 .setPositiveButton("Import", (d, w) -> {
@@ -227,7 +229,11 @@ public final class UiDialogs {
         LinearLayout panelMyQr = sheet.findViewById(R.id.panelMyQr);
         LinearLayout panelScanQr = sheet.findViewById(R.id.panelScanQr);
         ImageView imgQrPreview = sheet.findViewById(R.id.imgQrPreview);
+        View layoutQrEmpty = sheet.findViewById(R.id.layoutQrEmpty);
+        TextView tvQrEmptyTitle = sheet.findViewById(R.id.tvQrEmptyTitle);
         TextView tvQrHint = sheet.findViewById(R.id.tvQrHint);
+        View btnCopyQrCode = sheet.findViewById(R.id.btnCopyQrCode);
+        View btnShareQrImage = sheet.findViewById(R.id.btnShareQrImage);
 
         final String[] encodedHolder = new String[]{null};
         final Bitmap[] qrBmpHolder = new Bitmap[]{null};
@@ -237,12 +243,26 @@ public final class UiDialogs {
                 encodedHolder[0] = ShareCodeUtil.encode(entries);
                 qrBmpHolder[0] = QrUtil.encodeToBitmap(encodedHolder[0], 560);
                 imgQrPreview.setImageBitmap(qrBmpHolder[0]);
+                imgQrPreview.setVisibility(View.VISIBLE);
+                layoutQrEmpty.setVisibility(View.GONE);
             } catch (Exception e) {
+                imgQrPreview.setVisibility(View.GONE);
+                layoutQrEmpty.setVisibility(View.VISIBLE);
+                tvQrEmptyTitle.setText("QR unavailable");
                 tvQrHint.setText("Could not generate QR code for this timetable.");
             }
         } else {
+            imgQrPreview.setVisibility(View.GONE);
+            layoutQrEmpty.setVisibility(View.VISIBLE);
+            tvQrEmptyTitle.setText("No timetable yet");
             tvQrHint.setText("Add or upload your classes first, or switch to Scan QR.");
         }
+
+        boolean hasQr = encodedHolder[0] != null && qrBmpHolder[0] != null;
+        btnCopyQrCode.setEnabled(hasQr);
+        btnCopyQrCode.setAlpha(hasQr ? 1f : 0.45f);
+        btnShareQrImage.setEnabled(hasQr);
+        btnShareQrImage.setAlpha(hasQr ? 1f : 0.45f);
 
         Runnable selectMy = () -> {
             styleQrTab(ctx, tabMyQr, true);
@@ -310,6 +330,8 @@ public final class UiDialogs {
         });
 
         dialog.setContentView(sheet);
+        View parent = (View) sheet.getParent();
+        if (parent != null) parent.setBackgroundColor(Color.TRANSPARENT);
         dialog.show();
     }
 
@@ -317,7 +339,7 @@ public final class UiDialogs {
         if (active) {
             GradientDrawable gd = new GradientDrawable();
             gd.setCornerRadius(dp(ctx, 8));
-            gd.setColor(ContextCompat.getColor(ctx, R.color.cloy_surface));
+            gd.setColor(ContextCompat.getColor(ctx, R.color.cloy_surface_solid));
             tv.setBackground(gd);
             tv.setTextColor(ContextCompat.getColor(ctx, R.color.cloy_text));
         } else {

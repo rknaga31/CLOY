@@ -67,7 +67,7 @@
                     <TextView
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content"
-                        android:text="Crop only the timetable"
+                        android:text="Use clear full screenshots"
                         android:textColor="@color/cloy_text"
                         android:textSize="13.5sp"
                         android:textStyle="bold" />
@@ -75,7 +75,7 @@
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content"
                         android:layout_marginTop="3dp"
-                        android:text="In the SIS portal, crop out sidebars and extra corners so only the timetable grid is visible for best accuracy."
+                        android:text="Upload your timetable screenshot directly — no cropping needed."
                         android:textColor="@color/cloy_text_secondary"
                         android:textSize="12.5sp"
                         android:lineSpacingExtra="2dp" />

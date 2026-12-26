@@ -234,7 +234,7 @@ public class ImportActivity extends AppCompatActivity {
                 runOnUiThread(() -> {
                     setLoading(false);
                     if (result.entries.isEmpty()) {
-                        showError("Couldn't detect a grid in those images. Try clearer screenshots, or tap 'Start empty & add classes manually'.");
+                        showError("Couldn't find your timetable in those images. Try clearer screenshots, or tap 'Start empty & add classes manually'.");
                         return;
                     }
                     Intent intent = new Intent(this, ReviewActivity.class);
@@ -257,7 +257,7 @@ public class ImportActivity extends AppCompatActivity {
         progressScan.setVisibility(loading ? View.VISIBLE : View.GONE);
         tvScanHint.setVisibility(loading ? View.VISIBLE : View.GONE);
         btnDetect.setEnabled(!loading);
-        btnDetect.setText(loading ? "Scanning in B&W..." : "Detect & Preview Schedule");
+        btnDetect.setText(loading ? "Reading your timetable..." : "Find & Preview Schedule");
     }
 
     private void showError(String msg) {

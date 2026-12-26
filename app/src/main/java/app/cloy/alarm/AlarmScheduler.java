@@ -63,7 +63,7 @@ public final class AlarmScheduler {
         int reqCode = 1000;
 
         for (CalendarDay day : days) {
-            if (CampusEvents.isHoliday(day.dateIso)) continue;
+            if (CampusEvents.isHoliday(day.dateIso) && !CloyDbHelper.isWorkingDayOverride(day)) continue;
             if (day.dateIso.equals(mutedDate)) continue;
             if (examPause && CampusEvents.isExamDate(day.dateIso)) continue;
 

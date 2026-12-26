@@ -65,7 +65,8 @@ public class CloyWidgetProvider extends AppWidgetProvider {
         String todayIso = TimeUtil.todayIso();
         CalendarDay todayCal = db.getCalendarDay(todayIso);
         CalendarDay nextDay = db.getNextWorkingDayAfter(todayIso);
-        boolean isHoliday = (todayCal == null) || CampusEvents.isHoliday(todayIso);
+        boolean isHoliday = (todayCal == null)
+                || (CampusEvents.isHoliday(todayIso) && !CloyDbHelper.isWorkingDayOverride(todayCal));
         boolean isExamPaused = CampusEvents.isExamDate(todayIso) && prefs.isExamPauseEnabled();
         boolean isMuted = prefs.isDateMuted(todayIso);
 

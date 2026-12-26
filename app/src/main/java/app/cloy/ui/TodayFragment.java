@@ -89,7 +89,6 @@ public class TodayFragment extends Fragment {
                              @Nullable Bundle savedInstanceState) {
         View v = inflater.inflate(R.layout.fragment_today, container, false);
         tvGreeting = v.findViewById(R.id.tvGreeting);
-        CloyTheme.startWordmarkShine(requireContext(), v.findViewById(R.id.tvTodayLogo));
         tvTodayDate = v.findViewById(R.id.tvTodayDate);
         badgeDayOrder = v.findViewById(R.id.badgeDayOrder);
         dotDayOrder = v.findViewById(R.id.dotDayOrder);
@@ -168,6 +167,7 @@ public class TodayFragment extends Fragment {
                 UiDialogs.showEditClassDialog(requireContext(), null, 1, entry -> {
                     CloyDbHelper.get(requireContext()).insertClass(entry);
                     AlarmScheduler.rescheduleAll(requireContext());
+                    CloyWidgetProvider.updateAll(requireContext());
                     refresh();
                 }, null));
 
@@ -259,6 +259,7 @@ public class TodayFragment extends Fragment {
     public void onResume() {
         super.onResume();
         refresh();
+        CloyWidgetProvider.updateAll(requireContext());
     }
 
     private void refresh() {
@@ -276,7 +277,8 @@ public class TodayFragment extends Fragment {
 
         CalendarDay todayCal = db.getCalendarDay(todayIso);
         CalendarDay nextDay = db.getNextWorkingDayAfter(todayIso);
-        boolean isHolidayToday = (todayCal == null) || CampusEvents.isHoliday(todayIso);
+        boolean isHolidayToday = (todayCal == null)
+                || (CampusEvents.isHoliday(todayIso) && !CloyDbHelper.isWorkingDayOverride(todayCal));
         boolean isExamToday = CampusEvents.isExamDate(todayIso);
         boolean mutedToday = prefs.isDateMuted(todayIso);
         boolean pausedForExam = isExamToday && prefs.isExamPauseEnabled();
@@ -528,7 +530,7 @@ public class TodayFragment extends Fragment {
                     steps.add(new SpotlightTour.Step(firstCard, cardStepTitle, cardStepBody));
                     steps.add(new SpotlightTour.Step(setTab,
                             "Reminders & privacy",
-                            "Test your A1 room alerts here. Zero internet permission, zero tracking."));
+                            "Test your room alerts here. Works without internet and keeps your schedule private."));
                 } else {
                     steps.add(new SpotlightTour.Step(qrBtn,
                             "Share via QR",
@@ -693,12 +695,19 @@ public class TodayFragment extends Fragment {
                     UiDialogs.showSetRoomDialog(requireContext(), label, room -> {
                         CloyDbHelper.get(requireContext()).applyRoomToCourse(e.getCourseKey(), room);
                         AlarmScheduler.rescheduleAll(requireContext());
+                        CloyWidgetProvider.updateAll(requireContext());
                         refresh();
                     });
                 } else {
+                    final int origDay = e.dayOrder;
+                    final int origStart = e.startMin;
+                    final int origEnd = e.endMin;
+                    final String origKey = e.getCourseKey();
+                    final String origFac = e.faculty;
                     UiDialogs.showEditClassDialog(requireContext(), e, e.dayOrder,
                             updated -> {
                                 CloyDbHelper db = CloyDbHelper.get(requireContext());
+                                db.deleteBlockMembersExcept(origDay, origStart, origEnd, origKey, origFac, updated.id);
                                 db.updateClass(updated);
                                 boolean fac = new Prefs(requireContext()).isFaculty();
                                 for (ClassEntry r : db.getAllClasses()) {
@@ -716,11 +725,13 @@ public class TodayFragment extends Fragment {
                                     if (changed) db.updateClass(r);
                                 }
                                 AlarmScheduler.rescheduleAll(requireContext());
+                                CloyWidgetProvider.updateAll(requireContext());
                                 refresh();
                             },
                             deleted -> {
-                                CloyDbHelper.get(requireContext()).deleteClass(deleted.id);
+                                CloyDbHelper.get(requireContext()).deleteBlockMembersExcept(origDay, origStart, origEnd, origKey, origFac, -1L);
                                 AlarmScheduler.rescheduleAll(requireContext());
+                                CloyWidgetProvider.updateAll(requireContext());
                                 refresh();
                             });
                 }
@@ -774,7 +785,7 @@ public class TodayFragment extends Fragment {
         if (active) {
             GradientDrawable gd = new GradientDrawable();
             gd.setCornerRadius(UiDialogs.dp(requireContext(), 8));
-            gd.setColor(ContextCompat.getColor(requireContext(), R.color.cloy_surface));
+            gd.setColor(ContextCompat.getColor(requireContext(), R.color.cloy_surface_solid));
             tv.setBackground(gd);
             tv.setTextColor(ContextCompat.getColor(requireContext(), R.color.cloy_text));
         } else {

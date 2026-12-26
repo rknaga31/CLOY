@@ -29,11 +29,43 @@
         android:layout_gravity="center_vertical|end"
         android:layout_marginEnd="-65dp" />
 
-    <!-- Full-bleed fragment container so cards glide gently behind the floating dock -->
-    <FrameLayout
-        android:id="@+id/fragmentContainer"
+    <!-- Single unified brand header + fragment container -->
+    <LinearLayout
+        android:id="@+id/contentColumn"
         android:layout_width="match_parent"
-        android:layout_height="match_parent" />
+        android:layout_height="match_parent"
+        android:orientation="vertical">
+
+        <!-- One single, fixed, unique place for the cursive Cloy wordmark across all 4 tabs -->
+        <LinearLayout
+            android:id="@+id/mainBrandBar"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:gravity="end|center_vertical"
+            android:orientation="horizontal"
+            android:paddingHorizontal="18dp"
+            android:paddingTop="10dp"
+            android:paddingBottom="2dp">
+
+            <TextView
+                android:id="@+id/tvMainBrandLogo"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:fontFamily="cursive"
+                android:paddingHorizontal="2dp"
+                android:text="Cloy"
+                android:textColor="@color/cloy_accent"
+                android:textSize="24sp"
+                android:textStyle="bold" />
+        </LinearLayout>
+
+        <!-- Full-bleed fragment container so cards glide gently behind the floating dock -->
+        <FrameLayout
+            android:id="@+id/fragmentContainer"
+            android:layout_width="match_parent"
+            android:layout_height="0dp"
+            android:layout_weight="1" />
+    </LinearLayout>
 
     <!-- B1 Liquid Glass Floating Dock -->
     <FrameLayout

@@ -1,12 +1,17 @@
 package app.cloy.ui;
 
+import android.Manifest;
+import android.app.AlarmManager;
 import android.content.Intent;
 import android.net.Uri;
+import android.os.Build;
 import android.os.Bundle;
 import android.provider.Settings;
 import android.widget.TextView;
 import android.widget.Toast;
 
+import androidx.activity.result.ActivityResultLauncher;
+import androidx.activity.result.contract.ActivityResultContracts;
 import androidx.appcompat.app.AppCompatActivity;
 import androidx.appcompat.widget.SwitchCompat;
 
@@ -21,6 +26,16 @@ import app.cloy.widget.CloyWidgetProvider;
 public class RemindersActivity extends AppCompatActivity {
     private Prefs prefs;
     private TextView tvPrefLead;
+
+    private final ActivityResultLauncher<String> notifPermLauncher =
+            registerForActivityResult(new ActivityResultContracts.RequestPermission(), granted -> {
+                if (granted) {
+                    AlarmScheduler.rescheduleAll(this);
+                    sendTestNotification();
+                } else {
+                    Toast.makeText(this, "Enable Notifications in App Info to receive alerts", Toast.LENGTH_LONG).show();
+                }
+            });
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
@@ -38,15 +53,21 @@ public class RemindersActivity extends AppCompatActivity {
         findViewById(R.id.rowLeadTime).setOnClickListener(v -> showLeadDialog());
 
         findViewById(R.id.rowTestNotif).setOnClickListener(v -> {
-            NotificationHelper.showClassCardNotification(
-                    this,
-                    9999,
-                    "CSE207",
-                    prefs.isFaculty() ? "PG1" : "",
-                    "11312",
-                    "10:00 – 10:50 AM"
-            );
-            Toast.makeText(this, "Test alert sent", Toast.LENGTH_SHORT).show();
+            if (!NotificationHelper.canPostNotifications(this)) {
+                if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+                    notifPermLauncher.launch(Manifest.permission.POST_NOTIFICATIONS);
+                } else {
+                    Toast.makeText(this, "Enable Notifications in App Info", Toast.LENGTH_LONG).show();
+                    try {
+                        Intent i = new Intent(Settings.ACTION_APP_NOTIFICATION_SETTINGS);
+                        i.putExtra(Settings.EXTRA_APP_PACKAGE, getPackageName());
+                        startActivity(i);
+                    } catch (Exception ignored) {}
+                }
+                return;
+            }
+            sendTestNotification();
+            checkExactAlarmHint();
         });
 
         findViewById(R.id.rowBattery).setOnClickListener(v -> {
@@ -86,6 +107,38 @@ public class RemindersActivity extends AppCompatActivity {
         }
 
         refreshLead();
+    }
+
+    private void sendTestNotification() {
+        NotificationHelper.showClassCardNotification(
+                this,
+                9999,
+                "CSE207",
+                prefs.isFaculty() ? "PG1" : "",
+                "11312",
+                "10:00 – 10:50 AM"
+        );
+        Toast.makeText(this, "Test alert sent", Toast.LENGTH_SHORT).show();
+    }
+
+    private void checkExactAlarmHint() {
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
+            AlarmManager am = (AlarmManager) getSystemService(ALARM_SERVICE);
+            if (am != null && !am.canScheduleExactAlarms()) {
+                new MaterialAlertDialogBuilder(this, R.style.Theme_CLOY_Dialog)
+                        .setTitle("Allow on-time alerts")
+                        .setMessage("Android may delay class reminders unless on-time alerts are turned on for CLOY.")
+                        .setNegativeButton("Later", null)
+                        .setPositiveButton("Allow", (d, w) -> {
+                            try {
+                                Intent i = new Intent(Settings.ACTION_REQUEST_SCHEDULE_EXACT_ALARM);
+                                i.setData(Uri.fromParts("package", getPackageName(), null));
+                                startActivity(i);
+                            } catch (Exception ignored) {}
+                        })
+                        .show();
+            }
+        }
     }
 
     private void refreshLead() {

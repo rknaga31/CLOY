@@ -2,96 +2,76 @@
 <FrameLayout xmlns:android="http://schemas.android.com/apk/res/android"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
-    android:background="@color/cloy_bg"
+    android:background="@android:color/transparent"
     android:clipChildren="false"
     android:clipToPadding="false">
 
-    <!-- Centered W2 Signature Script wordmark split for M1 letter-by-letter reveal + sheen -->
-    <LinearLayout
-        android:id="@+id/wordmarkRow"
+    <!-- Just Cloy alone — mild slow color-shifting gradient, no subtitle -->
+    <TextView
+        android:id="@+id/tvSplashWordmark"
         android:layout_width="wrap_content"
         android:layout_height="wrap_content"
         android:layout_gravity="center"
-        android:clipChildren="false"
-        android:clipToPadding="false"
-        android:gravity="center_vertical"
-        android:orientation="horizontal"
-        android:paddingStart="6dp"
-        android:paddingEnd="8dp">
+        android:fontFamily="cursive"
+        android:includeFontPadding="false"
+        android:paddingHorizontal="10dp"
+        android:text="Cloy"
+        android:textColor="@color/cloy_accent"
+        android:textSize="68sp"
+        android:textStyle="bold" />
 
-        <TextView
-            android:id="@+id/tvCloyC"
-            android:layout_width="wrap_content"
-            android:layout_height="wrap_content"
-            android:fontFamily="cursive"
-            android:includeFontPadding="false"
-            android:text="C"
-            android:textColor="@color/cloy_text"
-            android:textSize="64sp"
-            android:textStyle="bold" />
-
-        <TextView
-            android:id="@+id/tvCloyL"
-            android:layout_width="wrap_content"
-            android:layout_height="wrap_content"
-            android:fontFamily="cursive"
-            android:includeFontPadding="false"
-            android:text="l"
-            android:textColor="@color/cloy_text"
-            android:textSize="64sp"
-            android:textStyle="bold" />
-
-        <TextView
-            android:id="@+id/tvCloyO"
-            android:layout_width="wrap_content"
-            android:layout_height="wrap_content"
-            android:fontFamily="cursive"
-            android:includeFontPadding="false"
-            android:text="o"
-            android:textColor="@color/cloy_text"
-            android:textSize="64sp"
-            android:textStyle="bold" />
-
-        <TextView
-            android:id="@+id/tvCloyY"
-            android:layout_width="wrap_content"
-            android:layout_height="wrap_content"
-            android:fontFamily="cursive"
-            android:includeFontPadding="false"
-            android:text="y"
-            android:textColor="@color/cloy_text"
-            android:textSize="64sp"
-            android:textStyle="bold" />
-    </LinearLayout>
-
-    <!-- S6 Tilted Autograph bottom signature -->
+    <!-- Clean, clearly visible signature with subtle flanking hairlines -->
     <LinearLayout
         android:id="@+id/sigRow"
         android:layout_width="wrap_content"
         android:layout_height="wrap_content"
         android:layout_gravity="bottom|center_horizontal"
-        android:layout_marginBottom="40dp"
-        android:alpha="0"
+        android:layout_marginBottom="56dp"
         android:gravity="center_vertical"
         android:orientation="horizontal"
-        android:rotation="-2.5">
+        android:paddingHorizontal="16dp">
 
-        <ImageView
-            android:layout_width="11dp"
-            android:layout_height="7dp"
-            android:layout_marginEnd="6dp"
-            android:importantForAccessibility="no"
-            android:src="@drawable/ic_sig_wave" />
+        <View
+            android:layout_width="22dp"
+            android:layout_height="1dp"
+            android:layout_marginEnd="10dp"
+            android:background="@color/cloy_border_strong" />
 
         <TextView
             android:id="@+id/tvSigText"
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
+            android:includeFontPadding="false"
+            android:text="by "
+            android:textColor="@color/cloy_text_secondary"
+            android:textSize="12sp" />
+
+        <TextView
+            android:id="@+id/tvSigName"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
             android:fontFamily="cursive"
             android:includeFontPadding="false"
-            android:letterSpacing="0.015"
-            android:textColor="@color/cloy_text_secondary"
-            android:textSize="14sp" />
+            android:text="r. naga abisheik"
+            android:textColor="@color/cloy_text"
+            android:textSize="17sp"
+            android:textStyle="bold" />
+
+        <TextView
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:fontFamily="cursive"
+            android:includeFontPadding="false"
+            android:text="."
+            android:textColor="@color/cloy_accent"
+            android:textSize="19sp"
+            android:textStyle="bold" />
+
+        <View
+            android:layout_width="22dp"
+            android:layout_height="1dp"
+            android:layout_marginStart="10dp"
+            android:background="@color/cloy_border_strong" />
     </LinearLayout>
 
 </FrameLayout>

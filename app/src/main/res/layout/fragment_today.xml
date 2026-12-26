@@ -10,40 +10,20 @@
         android:layout_height="wrap_content"
         android:orientation="vertical"
         android:paddingHorizontal="18dp"
-        android:paddingTop="22dp"
+        android:paddingTop="8dp"
         android:paddingBottom="102dp">
 
-        <!-- Full-width Greeting Header with subtle shining cursive Cloy mark -->
-        <LinearLayout
+        <!-- Greeting Header -->
+        <TextView
+            android:id="@+id/tvGreeting"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:orientation="horizontal"
-            android:gravity="center_vertical">
-
-            <TextView
-                android:id="@+id/tvGreeting"
-                android:layout_width="0dp"
-                android:layout_height="wrap_content"
-                android:layout_weight="1"
-                android:text="Good morning"
-                android:textColor="@color/cloy_text"
-                android:textSize="24sp"
-                android:textStyle="bold"
-                android:maxLines="2"
-                android:lineSpacingExtra="1dp" />
-
-            <TextView
-                android:id="@+id/tvTodayLogo"
-                android:layout_width="wrap_content"
-                android:layout_height="wrap_content"
-                android:layout_marginStart="8dp"
-                android:fontFamily="cursive"
-                android:paddingHorizontal="2dp"
-                android:text="Cloy"
-                android:textColor="@color/cloy_accent"
-                android:textSize="23sp"
-                android:textStyle="bold" />
-        </LinearLayout>
+            android:text="Good morning"
+            android:textColor="@color/cloy_text"
+            android:textSize="24sp"
+            android:textStyle="bold"
+            android:maxLines="2"
+            android:lineSpacingExtra="1dp" />
 
         <LinearLayout
             android:layout_width="match_parent"

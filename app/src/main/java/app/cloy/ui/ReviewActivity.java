@@ -93,6 +93,26 @@ public class ReviewActivity extends AppCompatActivity {
         });
 
         render();
+
+        // Notify student clearly if any SIS course still needs a venue detail after Excel mapping
+        if (!new app.cloy.data.Prefs(this).isFaculty()) {
+            int missingCount = 0;
+            Map<String, Boolean> seen = new LinkedHashMap<>();
+            for (ClassEntry e : entries) {
+                if (e.isMissingRoom()) {
+                    String k = e.getCourseKey();
+                    if (!seen.containsKey(k)) {
+                        seen.put(k, true);
+                        missingCount++;
+                    }
+                }
+            }
+            if (missingCount > 0) {
+                Toast.makeText(this,
+                        "Set venue details for " + missingCount + (missingCount == 1 ? " course" : " courses") + " not found in Excel",
+                        Toast.LENGTH_LONG).show();
+            }
+        }
     }
 
     private void render() {
@@ -134,7 +154,7 @@ public class ReviewActivity extends AppCompatActivity {
 
         boolean exactSis = getIntent().getBooleanExtra("exact_sis", false);
         chipTotal.setText(entries.size() + (entries.size() == 1 ? " period" : " periods")
-                + (exactSis ? " · Exact SIS" : ""));
+                + (exactSis ? " · From SIS" : ""));
         if (missing.isEmpty()) {
             chipMissing.setText("All rooms set");
             chipMissing.setBackgroundResource(R.drawable.bg_pill_ok);
@@ -150,7 +170,7 @@ public class ReviewActivity extends AppCompatActivity {
             String label = first.getValue().courseCode.isEmpty()
                     ? first.getValue().getDisplayTitle()
                     : first.getValue().courseCode;
-            tvMissingTitle.setText("Room missing for " + label);
+            tvMissingTitle.setText("Set venue for " + label);
             missingBanner.setVisibility(View.VISIBLE);
             findViewById(R.id.btnSetMissingRoom).setOnClickListener(v ->
                     UiDialogs.showSetRoomDialog(this, label, room -> {
@@ -188,9 +208,22 @@ public class ReviewActivity extends AppCompatActivity {
                             break;
                         }
                     }
+                    final int origDay = e.dayOrder;
+                    final int origStart = e.startMin;
+                    final int origEnd = e.endMin;
+                    final String origKey = e.getCourseKey();
+                    final String origFac = e.faculty;
                     ClassEntry finalTarget = rawTarget;
                     UiDialogs.showEditClassDialog(this, finalTarget, selectedDay,
                             updated -> {
+                                // Remove other raw rows that were merged into this same block before edit
+                                List<ClassEntry> toRemove = new ArrayList<>();
+                                for (ClassEntry r : entries) {
+                                    if (r != updated && CloyDbHelper.isSameBlockMember(r, origDay, origStart, origEnd, origKey, origFac)) {
+                                        toRemove.add(r);
+                                    }
+                                }
+                                entries.removeAll(toRemove);
                                 boolean fac = new app.cloy.data.Prefs(this).isFaculty();
                                 String key = updated.getCourseKey();
                                 for (ClassEntry r : entries) {
@@ -205,7 +238,13 @@ public class ReviewActivity extends AppCompatActivity {
                                 render();
                             },
                             deleted -> {
-                                entries.remove(deleted);
+                                List<ClassEntry> toRemove = new ArrayList<>();
+                                for (ClassEntry r : entries) {
+                                    if (CloyDbHelper.isSameBlockMember(r, origDay, origStart, origEnd, origKey, origFac)) {
+                                        toRemove.add(r);
+                                    }
+                                }
+                                entries.removeAll(toRemove);
                                 render();
                             });
                 });

@@ -78,6 +78,39 @@
                 android:layout_height="match_parent"
                 android:scaleType="fitCenter"
                 android:contentDescription="Timetable QR code" />
+            <LinearLayout
+                android:id="@+id/layoutQrEmpty"
+                android:layout_width="match_parent"
+                android:layout_height="match_parent"
+                android:gravity="center"
+                android:orientation="vertical"
+                android:visibility="gone">
+                <ImageView
+                    android:layout_width="48dp"
+                    android:layout_height="48dp"
+                    android:src="@drawable/ic_qr_code"
+                    android:alpha="0.30"
+                    android:tint="#64748B"
+                    android:contentDescription="@null" />
+                <TextView
+                    android:id="@+id/tvQrEmptyTitle"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="10dp"
+                    android:gravity="center"
+                    android:text="No timetable yet"
+                    android:textColor="#64748B"
+                    android:textSize="13sp"
+                    android:textStyle="bold" />
+                <TextView
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="2dp"
+                    android:gravity="center"
+                    android:text="Your QR will appear here"
+                    android:textColor="#94A3B8"
+                    android:textSize="11sp" />
+            </LinearLayout>
         </FrameLayout>
 
         <TextView
@@ -157,7 +190,7 @@
             style="@style/Widget.CLOY.Button.Outlined"
             android:layout_width="match_parent"
             android:layout_height="46dp"
-            android:text="Paste CLOY1: Code"
+            android:text="Paste Share Code"
             android:textSize="13sp"
             android:textStyle="bold" />
     </LinearLayout>

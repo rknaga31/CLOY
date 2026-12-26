@@ -58,17 +58,37 @@
         android:layout_weight="1"
         android:orientation="vertical">
 
-        <TextView
-            android:id="@+id/tvWidgetStatus"
+        <LinearLayout
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:maxLines="1"
-            android:ellipsize="end"
-            android:letterSpacing="0.12"
-            android:text="DO 2 · UP NEXT"
-            android:textColor="@color/cloy_accent"
-            android:textSize="9.5sp"
-            android:textStyle="bold" />
+            android:gravity="center_vertical"
+            android:orientation="horizontal">
+
+            <TextView
+                android:id="@+id/tvWidgetStatus"
+                android:layout_width="0dp"
+                android:layout_height="wrap_content"
+                android:layout_weight="1"
+                android:maxLines="1"
+                android:ellipsize="end"
+                android:letterSpacing="0.12"
+                android:text="DO 2 · UP NEXT"
+                android:textColor="@color/cloy_accent"
+                android:textSize="9.5sp"
+                android:textStyle="bold" />
+
+            <TextView
+                android:id="@+id/tvWidgetStamp"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_marginStart="6dp"
+                android:layout_marginEnd="6dp"
+                android:fontFamily="cursive"
+                android:text="Cloy"
+                android:textColor="@color/cloy_accent"
+                android:textSize="13sp"
+                android:textStyle="bold" />
+        </LinearLayout>
 
         <TextView
             android:id="@+id/tvWidgetTitle"
@@ -94,18 +114,5 @@
             android:textSize="11.5sp"
             android:fontFeatureSettings="tnum" />
     </LinearLayout>
-
-    <!-- Pure vertical rotated cursive Cloy stamp (zero icon) -->
-    <TextView
-        android:id="@+id/tvWidgetStamp"
-        android:layout_width="wrap_content"
-        android:layout_height="wrap_content"
-        android:layout_marginStart="4dp"
-        android:rotation="-90"
-        android:fontFamily="cursive"
-        android:text="Cloy"
-        android:textColor="@color/cloy_accent"
-        android:textSize="13sp"
-        android:textStyle="bold" />
 
 </LinearLayout>

@@ -1,17 +1,23 @@
 package app.cloy.ui;
 
 import android.animation.ValueAnimator;
+import android.app.Activity;
 import android.content.Context;
+import android.content.res.Configuration;
 import android.graphics.Color;
 import android.graphics.LinearGradient;
 import android.graphics.Matrix;
 import android.graphics.Shader;
 import android.graphics.drawable.GradientDrawable;
+import android.os.Build;
 import android.view.View;
+import android.view.Window;
 import android.view.animation.LinearInterpolator;
 import android.widget.TextView;
 
 import androidx.core.content.ContextCompat;
+import androidx.core.view.WindowCompat;
+import androidx.core.view.WindowInsetsControllerCompat;
 
 import app.cloy.R;
 import app.cloy.data.Prefs;
@@ -45,6 +51,42 @@ public final class CloyTheme {
 
     public static void applyWindowBackground(Context ctx, View root) {
         if (root != null) root.setBackgroundResource(windowBgRes(ctx));
+        if (ctx instanceof Activity) {
+            boolean edgeToEdge = (ctx instanceof MainActivity) || (ctx instanceof SplashActivity);
+            syncSystemBars((Activity) ctx, edgeToEdge);
+        }
+    }
+
+    /** Keeps status & navigation bars in seamless harmony with Aurora Calm / Sunset Coral. */
+    public static void syncSystemBars(Activity activity, boolean edgeToEdge) {
+        if (activity == null) return;
+        Window window = activity.getWindow();
+        if (window == null) return;
+        boolean isDark = (activity.getResources().getConfiguration().uiMode
+                & Configuration.UI_MODE_NIGHT_MASK) == Configuration.UI_MODE_NIGHT_YES;
+        boolean sunset = isSunset(activity);
+
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
+            window.setStatusBarContrastEnforced(false);
+            window.setNavigationBarContrastEnforced(false);
+        }
+
+        if (edgeToEdge) {
+            WindowCompat.setDecorFitsSystemWindows(window, false);
+            window.setStatusBarColor(Color.TRANSPARENT);
+            window.setNavigationBarColor(Color.TRANSPARENT);
+        } else {
+            int statusCol = ContextCompat.getColor(activity, sunset ? R.color.sunset_bg_start : R.color.cloy_bg);
+            int navCol = ContextCompat.getColor(activity, sunset ? R.color.sunset_bg_end : R.color.cloy_bg_end);
+            window.setStatusBarColor(statusCol);
+            window.setNavigationBarColor(navCol);
+        }
+
+        WindowInsetsControllerCompat controller = WindowCompat.getInsetsController(window, window.getDecorView());
+        if (controller != null) {
+            controller.setAppearanceLightStatusBars(!isDark);
+            controller.setAppearanceLightNavigationBars(!isDark);
+        }
     }
 
     public static GradientDrawable makeSoftPill(Context ctx, float radiusDp) {

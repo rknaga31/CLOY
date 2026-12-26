@@ -44,7 +44,6 @@ public class CalendarFragment extends Fragment {
     public View onCreateView(@NonNull LayoutInflater inflater, @Nullable ViewGroup container,
                              @Nullable Bundle savedInstanceState) {
         View v = inflater.inflate(R.layout.fragment_calendar, container, false);
-        CloyTheme.startWordmarkShine(requireContext(), v.findViewById(R.id.tvCalendarLogo));
         tvMonthTitle = v.findViewById(R.id.tvMonthTitle);
         tvSelectedDate = v.findViewById(R.id.tvSelectedDate);
         tvSelectedStatus = v.findViewById(R.id.tvSelectedStatus);
@@ -120,7 +119,7 @@ public class CalendarFragment extends Fragment {
             if (dayNum >= 1 && dayNum <= daysInMonth) {
                 String iso = String.format(Locale.US, "%04d-%02d-%02d", year, month1, dayNum);
                 CalendarDay info = monthMap.get(iso);
-                boolean isHoliday = CampusEvents.isHoliday(iso);
+                boolean isHoliday = CampusEvents.isHoliday(iso) && !CloyDbHelper.isWorkingDayOverride(info);
                 boolean isWorking = (info != null && !isHoliday);
                 boolean isSelected = iso.equals(selectedIso);
                 boolean isToday = iso.equals(todayIso);
@@ -189,7 +188,7 @@ public class CalendarFragment extends Fragment {
         CalendarDay sel = db.getCalendarDay(selectedIso);
         String friendly = TimeUtil.formatFriendlyDate(selectedIso);
         List<CampusEvents.CampusEvent> selEvents = CampusEvents.forDate(selectedIso);
-        boolean selHoliday = CampusEvents.isHoliday(selectedIso);
+        boolean selHoliday = CampusEvents.isHoliday(selectedIso) && !CloyDbHelper.isWorkingDayOverride(sel);
 
         tvSelectedDate.setText(friendly);
         if (sel != null && !selHoliday) {
@@ -234,7 +233,7 @@ public class CalendarFragment extends Fragment {
                         db.markHoliday(dateIso);
                         Toast.makeText(requireContext(), "Marked as holiday", Toast.LENGTH_SHORT).show();
                     } else {
-                        db.setCalendarDayOrder(dateIso, which, "");
+                        db.setCalendarDayOrder(dateIso, which, "override");
                         Toast.makeText(requireContext(), "Set to Day Order " + which, Toast.LENGTH_SHORT).show();
                     }
                     AlarmScheduler.rescheduleAll(requireContext());

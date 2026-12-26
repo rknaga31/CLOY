@@ -82,7 +82,7 @@ public final class NotificationHelper {
                 + (detailLine.isEmpty() ? "" : " · " + detailLine);
         NotificationCompat.Builder b = new NotificationCompat.Builder(ctx, CHANNEL_ID)
                 .setSmallIcon(R.drawable.ic_notif_cloy)
-                .setColor(ContextCompat.getColor(ctx, R.color.cloy_accent))
+                .setColor(CloyTheme.accentColor(ctx))
                 .setContentTitle(safeSection.isEmpty() ? safeCode : safeCode + " · " + safeSection)
                 .setContentText(fallbackText)
                 .setCustomContentView(rv)
@@ -95,7 +95,13 @@ public final class NotificationHelper {
                 .setDefaults(NotificationCompat.DEFAULT_ALL)
                 .setContentIntent(pi);
 
-        NotificationManagerCompat.from(ctx).notify(notifId, b.build());
+        try {
+            NotificationManagerCompat.from(ctx).notify(notifId, b.build());
+        } catch (Exception e) {
+            showClassNotification(ctx, notifId,
+                    safeSection.isEmpty() ? safeCode : safeCode + " · " + safeSection,
+                    fallbackText, 0);
+        }
     }
 
     /** Clean standard notification for non-class reminders (e.g., student tuition fee deadline). */

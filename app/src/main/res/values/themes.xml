@@ -4,11 +4,11 @@
         <item name="colorPrimary">@color/cloy_accent</item>
         <item name="colorOnPrimary">@color/cloy_accent_text</item>
         <item name="colorSecondary">@color/cloy_accent</item>
-        <item name="colorSurface">@color/cloy_surface</item>
+        <item name="colorSurface">@color/cloy_surface_solid</item>
         <item name="colorOnSurface">@color/cloy_text</item>
-        <item name="android:windowBackground">@color/cloy_bg</item>
-        <item name="android:statusBarColor">@color/cloy_bg</item>
-        <item name="android:navigationBarColor">@color/cloy_surface</item>
+        <item name="android:windowBackground">@drawable/bg_aurora_window</item>
+        <item name="android:statusBarColor">@android:color/transparent</item>
+        <item name="android:navigationBarColor">@android:color/transparent</item>
         <item name="android:windowLightStatusBar">true</item>
         <item name="android:windowLightNavigationBar">true</item>
         <item name="materialButtonStyle">@style/Widget.CLOY.Button</item>
@@ -35,8 +35,12 @@
     </style>
 
     <style name="Theme.CLOY.Dialog" parent="ThemeOverlay.Material3.MaterialAlertDialog">
-        <item name="colorSurface">@color/cloy_surface</item>
+        <item name="colorSurface">@color/cloy_surface_solid</item>
+        <item name="colorSurfaceContainerHigh">@color/cloy_surface_solid</item>
+        <item name="colorSurfaceContainer">@color/cloy_surface_solid</item>
         <item name="colorPrimary">@color/cloy_accent</item>
+        <item name="colorOnSurface">@color/cloy_text</item>
+        <item name="android:backgroundDimEnabled">true</item>
         <item name="shapeAppearanceOverlay">@style/Shape.CLOY.Dialog</item>
     </style>
 

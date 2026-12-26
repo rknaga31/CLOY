@@ -80,7 +80,7 @@ public final class SpotlightTour {
         card.setPadding(cardPad, cardPad, cardPad, cardPad);
         GradientDrawable cardBg = new GradientDrawable();
         cardBg.setCornerRadius(UiDialogs.dp(activity, 18));
-        cardBg.setColor(ContextCompat.getColor(activity, R.color.cloy_surface));
+        cardBg.setColor(ContextCompat.getColor(activity, R.color.cloy_surface_solid));
         cardBg.setStroke(UiDialogs.dp(activity, 1), ContextCompat.getColor(activity, R.color.cloy_border));
         card.setBackground(cardBg);
         card.setElevation(UiDialogs.dp(activity, 8));

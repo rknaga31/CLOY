@@ -393,7 +393,7 @@
             android:id="@+id/btnDetect"
             android:layout_width="match_parent"
             android:layout_height="50dp"
-            android:text="Detect &amp; Preview Schedule"
+            android:text="Find &amp; Preview Schedule"
             android:textSize="14sp"
             android:textStyle="bold" />
         <TextView

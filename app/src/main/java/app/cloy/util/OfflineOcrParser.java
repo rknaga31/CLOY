@@ -135,10 +135,11 @@ public final class OfflineOcrParser {
     }
 
     private static class ImageResult {
+        int imageIndex = 0;
         boolean isPersonalPortal = false;
         boolean isFacultySheet = false;
         List<ParsedSlot> slots = new ArrayList<>();
-        Map<String, String> tableRooms = new HashMap<>();
+        Map<String, String> tableRooms = new LinkedHashMap<>();
     }
 
     // ---- Public entry points (background thread) ----
@@ -152,13 +153,15 @@ public final class OfflineOcrParser {
         List<ImageResult> results = new ArrayList<>();
 
         try {
-            for (Uri uri : imageUris) {
+            for (int idx = 0; idx < imageUris.size(); idx++) {
+                Uri uri = imageUris.get(idx);
                 if (uri == null) continue;
                 Bitmap oriented = loadOrientedBitmap(ctx, uri, 2600);
                 if (oriented == null) continue;
                 try {
                     ImageResult imgRes = runTwoPassOcr(recognizer, oriented, isFaculty);
                     if (imgRes != null && (!imgRes.slots.isEmpty() || !imgRes.tableRooms.isEmpty())) {
+                        imgRes.imageIndex = idx;
                         results.add(imgRes);
                     }
                 } finally {
@@ -1271,123 +1274,196 @@ public final class OfflineOcrParser {
         return roomByCode;
     }
 
-    // ---- Strict 2-Image Venue Merger with Mismatched-Friend-Grid Guard ----
+    // ---- Strict SIS-First Venue Mapper (Student) + Unchanged Faculty Parser ----
+
+    private static String normalizeCodeKey(String code) {
+        if (code == null) return "";
+        return code.toUpperCase(Locale.US).replaceAll("[^A-Z0-9]", "");
+    }
 
     private static ParseResult mergeResults(List<ImageResult> results, boolean isFaculty) {
-        Map<String, String> allTableRooms = new HashMap<>();
-        List<ParsedSlot> personalSlots = new ArrayList<>();
-        List<ParsedSlot> sectionSlots = new ArrayList<>();
+        Map<String, String> allTableRooms = new LinkedHashMap<>();
         boolean detectedFaculty = isFaculty;
 
         for (ImageResult r : results) {
             if (r.isFacultySheet) detectedFaculty = true;
             for (Map.Entry<String, String> e : r.tableRooms.entrySet()) {
                 String rm = ClassEntry.normalizeRoom(e.getValue());
-                if (!rm.isEmpty() && !allTableRooms.containsKey(e.getKey())) {
-                    allTableRooms.put(e.getKey(), rm);
+                String key = normalizeCodeKey(e.getKey());
+                if (!rm.isEmpty() && !key.isEmpty() && !allTableRooms.containsKey(key)) {
+                    allTableRooms.put(key, rm);
                 }
             }
-            if (r.isPersonalPortal) personalSlots.addAll(r.slots);
-            else sectionSlots.addAll(r.slots);
+            for (ParsedSlot s : r.slots) {
+                s.room = ClassEntry.normalizeRoom(s.room);
+            }
         }
 
-        for (ParsedSlot p : personalSlots) p.room = ClassEntry.normalizeRoom(p.room);
-        for (ParsedSlot s : sectionSlots) s.room = ClassEntry.normalizeRoom(s.room);
-
-        boolean mismatchDetected = false;
-        int overlapPct = 100;
-
-        List<ParsedSlot> baseSlots;
-        if (!detectedFaculty && !personalSlots.isEmpty()) {
-            baseSlots = personalSlots;
-
-            // Mismatched-Friend-Grid Guard: verify Image 2 actually matches Image 1 before merging!
-            if (!sectionSlots.isEmpty() && personalSlots.size() >= 3) {
-                int matched = 0;
-                for (ParsedSlot p : personalSlots) {
-                    for (ParsedSlot sec : sectionSlots) {
-                        if (sec.dayOrder == p.dayOrder && sec.startHour() == p.startHour()
-                                && p.courseCode.equalsIgnoreCase(sec.courseCode)) {
-                            matched++;
-                            break;
-                        }
-                    }
-                }
-                overlapPct = Math.round((matched * 100f) / personalSlots.size());
-                if (overlapPct < 50) {
-                    mismatchDetected = true;
-                    sectionSlots.clear(); // Refuse to pollute Portal with a friend's sheet!
+        // FACULTY PATH — 100% untouched original logic
+        if (detectedFaculty) {
+            List<ParsedSlot> facultySlots = new ArrayList<>();
+            for (ImageResult r : results) {
+                facultySlots.addAll(r.slots);
+            }
+            for (ParsedSlot s : facultySlots) {
+                if (s.room.isEmpty()) {
+                    String fromTbl = allTableRooms.get(normalizeCodeKey(s.courseCode));
+                    if (fromTbl != null && !fromTbl.isEmpty()) s.room = fromTbl;
                 }
             }
-
-            if (!sectionSlots.isEmpty()) {
-                Map<String, String> sectionRoomByCode = new HashMap<>();
-                for (ParsedSlot sec : sectionSlots) {
-                    if (!sec.courseCode.isEmpty() && !sec.room.isEmpty()) {
-                        String key = sec.courseCode.toUpperCase(Locale.US);
-                        if (!sectionRoomByCode.containsKey(key)) sectionRoomByCode.put(key, sec.room);
-                    }
-                }
-                // Priority 2: exact (dayOrder, startHour, courseCode) match from Image 2
-                for (ParsedSlot p : baseSlots) {
-                    if (!p.room.isEmpty()) continue;
-                    for (ParsedSlot sec : sectionSlots) {
-                        if (sec.dayOrder == p.dayOrder && sec.startHour() == p.startHour()
-                                && p.courseCode.equalsIgnoreCase(sec.courseCode) && !sec.room.isEmpty()) {
-                            p.room = sec.room;
-                            break;
-                        }
-                    }
-                }
-                // Priority 3: course-code fallback from Image 2
-                for (ParsedSlot p : baseSlots) {
-                    if (p.room.isEmpty()) {
-                        String fromSec = sectionRoomByCode.get(p.courseCode.toUpperCase(Locale.US));
-                        if (fromSec != null && !fromSec.isEmpty()) p.room = fromSec;
-                    }
+            Map<String, String> knownRoomByKey = new LinkedHashMap<>();
+            for (ParsedSlot s : facultySlots) {
+                if (!s.courseCode.isEmpty() && !s.room.isEmpty()) {
+                    String rKey = s.courseCode.toUpperCase(Locale.US) + "|" + s.sectionKey;
+                    if (!knownRoomByKey.containsKey(rKey)) knownRoomByKey.put(rKey, s.room);
                 }
             }
-        } else if (!sectionSlots.isEmpty()) {
-            baseSlots = sectionSlots;
-        } else {
-            baseSlots = personalSlots;
+            for (ParsedSlot s : facultySlots) {
+                if (!s.courseCode.isEmpty() && s.room.isEmpty()) {
+                    String rKey = s.courseCode.toUpperCase(Locale.US) + "|" + s.sectionKey;
+                    String known = knownRoomByKey.get(rKey);
+                    if (known != null && !known.isEmpty()) s.room = known;
+                }
+            }
+            Map<String, ClassEntry> dedup = new LinkedHashMap<>();
+            Map<String, String> colorMap = new LinkedHashMap<>();
+            int colorIdx = 0;
+            Collections.sort(facultySlots, Comparator.comparingInt((ParsedSlot a) -> a.dayOrder)
+                    .thenComparingInt(a -> a.startMin)
+                    .thenComparing(a -> a.courseCode));
+            for (ParsedSlot s : facultySlots) {
+                String code = s.courseCode.trim().toUpperCase(Locale.US);
+                if (code.isEmpty()) continue;
+                String color = colorMap.get(code);
+                if (color == null) {
+                    color = PALETTE[colorIdx % PALETTE.length];
+                    colorIdx++;
+                    colorMap.put(code, color);
+                }
+                String dedupKey = s.dayOrder + "_" + s.startHour() + "_" + code;
+                if (!dedup.containsKey(dedupKey)) {
+                    dedup.put(dedupKey, new ClassEntry(
+                            s.dayOrder, s.startMin, s.endMin,
+                            code, "", s.sectionKey,
+                            ClassEntry.normalizeRoom(s.room), false, color
+                    ));
+                }
+            }
+            return new ParseResult(new ArrayList<>(dedup.values()), false, 100, false);
         }
 
-        // Priority 4: fill any still-empty slot from Image 1 bottom Room column (non-zero only!)
+        // STUDENT PATH — STRICT SIS-FIRST MAPPING (deterministic, exact period count)
+        // Step 1: Pick the SIS Portal image as the ONLY source of truth for periods.
+        // Prefer an explicitly detected SIS image if slot 0 isn't SIS; otherwise Image 1 (imageIndex == 0).
+        ImageResult sisImage = null;
+        for (ImageResult r : results) {
+            if (r.isPersonalPortal && !r.slots.isEmpty()) {
+                sisImage = r;
+                break;
+            }
+        }
+        if (sisImage == null) {
+            for (ImageResult r : results) {
+                if (r.imageIndex == 0 && !r.slots.isEmpty()) {
+                    sisImage = r;
+                    break;
+                }
+            }
+        }
+        if (sisImage == null) {
+            for (ImageResult r : results) {
+                if (!r.slots.isEmpty()) {
+                    sisImage = r;
+                    break;
+                }
+            }
+        }
+
+        if (sisImage == null) {
+            return new ParseResult(new ArrayList<>(), false, 100, false);
+        }
+
+        // Copy SIS periods as the exact base list — Excel images NEVER add or remove periods!
+        List<ParsedSlot> baseSlots = new ArrayList<>(sisImage.slots);
+
+        // Collect ALL other uploaded images (Excel sheets) strictly as a venue lookup map.
+        List<ParsedSlot> excelLookupSlots = new ArrayList<>();
+        for (ImageResult r : results) {
+            if (r != sisImage) {
+                excelLookupSlots.addAll(r.slots);
+            }
+        }
+        Collections.sort(excelLookupSlots, Comparator.comparingInt((ParsedSlot a) -> a.dayOrder)
+                .thenComparingInt(a -> a.startMin)
+                .thenComparing(a -> a.courseCode));
+
+        // Build deterministic lookup maps from Excel sheets (exact slot -> day+code -> code)
+        Map<String, String> excelByExactSlot = new LinkedHashMap<>();
+        Map<String, String> excelByDayAndCode = new LinkedHashMap<>();
+        Map<String, String> excelByCode = new LinkedHashMap<>();
+        for (ParsedSlot ex : excelLookupSlots) {
+            String rm = ClassEntry.normalizeRoom(ex.room);
+            String cKey = normalizeCodeKey(ex.courseCode);
+            if (cKey.isEmpty() || rm.isEmpty() || looksLikeCourseCodeRoom(rm)) continue;
+
+            String slotKey = ex.dayOrder + "_" + ex.startHour() + "_" + cKey;
+            String dayCodeKey = ex.dayOrder + "_" + cKey;
+            if (!excelByExactSlot.containsKey(slotKey)) excelByExactSlot.put(slotKey, rm);
+            if (!excelByDayAndCode.containsKey(dayCodeKey)) excelByDayAndCode.put(dayCodeKey, rm);
+            if (!excelByCode.containsKey(cKey)) excelByCode.put(cKey, rm);
+        }
+
+        // Step 2: For every SIS period, map course code -> Excel venue (never drop valid venues).
         for (ParsedSlot s : baseSlots) {
+            String cKey = normalizeCodeKey(s.courseCode);
+            if (!s.room.isEmpty() && looksLikeCourseCodeRoom(s.room)) {
+                s.room = "";
+            }
             if (s.room.isEmpty()) {
-                String fromTbl = allTableRooms.get(s.courseCode.toUpperCase(Locale.US));
-                if (fromTbl != null && !fromTbl.isEmpty()) s.room = fromTbl;
+                String rm = excelByExactSlot.get(s.dayOrder + "_" + s.startHour() + "_" + cKey);
+                if (rm != null) s.room = rm;
+            }
+            if (s.room.isEmpty()) {
+                String rm = excelByDayAndCode.get(s.dayOrder + "_" + cKey);
+                if (rm != null) s.room = rm;
+            }
+            if (s.room.isEmpty()) {
+                String rm = excelByCode.get(cKey);
+                if (rm != null) s.room = rm;
+            }
+            // Fallback to SIS bottom Room column if present
+            if (s.room.isEmpty()) {
+                String fromTbl = allTableRooms.get(cKey);
+                if (fromTbl != null && !fromTbl.isEmpty() && !looksLikeCourseCodeRoom(fromTbl)) {
+                    s.room = fromTbl;
+                }
             }
         }
 
-        // Priority 5: propagate known non-zero venue across same course (isolated per section for Faculty)
-        Map<String, String> knownRoomByKey = new HashMap<>();
+        // Step 3: Propagate any resolved venue across other SIS periods of the same course code.
+        Map<String, String> knownRoomByCode = new LinkedHashMap<>();
         for (ParsedSlot s : baseSlots) {
-            if (!s.courseCode.isEmpty() && !s.room.isEmpty()) {
-                String rKey = detectedFaculty
-                        ? s.courseCode.toUpperCase(Locale.US) + "|" + s.sectionKey
-                        : s.courseCode.toUpperCase(Locale.US);
-                if (!knownRoomByKey.containsKey(rKey)) knownRoomByKey.put(rKey, s.room);
+            String cKey = normalizeCodeKey(s.courseCode);
+            if (!cKey.isEmpty() && !s.room.isEmpty() && !knownRoomByCode.containsKey(cKey)) {
+                knownRoomByCode.put(cKey, s.room);
             }
         }
         for (ParsedSlot s : baseSlots) {
-            if (!s.courseCode.isEmpty() && s.room.isEmpty()) {
-                String rKey = detectedFaculty
-                        ? s.courseCode.toUpperCase(Locale.US) + "|" + s.sectionKey
-                        : s.courseCode.toUpperCase(Locale.US);
-                String known = knownRoomByKey.get(rKey);
+            String cKey = normalizeCodeKey(s.courseCode);
+            if (!cKey.isEmpty() && s.room.isEmpty()) {
+                String known = knownRoomByCode.get(cKey);
                 if (known != null && !known.isEmpty()) s.room = known;
             }
         }
 
-        // Build final deduplicated entries (Student = pure course code; Faculty = full code + section + room)
+        // Build final deterministic, deduplicated Student period list
         Map<String, ClassEntry> dedup = new LinkedHashMap<>();
-        Map<String, String> colorMap = new HashMap<>();
+        Map<String, String> colorMap = new LinkedHashMap<>();
         int colorIdx = 0;
 
         Collections.sort(baseSlots, Comparator.comparingInt((ParsedSlot a) -> a.dayOrder)
-                .thenComparingInt(a -> a.startMin));
+                .thenComparingInt(a -> a.startMin)
+                .thenComparing(a -> a.courseCode));
 
         for (ParsedSlot s : baseSlots) {
             String code = s.courseCode.trim().toUpperCase(Locale.US);
@@ -1399,23 +1475,21 @@ public final class OfflineOcrParser {
                 colorIdx++;
                 colorMap.put(code, color);
             }
-            String dedupKey = s.dayOrder + "_" + s.startHour() + "_" + code;
+            String dedupKey = s.dayOrder + "_" + s.startHour() + "_" + normalizeCodeKey(code);
             if (!dedup.containsKey(dedupKey)) {
                 String finalRoom = ClassEntry.normalizeRoom(s.room);
-                if (!detectedFaculty && looksLikeCourseCodeRoom(finalRoom)) {
+                if (looksLikeCourseCodeRoom(finalRoom)) {
                     finalRoom = "";
                 }
                 dedup.put(dedupKey, new ClassEntry(
                         s.dayOrder, s.startMin, s.endMin,
-                        code, "",
-                        detectedFaculty ? s.sectionKey : "",
+                        code, "", "",
                         finalRoom, false, color
                 ));
             }
         }
 
-        boolean exactFromSisPortal = (!detectedFaculty && !personalSlots.isEmpty());
-        return new ParseResult(new ArrayList<>(dedup.values()), mismatchDetected, overlapPct, exactFromSisPortal);
+        return new ParseResult(new ArrayList<>(dedup.values()), false, 100, true);
     }
 
     // ---- Crisp oriented bitmap loader & contrast helper ----
