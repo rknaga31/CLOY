@@ -52,7 +52,7 @@
 - **Home Screen Widget (4×2)** — Long-press your home screen → **Widgets → CLOY** to keep your ongoing or next room always visible.
 - **Clean Room Alert Notifications** — Shows your room number, course code, and timing before class starts, even with the screen locked.
 - **Two Calm Themes** — Switch anytime between **Aurora Calm** and **Sunset Coral**, in **Light** or **Dark** mode.
-- **Developer's Note & Interactive Signature** — Open **Settings → Developer's Note** for the starry-sky 3-chapter story behind CLOY (with **Email** & **GitHub** links to contribute), and tap **Designed by R. Naga Abisheik** for a playful word-scramble effect.
+- **Developer's Note & Interactive Signature** — Open **Settings → Developer's Note** for the starry-sky 3-chapter story behind CLOY (with **Email** & **GitHub** links to contribute), and tap **Designed by R. Naga Abisheik** for a smooth **Fade & Redraw Glow** stardust effect.
 - **Quick Start Guide & Full Reset** — A one-time **Step 1 · Share → Step 2 · Edit → Step 3 · Reminders & Note** guide greets both students and faculty on first open, and **Settings → Account → Log out** lets you wipe everything and start fresh anytime.
 
 ---
@@ -85,7 +85,7 @@ Tap the cursive **`Cloy`** wordmark in the top-right corner of any tab:
 
 ```text
 SHA-256 (CLOY-v3.0.apk):
-10DC00B5534CB894E1D7371E241A3507FB448EEADDCDD0EC32757C3BB6FA6E89
+456AD7D3FDFA1DD802DDBB9E6B4BFD0969AA9A803BEC24636CDF277AAAA6436D
 ```
 
 ---
