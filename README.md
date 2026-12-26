@@ -38,11 +38,12 @@
 - **Virus checked** — Scanned with **Microsoft Windows Defender** (`0 threats found`).
 - **Open source** — Anyone can inspect or build the complete source code in this repository.
 
-> **Install note:** Because CLOY is shared directly on GitHub (not the Play Store), Android may show a normal *"Unknown developer / Install anyway"* message. Verify your download anytime using the checksum below.
+> **Install note:** Because CLOY is shared directly on GitHub (not the Play Store), Android may show a normal *"Unknown developer / More details → Install anyway"* prompt. You can verify your download anytime using the checksum below.
+> **Camera note (for Faculty & Staff):** `CAMERA` is **optional** and requested only if someone taps **Snap QR Photo** to scan a timetable QR — never on launch. You can also import a QR screenshot with zero camera access.
 
 ```text
 SHA-256 (CLOY-v2.4.apk):
-AB034EC9EF12DB9F039900A468C14DEC2940DA38431E4D4FC50000EEBC971782
+C3D122B86B9B4CDED16C6CE700EE66B2657A6DA2B38DD677A4801DF725EB3E66
 ```
 
 ---

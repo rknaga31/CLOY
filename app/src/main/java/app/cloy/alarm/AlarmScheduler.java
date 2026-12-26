@@ -39,8 +39,8 @@ public final class AlarmScheduler {
         long now = System.currentTimeMillis();
         SimpleDateFormat isoFmt = new SimpleDateFormat("yyyy-MM-dd", Locale.US);
 
-        // Schedule gentle offline tuition fee deadline alerts (2 days prior + morning of)
-        if (prefs.isFeeAlertEnabled()) {
+        // Schedule gentle offline tuition fee deadline alerts for Students ONLY (never Faculty!)
+        if (!prefs.isFaculty() && prefs.isFeeAlertEnabled()) {
             scheduleOneShotAlert(ctx, am, isoFmt, now, FEE_ALERT_IDS[0],
                     "2027-01-20", 9, 0,
                     "Tuition fee due in 2 days",

@@ -78,6 +78,12 @@ public class RemindersActivity extends AppCompatActivity {
             AlarmScheduler.rescheduleAll(this);
         });
 
+        // Hide student tuition fee deadline row for Faculty
+        if (prefs.isFaculty()) {
+            findViewById(R.id.divFeeAlert).setVisibility(android.view.View.GONE);
+            findViewById(R.id.rowFeeAlert).setVisibility(android.view.View.GONE);
+        }
+
         refreshLead();
     }
 

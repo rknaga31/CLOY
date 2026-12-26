@@ -23,6 +23,7 @@ public class Prefs {
     private static final String KEY_SKIP_KEYS = "skip_classes_keys";
     private static final String KEY_TOUR_SEEN = "spotlight_tour_seen_v24";
     private static final String KEY_WIDGET_TIP_DISMISSED = "widget_tip_dismissed_v24";
+    private static final String KEY_OEM_BANNER_DISMISSED = "oem_banner_dismissed_v24";
 
     private final SharedPreferences sp;
 
@@ -52,7 +53,10 @@ public class Prefs {
     public int getReminderMinutes() { return sp.getInt(KEY_REMINDER_MIN, 10); }
     public void setReminderMinutes(int min) { sp.edit().putInt(KEY_REMINDER_MIN, min).apply(); }
 
-    public boolean isExamPauseEnabled() { return sp.getBoolean(KEY_EXAM_PAUSE, true); }
+    // Default exam-week pause ON for Students, OFF for Faculty (invigilation/duties)
+    public boolean isExamPauseEnabled() {
+        return sp.contains(KEY_EXAM_PAUSE) ? sp.getBoolean(KEY_EXAM_PAUSE, true) : !isFaculty();
+    }
     public void setExamPauseEnabled(boolean v) { sp.edit().putBoolean(KEY_EXAM_PAUSE, v).apply(); }
 
     public boolean isFeeAlertEnabled() { return sp.getBoolean(KEY_FEE_ALERT, true); }
@@ -93,4 +97,7 @@ public class Prefs {
 
     public boolean isWidgetTipDismissed() { return sp.getBoolean(KEY_WIDGET_TIP_DISMISSED, false); }
     public void setWidgetTipDismissed(boolean v) { sp.edit().putBoolean(KEY_WIDGET_TIP_DISMISSED, v).apply(); }
+
+    public boolean isOemBannerDismissed() { return sp.getBoolean(KEY_OEM_BANNER_DISMISSED, false); }
+    public void setOemBannerDismissed(boolean v) { sp.edit().putBoolean(KEY_OEM_BANNER_DISMISSED, v).apply(); }
 }

@@ -97,11 +97,14 @@ public class TimetableFragment extends Fragment {
                         this::requestCameraAndScanQr,
                         () -> pickQrImageLauncher.launch("image/*"),
                         entries -> {
-                            CloyDbHelper.get(requireContext()).replaceAllClasses(entries);
-                            AlarmScheduler.rescheduleAll(requireContext());
-                            CloyWidgetProvider.updateAll(requireContext());
-                            Toast.makeText(requireContext(), "Imported " + entries.size() + " classes offline", Toast.LENGTH_SHORT).show();
-                            render();
+                            int existing = CloyDbHelper.get(requireContext()).getTotalClassCount();
+                            UiDialogs.confirmReplaceIfNeeded(requireContext(), existing, entries.size(), () -> {
+                                CloyDbHelper.get(requireContext()).replaceAllClasses(entries);
+                                AlarmScheduler.rescheduleAll(requireContext());
+                                CloyWidgetProvider.updateAll(requireContext());
+                                Toast.makeText(requireContext(), "Imported " + entries.size() + " classes offline", Toast.LENGTH_SHORT).show();
+                                render();
+                            });
                         }
                 ));
         v.findViewById(R.id.btnImportImages).setOnClickListener(x ->
@@ -146,11 +149,14 @@ public class TimetableFragment extends Fragment {
                 Toast.makeText(requireContext(), "QR code has no classes", Toast.LENGTH_SHORT).show();
                 return;
             }
-            CloyDbHelper.get(requireContext()).replaceAllClasses(entries);
-            AlarmScheduler.rescheduleAll(requireContext());
-            CloyWidgetProvider.updateAll(requireContext());
-            Toast.makeText(requireContext(), "Imported " + entries.size() + " classes via QR", Toast.LENGTH_SHORT).show();
-            render();
+            int existing = CloyDbHelper.get(requireContext()).getTotalClassCount();
+            UiDialogs.confirmReplaceIfNeeded(requireContext(), existing, entries.size(), () -> {
+                CloyDbHelper.get(requireContext()).replaceAllClasses(entries);
+                AlarmScheduler.rescheduleAll(requireContext());
+                CloyWidgetProvider.updateAll(requireContext());
+                Toast.makeText(requireContext(), "Imported " + entries.size() + " classes via QR", Toast.LENGTH_SHORT).show();
+                render();
+            });
         } catch (Exception e) {
             Toast.makeText(requireContext(), "Couldn't read a valid CLOY QR code", Toast.LENGTH_SHORT).show();
         }

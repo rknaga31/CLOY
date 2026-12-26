@@ -440,6 +440,19 @@ public final class UiDialogs {
         dialog.show();
     }
 
+    public static void confirmReplaceIfNeeded(Context ctx, int existingCount, int newCount, Runnable onProceed) {
+        if (existingCount <= 0) {
+            onProceed.run();
+            return;
+        }
+        new MaterialAlertDialogBuilder(ctx, R.style.Theme_CLOY_Dialog)
+                .setTitle("Replace current timetable?")
+                .setMessage("This will replace your " + existingCount + " saved classes with " + newCount + " new classes.")
+                .setNegativeButton("Cancel", null)
+                .setPositiveButton("Replace", (d, w) -> onProceed.run())
+                .show();
+    }
+
     public static int dp(Context ctx, int value) {
         return Math.round(value * ctx.getResources().getDisplayMetrics().density);
     }

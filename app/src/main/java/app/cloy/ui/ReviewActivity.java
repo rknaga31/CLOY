@@ -77,14 +77,17 @@ public class ReviewActivity extends AppCompatActivity {
                 Toast.makeText(this, "Add at least one class first", Toast.LENGTH_SHORT).show();
                 return;
             }
-            CloyDbHelper.get(this).replaceAllClasses(entries);
-            AlarmScheduler.rescheduleAll(this);
-            CloyWidgetProvider.updateAll(this);
-            Toast.makeText(this, "Saved offline · Reminders scheduled", Toast.LENGTH_SHORT).show();
-            Intent intent = new Intent(this, MainActivity.class);
-            intent.setFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_CLEAR_TASK);
-            startActivity(intent);
-            finish();
+            int existing = CloyDbHelper.get(this).getTotalClassCount();
+            UiDialogs.confirmReplaceIfNeeded(this, existing, entries.size(), () -> {
+                CloyDbHelper.get(this).replaceAllClasses(entries);
+                AlarmScheduler.rescheduleAll(this);
+                CloyWidgetProvider.updateAll(this);
+                Toast.makeText(this, "Saved offline · Reminders scheduled", Toast.LENGTH_SHORT).show();
+                Intent intent = new Intent(this, MainActivity.class);
+                intent.setFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_CLEAR_TASK);
+                startActivity(intent);
+                finish();
+            });
         });
 
         render();

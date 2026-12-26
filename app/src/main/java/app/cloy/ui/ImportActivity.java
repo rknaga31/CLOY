@@ -114,6 +114,8 @@ public class ImportActivity extends AppCompatActivity {
             ((TextView) findViewById(R.id.tvUploadSub)).setText("Faculty only need 1 screenshot. CLOY reads your classes, times, and rooms automatically.");
             ((TextView) findViewById(R.id.tvSlot1Title)).setText("Faculty Timetable Sheet");
             ((TextView) findViewById(R.id.tvSlot1Sub)).setText("Classes, sections & rooms");
+            ((TextView) findViewById(R.id.tvQrCardTitle)).setText("Backup / Share QR");
+            ((TextView) findViewById(R.id.tvQrCardSub)).setText("Save or restore your schedule offline");
             slot2Card.setVisibility(View.GONE);
         }
 
@@ -177,11 +179,14 @@ public class ImportActivity extends AppCompatActivity {
     }
 
     private void importEntriesAndFinish(List<ClassEntry> entries) {
-        CloyDbHelper.get(this).replaceAllClasses(entries);
-        AlarmScheduler.rescheduleAll(this);
-        CloyWidgetProvider.updateAll(this);
-        Toast.makeText(this, "Imported " + entries.size() + " classes offline", Toast.LENGTH_SHORT).show();
-        goToMain();
+        int existing = CloyDbHelper.get(this).getTotalClassCount();
+        UiDialogs.confirmReplaceIfNeeded(this, existing, entries.size(), () -> {
+            CloyDbHelper.get(this).replaceAllClasses(entries);
+            AlarmScheduler.rescheduleAll(this);
+            CloyWidgetProvider.updateAll(this);
+            Toast.makeText(this, "Imported " + entries.size() + " classes offline", Toast.LENGTH_SHORT).show();
+            goToMain();
+        });
     }
 
     private void refreshSlotUI() {

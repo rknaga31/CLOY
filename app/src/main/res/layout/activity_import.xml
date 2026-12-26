@@ -298,6 +298,7 @@
                     android:layout_weight="1"
                     android:orientation="vertical">
                     <TextView
+                        android:id="@+id/tvQrCardTitle"
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
                         android:text="Friend's QR or Code"
@@ -305,6 +306,7 @@
                         android:textSize="13sp"
                         android:textStyle="bold" />
                     <TextView
+                        android:id="@+id/tvQrCardSub"
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
                         android:layout_marginTop="2dp"

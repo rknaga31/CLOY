@@ -47,7 +47,7 @@ import app.cloy.widget.CloyWidgetProvider;
 public class TodayFragment extends Fragment {
     private TextView tvGreeting, tvTodayDate, badgeDayOrder;
     private View dotDayOrder, heroStripe, dotHeadsUp;
-    private LinearLayout pillDayOrderWrap, stripHeadsUp, stripExamPause, daySwitchRow;
+    private LinearLayout pillDayOrderWrap, stripHeadsUp, stripExamPause, stripOemBattery, daySwitchRow;
     private TextView tvHeadsUp, btnExamPauseToggle, btnTabToday, btnTabNextDay, btnMuteToday;
     private TextView tvHeroLabel, tvHeroTitle, tvHeroRoom, tvHeroSub, tvScheduleHeading, tvClassCount;
     private LinearLayout heroRoomChip, heroEmptyActions, todayListContainer, cardWidgetTip;
@@ -98,6 +98,20 @@ public class TodayFragment extends Fragment {
         dotHeadsUp = v.findViewById(R.id.dotHeadsUp);
         tvHeadsUp = v.findViewById(R.id.tvHeadsUp);
         stripExamPause = v.findViewById(R.id.stripExamPause);
+        stripOemBattery = v.findViewById(R.id.stripOemBattery);
+        stripOemBattery.setOnClickListener(x -> {
+            try {
+                Intent i = new Intent(android.provider.Settings.ACTION_APPLICATION_DETAILS_SETTINGS);
+                i.setData(Uri.fromParts("package", requireContext().getPackageName(), null));
+                startActivity(i);
+            } catch (Exception e) {
+                Toast.makeText(requireContext(), "Open App Info → Battery → Unrestricted", Toast.LENGTH_LONG).show();
+            }
+        });
+        v.findViewById(R.id.btnDismissOemBanner).setOnClickListener(x -> {
+            new Prefs(requireContext()).setOemBannerDismissed(true);
+            stripOemBattery.setVisibility(View.GONE);
+        });
         btnExamPauseToggle = v.findViewById(R.id.btnExamPauseToggle);
         daySwitchRow = v.findViewById(R.id.daySwitchRow);
         btnTabToday = v.findViewById(R.id.btnTabToday);
@@ -127,11 +141,14 @@ public class TodayFragment extends Fragment {
                 this::requestCameraAndScanQr,
                 () -> pickQrImageLauncher.launch("image/*"),
                 entries -> {
-                    CloyDbHelper.get(requireContext()).replaceAllClasses(entries);
-                    AlarmScheduler.rescheduleAll(requireContext());
-                    CloyWidgetProvider.updateAll(requireContext());
-                    Toast.makeText(requireContext(), "Imported " + entries.size() + " classes offline", Toast.LENGTH_SHORT).show();
-                    refresh();
+                    int existing = CloyDbHelper.get(requireContext()).getTotalClassCount();
+                    UiDialogs.confirmReplaceIfNeeded(requireContext(), existing, entries.size(), () -> {
+                        CloyDbHelper.get(requireContext()).replaceAllClasses(entries);
+                        AlarmScheduler.rescheduleAll(requireContext());
+                        CloyWidgetProvider.updateAll(requireContext());
+                        Toast.makeText(requireContext(), "Imported " + entries.size() + " classes offline", Toast.LENGTH_SHORT).show();
+                        refresh();
+                    });
                 }
         );
         v.findViewById(R.id.btnTodayQr).setOnClickListener(openQr);
@@ -219,11 +236,14 @@ public class TodayFragment extends Fragment {
                 Toast.makeText(requireContext(), "QR code has no classes", Toast.LENGTH_SHORT).show();
                 return;
             }
-            CloyDbHelper.get(requireContext()).replaceAllClasses(entries);
-            AlarmScheduler.rescheduleAll(requireContext());
-            CloyWidgetProvider.updateAll(requireContext());
-            Toast.makeText(requireContext(), "Imported " + entries.size() + " classes via QR", Toast.LENGTH_SHORT).show();
-            refresh();
+            int existing = CloyDbHelper.get(requireContext()).getTotalClassCount();
+            UiDialogs.confirmReplaceIfNeeded(requireContext(), existing, entries.size(), () -> {
+                CloyDbHelper.get(requireContext()).replaceAllClasses(entries);
+                AlarmScheduler.rescheduleAll(requireContext());
+                CloyWidgetProvider.updateAll(requireContext());
+                Toast.makeText(requireContext(), "Imported " + entries.size() + " classes via QR", Toast.LENGTH_SHORT).show();
+                refresh();
+            });
         } catch (Exception e) {
             Toast.makeText(requireContext(), "Couldn't read a valid CLOY QR code", Toast.LENGTH_SHORT).show();
         }
@@ -279,6 +299,7 @@ public class TodayFragment extends Fragment {
 
         if (totalSaved == 0) {
             cardWidgetTip.setVisibility(View.GONE);
+            stripOemBattery.setVisibility(View.GONE);
             daySwitchRow.setVisibility(View.GONE);
             stripExamPause.setVisibility(View.GONE);
             tvTodayDate.setText(TimeUtil.displayHeaderDate());
@@ -348,6 +369,13 @@ public class TodayFragment extends Fragment {
         }
 
         tvTodayDate.setText(TimeUtil.displayHeaderDate());
+
+        // One-time OEM battery optimization warning ONLY for aggressive battery-saver brands
+        if (totalSaved > 0 && !prefs.isOemBannerDismissed() && isAggressiveBatteryOem()) {
+            stripOemBattery.setVisibility(View.VISIBLE);
+        } else {
+            stripOemBattery.setVisibility(View.GONE);
+        }
 
         if (isHolidayToday) {
             styleDoPill("Holiday", R.color.ev_holiday_bg, R.color.ev_holiday_text, R.color.ev_holiday_dot);
@@ -458,9 +486,10 @@ public class TodayFragment extends Fragment {
             cardWidgetTip.setVisibility(View.GONE);
         }
 
-        // One-time 3-tap Spotlight Tour right after first timetable save
+        // One-time 3-tap Spotlight Tour right after first timetable save (only on real working Today view)
         if (!prefs.isTourSeen() && getView() != null && getActivity() != null) {
             View root = getView();
+            final boolean isHol = isHolidayToday;
             root.post(() -> {
                 if (!isAdded() || getActivity() == null) return;
                 View qrBtn = root.findViewById(R.id.btnTodayQr);
@@ -470,15 +499,20 @@ public class TodayFragment extends Fragment {
                 View calTab = getActivity().findViewById(R.id.nav_calendar);
                 View setTab = getActivity().findViewById(R.id.nav_settings);
 
+                String cardStepTitle = isHol ? "Tap any class to edit" : "Hold any class to skip today";
+                String cardStepBody = isHol
+                        ? "Tap any class card to edit times or set its room — plus add the CLOY Home Widget!"
+                        : (prefs.isFaculty()
+                                ? "Long-press a class card to skip it for today only — stays saved for next week."
+                                : "Long-press any class to skip today only — plus add the CLOY Home Widget!");
+
                 List<SpotlightTour.Step> steps = new ArrayList<>();
                 if (prefs.isFaculty()) {
                     View muteTarget = (muteBtn != null && muteBtn.isShown()) ? muteBtn : heroCard;
                     steps.add(new SpotlightTour.Step(muteTarget,
                             "Mute today in 1 tap",
                             "Tap 'No class?' to pause today's alerts silently without deleting anything."));
-                    steps.add(new SpotlightTour.Step(firstCard,
-                            "Hold any class to skip today",
-                            "Long-press a class card to skip it for today only — stays saved for next week."));
+                    steps.add(new SpotlightTour.Step(firstCard, cardStepTitle, cardStepBody));
                     steps.add(new SpotlightTour.Step(setTab,
                             "Reminders & privacy",
                             "Test your A1 room alerts here. Zero internet permission, zero tracking."));
@@ -489,13 +523,18 @@ public class TodayFragment extends Fragment {
                     steps.add(new SpotlightTour.Step(calTab,
                             "76-day Day Order synced",
                             "DO 1–5, holidays & exams are already built in — no checking SIS daily."));
-                    steps.add(new SpotlightTour.Step(firstCard,
-                            "Hold a class to skip today",
-                            "Long-press any class to skip today only — plus add the CLOY Home Widget!"));
+                    steps.add(new SpotlightTour.Step(firstCard, cardStepTitle, cardStepBody));
                 }
                 SpotlightTour.show(getActivity(), steps);
             });
         }
+    }
+
+    private boolean isAggressiveBatteryOem() {
+        String m = android.os.Build.MANUFACTURER == null ? "" : android.os.Build.MANUFACTURER.toLowerCase(java.util.Locale.US);
+        return m.contains("xiaomi") || m.contains("redmi") || m.contains("poco")
+                || m.contains("realme") || m.contains("oppo") || m.contains("vivo")
+                || m.contains("iqoo") || m.contains("oneplus");
     }
 
     /** Subtle Student free-hour summary ("4 classes · 11 AM & 1 PM free") / Faculty ("4 classes · Free at 12 PM"). */

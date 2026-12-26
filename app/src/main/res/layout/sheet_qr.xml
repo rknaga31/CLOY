@@ -128,7 +128,7 @@
             android:id="@+id/btnScanCamera"
             android:layout_width="match_parent"
             android:layout_height="48dp"
-            android:text="Scan with Camera"
+            android:text="Snap QR Photo"
             android:textSize="13.5sp"
             android:textStyle="bold"
             android:layout_marginBottom="6dp" />
@@ -137,7 +137,7 @@
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:gravity="center"
-            android:text="Camera is used only to scan QR — zero internet"
+            android:text="Opens camera to snap a clear QR photo — zero internet"
             android:textColor="@color/cloy_text_tertiary"
             android:textSize="11sp"
             android:layout_marginBottom="14dp" />

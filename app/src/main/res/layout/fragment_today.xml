@@ -143,6 +143,40 @@
                 android:contentDescription="Open calendar" />
         </LinearLayout>
 
+        <!-- One-time OEM battery hint (Xiaomi/Redmi/Poco/Realme/Oppo/Vivo/iQOO/OnePlus only) -->
+        <LinearLayout
+            android:id="@+id/stripOemBattery"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:visibility="gone"
+            android:background="@drawable/bg_warn_card"
+            android:orientation="horizontal"
+            android:gravity="center_vertical"
+            android:paddingHorizontal="12dp"
+            android:paddingVertical="9dp"
+            android:layout_marginBottom="12dp"
+            android:clickable="true"
+            android:focusable="true">
+            <TextView
+                android:layout_width="0dp"
+                android:layout_height="wrap_content"
+                android:layout_weight="1"
+                android:text="Keep alerts on time → Allow Unrestricted battery"
+                android:textColor="@color/cloy_warn_text"
+                android:textSize="11.5sp"
+                android:textStyle="bold" />
+            <TextView
+                android:id="@+id/btnDismissOemBanner"
+                android:layout_width="28dp"
+                android:layout_height="28dp"
+                android:gravity="center"
+                android:text="×"
+                android:textColor="@color/cloy_warn_text"
+                android:textSize="17sp"
+                android:clickable="true"
+                android:focusable="true" />
+        </LinearLayout>
+
         <!-- Exam-week pause notice -->
         <LinearLayout
             android:id="@+id/stripExamPause"
