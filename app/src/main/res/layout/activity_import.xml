@@ -118,7 +118,7 @@
                         android:id="@+id/tvSlot1Title"
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
-                        android:text="Portal Registration Sheet"
+                        android:text="SIS Portal Screenshot"
                         android:textColor="@color/cloy_text"
                         android:textSize="14sp"
                         android:textStyle="bold" />
@@ -127,7 +127,7 @@
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
                         android:layout_marginTop="2dp"
-                        android:text="Courses, timings &amp; faculty"
+                        android:text="Courses, timings &amp; registered slots"
                         android:textColor="@color/cloy_text_secondary"
                         android:textSize="12sp" />
                 </LinearLayout>
@@ -174,7 +174,7 @@
                     <TextView
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
-                        android:text="Section Timetable Sheet"
+                        android:text="Colored Excel Timetable"
                         android:textColor="@color/cloy_text"
                         android:textSize="14sp"
                         android:textStyle="bold" />
@@ -182,7 +182,7 @@
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
                         android:layout_marginTop="2dp"
-                        android:text="Room numbers &amp; lab blocks"
+                        android:text="Your section sheet with room numbers"
                         android:textColor="@color/cloy_text_secondary"
                         android:textSize="12sp" />
                 </LinearLayout>
@@ -267,7 +267,7 @@
                 <TextView
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
-                    android:text="100% offline on-device reader · No API key or internet needed"
+                    android:text="Works offline · No manual cropping needed"
                     android:textColor="@color/cloy_ok_text"
                     android:textSize="12sp"
                     android:textStyle="bold" />

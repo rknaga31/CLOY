@@ -37,46 +37,48 @@ import app.cloy.data.ClassEntry;
 /**
  * 100% offline, on-device multi-image timetable parser (Google ML Kit).
  *
- * v2.3 Rules:
- *  - COURSE CODE ONLY (ZERO course names, program names, theory, practical, or category text!)
- *  - Strict 2-image venue merger:
- *      1) Keeps every non-zero venue from Image 1 (Portal)
- *      2) Ignores ALL zeros/placeholders (0, 00, 000, O, NIL, NONE, -)
- *      3) Fills remaining empty slots from Image 2 (exact day+hour+code match first, then code fallback)
- *      4) Also reads non-zero venues from Image 1 bottom metadata table (Room column only!)
- *      5) Propagates known non-zero venue across slots of same course (isolated per section for Faculty)
- *  - Full venue preservation: keeps 8501A, 8501B, 11310A ("11310 A" -> "11310A"), 305A,
- *    LAB 305, Lab-305, CS LAB 2, AB-204, B-102, CR-12, CompBlk Ground Floor, Seminar Hall, etc.
- *  - Preserves v2.1 word-level uniform grid solver (zero missing/duplicate periods)
- *    and v2.2 Faculty-only section capture (25S07, S7, RACS 18, CBCS ENT4).
+ * v2.4 Upgrades:
+ *  - 2-Pass Smart Auto-Crop: detects timetable bounds in raw uncropped screenshots,
+ *    crops tightly around the grid (+ room table for Portal), rescales cleanly for sharp OCR.
+ *  - Colorful Grid Multi-Contrast OCR: extra boosted-contrast pass for dark maroon/red Excel cells.
+ *  - 50-minute real periods for BOTH Student & Faculty (9-10 -> 9:00-9:50, 10-11 -> 10:00-10:50, etc.).
+ *  - Strict 3-line Faculty parser: Line 1 full course code (keeps (EXSEL)/(SKILL)/LAB),
+ *    Line 2 full section/class (PG1, CBCS EXS4, 24S17, RACS 18), Line 3+ full room (8501-A, 8501-B, etc.).
+ *    Skips PAREN_ROOM_PATTERN completely on Faculty!
+ *  - Student (DSB)/(EXSEL)/(SKILL) guard: parenthesized venue requires digit or venue keyword.
+ *  - Balanced nested parens: EXS200 (11405 (Mon); 11311 (Tue)) keeps BOTH rooms intact.
+ *  - Named labs without digits: TPO Lab, DSP Lab, AI Lab, ML Lab, CSE Lab, Seminar Hall, etc.
+ *  - ALPHA_ROOM_PATTERN supports hyphens (8501-A, 8501-B, 8301-A, 9312-B, 8509-A, 8601-A).
+ *  - Dayl / DayI -> Day 1 OCR typo guard.
+ *  - Mismatched-Friend-Grid Guard: refuses to mix Image 2 if <50% slot overlap with Portal.
  */
 public final class OfflineOcrParser {
     private static final String[] PALETTE = new String[]{
             "#3B6B9A", "#2B7A69", "#9B6B28", "#5A4B8A", "#8A4B5C", "#4A6FA5", "#3E7A56"
     };
 
-    // Universal course code matcher: CSE203, ECE301, INT218, FRS107, 21CSE209J, 211ENT1401, 215EXS3201, etc.
+    // Universal course code matcher: CSE203, ECE301, ADS202, 21AXS2201, 211ENT1401, etc.
     private static final Pattern COURSE_CODE_PATTERN =
             Pattern.compile("\\b(?:(\\d{2,3})[-.\\s]?)?([A-Z]{2,5})[-.\\s]?([0-9OIlSB]{3,4})([A-Z]?)\\b");
 
-    // Allows spaces, hyphens, and letter suffixes inside Portal parentheses: (10203), (8501A), (LAB 305), (AB-204)
-    private static final Pattern PAREN_ROOM_PATTERN =
-            Pattern.compile("\\(\\s*([A-Za-z0-9][A-Za-z0-9\\s\\-]{0,16})\\s*\\)");
-
-    // Named lab/room venues: LAB 305, Lab-305, LAB 305A, CS LAB 2, CR-12, AB-204, B-102, R-305
+    // Named lab/room patterns WITH digits: LAB 305, Lab-305, DSP Lab 325, AB-204, CR-12
     private static final Pattern NAMED_VENUE_PATTERN =
             Pattern.compile("\\b((?:[A-Z]{1,4}\\s+)?(?:LAB|CR|RM|ROOM|AB|LH|SH|CC|TR|HALL)[-\\s]?\\d{1,5}[A-Z]?)\\b", Pattern.CASE_INSENSITIVE);
 
-    // Numeric + optional letter suffix rooms: 8501A, 8501B, 11310A, "11310 A", 305A, 11410, 7311
-    private static final Pattern ALPHA_ROOM_PATTERN =
-            Pattern.compile("\\b(\\d{3,5}\\s?[A-Za-z]?)\\b");
+    // Named labs WITHOUT digits: TPO Lab, DSP Lab, AI Lab, ML Lab, CSE Lab, Seminar Hall (never bare "LAB")
+    private static final Pattern NAMED_LAB_NO_DIGIT_PATTERN =
+            Pattern.compile("\\b((?:TPO|DSP|AI|ML|DL|DS|CSE|ECE|EEE|IT|CS|IOT|NETWORK|OS|DBMS|PYTHON|JAVA|PHYSICS|CHEMISTRY|LANG(?:UAGE)?|ENGLISH|CAD|CAM|MECH|CIVIL|BIO|ROBOTICS|CYBER|CLOUD|COMPILER|MICRO|VLSI|EMBEDDED|COMPUTING|SIMULATION|SOFTWARE|HARDWARE|SEMINAR|PROJECT)\\s+(?:LAB|HALL))\\b", Pattern.CASE_INSENSITIVE);
 
-    // Prefixed single-letter room: A-204, B-102, C305
+    // Numeric rooms with optional space/hyphen + letter suffix: 8501-A, 8501-B, 8501A, 11310A, "11310 A", 305A, 11410
+    private static final Pattern ALPHA_ROOM_PATTERN =
+            Pattern.compile("\\b(\\d{3,5}(?:[\\s\\-–—]?[A-Za-z])?)\\b");
+
+    // Prefixed single-letter room: A-204, B-102
     private static final Pattern LETTER_DASH_ROOM_PATTERN =
             Pattern.compile("\\b([A-Z]-\\d{2,4}[A-Z]?)\\b", Pattern.CASE_INSENSITIVE);
 
     private static final Pattern SECTION_CODE_PATTERN =
-            Pattern.compile("^(\\d{2}[A-Z]{1,3}\\d{2,3}[A-Z]?|S\\d{1,2}|RACS\\s*\\d{0,2}|CBCS\\b.*|SEC(TION)?\\s*[-:]?\\s*[A-Z0-9]+)$", Pattern.CASE_INSENSITIVE);
+            Pattern.compile("^(\\d{2}[A-Z]{1,3}\\d{2,3}[A-Z]?|S\\d{1,2}|PG\\d{1,2}|UG\\d{1,2}|RACS\\s*\\d{0,2}|CBCS\\b.*|SEC(TION)?\\s*[-:]?\\s*[A-Z0-9]+)$", Pattern.CASE_INSENSITIVE);
 
     private static final Pattern RANGE_HOUR_PATTERN =
             Pattern.compile("(\\d{1,2})\\s*[-–—]\\s*(\\d{1,2})");
@@ -84,6 +86,19 @@ public final class OfflineOcrParser {
             Pattern.compile("(\\d{1,2})[:.](\\d{2})\\s*(AM|PM)?", Pattern.CASE_INSENSITIVE);
 
     private OfflineOcrParser() {}
+
+    /** Result bundle returned to ImportActivity -> ReviewActivity. */
+    public static final class ParseResult {
+        public final List<ClassEntry> entries;
+        public final boolean mismatchDetected;
+        public final int overlapPct;
+
+        public ParseResult(List<ClassEntry> entries, boolean mismatchDetected, int overlapPct) {
+            this.entries = entries;
+            this.mismatchDetected = mismatchDetected;
+            this.overlapPct = overlapPct;
+        }
+    }
 
     private static class OcrToken {
         final String text;
@@ -121,13 +136,12 @@ public final class OfflineOcrParser {
         boolean isPersonalPortal = false;
         boolean isFacultySheet = false;
         List<ParsedSlot> slots = new ArrayList<>();
-        // Bottom Portal table: strictly courseCode -> non-zero venue ONLY (never course names!)
         Map<String, String> tableRooms = new HashMap<>();
     }
 
-    // ---- Public entry point (background thread) ----
+    // ---- Public entry points (background thread) ----
 
-    public static List<ClassEntry> parseImages(Context ctx, List<Uri> imageUris, boolean isFaculty) throws Exception {
+    public static ParseResult parseImagesWithReport(Context ctx, List<Uri> imageUris, boolean isFaculty) throws Exception {
         if (imageUris == null || imageUris.isEmpty()) {
             throw new IllegalArgumentException("Please add at least 1 timetable image.");
         }
@@ -138,18 +152,15 @@ public final class OfflineOcrParser {
         try {
             for (Uri uri : imageUris) {
                 if (uri == null) continue;
-                Bitmap bmp = loadBitmap(ctx, uri, 2600);
-                if (bmp == null) continue;
+                Bitmap oriented = loadOrientedBitmap(ctx, uri, 2600);
+                if (oriented == null) continue;
                 try {
-                    InputImage image = InputImage.fromBitmap(bmp, 0);
-                    Text ocr = Tasks.await(recognizer.process(image), 30, TimeUnit.SECONDS);
-                    List<OcrToken> lines = flattenLines(ocr);
-                    List<OcrToken> words = flattenWords(ocr);
-                    if (!lines.isEmpty()) {
-                        results.add(analyzeImage(lines, words, bmp.getWidth(), bmp.getHeight()));
+                    ImageResult imgRes = runTwoPassOcr(recognizer, oriented, isFaculty);
+                    if (imgRes != null && (!imgRes.slots.isEmpty() || !imgRes.tableRooms.isEmpty())) {
+                        results.add(imgRes);
                     }
                 } finally {
-                    bmp.recycle();
+                    oriented.recycle();
                 }
             }
         } finally {
@@ -157,6 +168,159 @@ public final class OfflineOcrParser {
         }
 
         return mergeResults(results, isFaculty);
+    }
+
+    public static List<ClassEntry> parseImages(Context ctx, List<Uri> imageUris, boolean isFaculty) throws Exception {
+        return parseImagesWithReport(ctx, imageUris, isFaculty).entries;
+    }
+
+    /**
+     * Pass 1: Detect timetable region on the full oriented screenshot.
+     * Pass 2: If raw phone margins (Chrome bar, status bar, sidebars) exist, crop tightly & run sharp OCR.
+     * For colored Excel grids, run an extra high-contrast pass to rescue dark-on-maroon/red lab cells.
+     */
+    private static ImageResult runTwoPassOcr(TextRecognizer recognizer, Bitmap oriented, boolean isFaculty) throws Exception {
+        Bitmap pass1Bmp = applyContrastCopy(oriented, 1.18f, false);
+        Text ocr1;
+        try {
+            ocr1 = Tasks.await(recognizer.process(InputImage.fromBitmap(pass1Bmp, 0)), 30, TimeUnit.SECONDS);
+        } finally {
+            pass1Bmp.recycle();
+        }
+
+        List<OcrToken> lines1 = flattenLines(ocr1);
+        List<OcrToken> words1 = flattenWords(ocr1);
+        if (lines1.isEmpty()) return new ImageResult();
+
+        ImageResult res1 = analyzeImage(lines1, words1, oriented.getWidth(), oriented.getHeight(), isFaculty);
+
+        // Detect tight auto-crop box around timetable content (+ bottom table if Portal)
+        Rect cropRect = computeAutoCropRect(lines1, words1, oriented.getWidth(), oriented.getHeight());
+        Bitmap activeBmp = oriented;
+        boolean ownsActive = false;
+        ImageResult best = res1;
+
+        if (cropRect != null) {
+            float areaRatio = (cropRect.width() * (float) cropRect.height())
+                    / (oriented.getWidth() * (float) oriented.getHeight());
+            // Only re-run Pass 2 if cropping actually removes meaningful surrounding chrome (>14% saved)
+            if (areaRatio < 0.86f && cropRect.width() > 200 && cropRect.height() > 160) {
+                Bitmap cropped = Bitmap.createBitmap(oriented, cropRect.left, cropRect.top, cropRect.width(), cropRect.height());
+                int maxDim = Math.max(cropped.getWidth(), cropped.getHeight());
+                if (maxDim < 2200) {
+                    float scale = Math.min(2.0f, 2200f / (float) maxDim);
+                    Bitmap upscaled = Bitmap.createScaledBitmap(cropped,
+                            Math.max(1, Math.round(cropped.getWidth() * scale)),
+                            Math.max(1, Math.round(cropped.getHeight() * scale)), true);
+                    cropped.recycle();
+                    cropped = upscaled;
+                }
+                activeBmp = cropped;
+                ownsActive = true;
+
+                Bitmap sharp = applyContrastCopy(activeBmp, 1.22f, false);
+                Text ocr2;
+                try {
+                    ocr2 = Tasks.await(recognizer.process(InputImage.fromBitmap(sharp, 0)), 30, TimeUnit.SECONDS);
+                } finally {
+                    sharp.recycle();
+                }
+                List<OcrToken> lines2 = flattenLines(ocr2);
+                List<OcrToken> words2 = flattenWords(ocr2);
+                if (!lines2.isEmpty()) {
+                    ImageResult res2 = analyzeImage(lines2, words2, activeBmp.getWidth(), activeBmp.getHeight(), isFaculty);
+                    if (res2.slots.size() >= best.slots.size()) {
+                        best = res2;
+                    } else {
+                        mergeMissingIntoResult(best, res2);
+                    }
+                }
+            }
+        }
+
+        try {
+            // Extra high-contrast pass for colorful Excel/Faculty grids (rescues black text on maroon/red cells)
+            if (!best.isPersonalPortal) {
+                Bitmap hiContrast = applyContrastCopy(activeBmp, 1.48f, true);
+                Text ocrHi;
+                try {
+                    ocrHi = Tasks.await(recognizer.process(InputImage.fromBitmap(hiContrast, 0)), 30, TimeUnit.SECONDS);
+                } finally {
+                    hiContrast.recycle();
+                }
+                List<OcrToken> linesHi = flattenLines(ocrHi);
+                List<OcrToken> wordsHi = flattenWords(ocrHi);
+                if (!linesHi.isEmpty()) {
+                    ImageResult resHi = analyzeImage(linesHi, wordsHi, activeBmp.getWidth(), activeBmp.getHeight(), isFaculty);
+                    mergeMissingIntoResult(best, resHi);
+                }
+            }
+        } finally {
+            if (ownsActive && activeBmp != oriented) activeBmp.recycle();
+        }
+
+        return best;
+    }
+
+    private static void mergeMissingIntoResult(ImageResult target, ImageResult extra) {
+        Map<String, ParsedSlot> byKey = new LinkedHashMap<>();
+        for (ParsedSlot s : target.slots) {
+            byKey.put(s.dayOrder + "_" + s.startHour(), s);
+        }
+        for (ParsedSlot ex : extra.slots) {
+            String key = ex.dayOrder + "_" + ex.startHour();
+            if (!byKey.containsKey(key)) {
+                target.slots.add(ex);
+                byKey.put(key, ex);
+            } else {
+                ParsedSlot cur = byKey.get(key);
+                if (cur.room.isEmpty() && !ex.room.isEmpty()) cur.room = ex.room;
+                if (cur.sectionKey.isEmpty() && !ex.sectionKey.isEmpty()) cur.sectionKey = ex.sectionKey;
+            }
+        }
+        for (Map.Entry<String, String> e : extra.tableRooms.entrySet()) {
+            if (!target.tableRooms.containsKey(e.getKey()) && !e.getValue().isEmpty()) {
+                target.tableRooms.put(e.getKey(), e.getValue());
+            }
+        }
+    }
+
+    private static Rect computeAutoCropRect(List<OcrToken> lines, List<OcrToken> words, int imgW, int imgH) {
+        List<Anchor> rows = findRowAnchors(words, lines, imgW);
+        if (rows.size() < 2) return null;
+
+        int minX = imgW, minY = imgH, maxX = 0, maxY = 0;
+        int rowStep = computeMedianStep(rows, Math.max(48, imgH / 9));
+        int firstRowTop = Math.max(0, rows.get(0).pos - (int) (rowStep * 1.35f));
+
+        for (OcrToken l : lines) {
+            String low = l.text.toLowerCase(Locale.US);
+            boolean isChrome = low.contains("sis.kalasalingam") || low.contains("https://")
+                    || low.contains("designed and maintained") || low.contains("version 1.0");
+            if (isChrome) continue;
+            if (l.box.bottom < firstRowTop) continue;
+            boolean relevant = parseDayOrder(l.text) > 0
+                    || !extractCourseCode(l.text).isEmpty()
+                    || TIME_HHMM_PATTERN.matcher(l.text).find()
+                    || RANGE_HOUR_PATTERN.matcher(l.text).find()
+                    || low.contains("academic semester") || low.contains("course code")
+                    || low.contains("room no") || low.contains("registration details")
+                    || low.contains("section ") || low.contains("day") || low.contains("periods/week");
+            if (!relevant) continue;
+            minX = Math.min(minX, l.box.left);
+            minY = Math.min(minY, l.box.top);
+            maxX = Math.max(maxX, l.box.right);
+            maxY = Math.max(maxY, l.box.bottom);
+        }
+
+        if (minX >= maxX || minY >= maxY) return null;
+        int padX = Math.max(20, Math.round(imgW * 0.03f));
+        int padY = Math.max(20, Math.round(imgH * 0.03f));
+        int l = Math.max(0, minX - padX);
+        int t = Math.max(0, minY - padY);
+        int r = Math.min(imgW, maxX + padX);
+        int b = Math.min(imgH, maxY + padY);
+        return new Rect(l, t, r, b);
     }
 
     private static List<OcrToken> flattenLines(Text ocr) {
@@ -206,7 +370,6 @@ public final class OfflineOcrParser {
             String rawDigits = m.group(3);
             String suffix = m.group(4) == null ? "" : m.group(4);
 
-            // Reject non-course keywords that happen to sit before 3-4 digits (like "LAB 305", "ROOM 101", "SEM 2026")
             if (dept.equals("ROOM") || dept.equals("RM") || dept.equals("LAB") || dept.equals("HALL")
                     || dept.equals("BLOCK") || dept.equals("FLOOR") || dept.equals("SEM") || dept.equals("DAY")
                     || dept.equals("YEAR") || dept.equals("SEC") || dept.equals("SLOT") || dept.equals("PAGE")
@@ -237,31 +400,66 @@ public final class OfflineOcrParser {
         return "";
     }
 
-    // ---- Full Venue extractor (preserves 8501A, 8501B, 11310A, LAB 305, CompBlk Ground Floor, etc.) ----
+    /** Balanced parenthesis extractor so nested strings like "(11405 (Mon); 11311 (Tue))" stay intact. */
+    private static String extractFirstBalancedParen(String text) {
+        if (text == null) return "";
+        int start = text.indexOf('(');
+        if (start < 0) return "";
+        int depth = 0;
+        for (int i = start; i < text.length(); i++) {
+            char ch = text.charAt(i);
+            if (ch == '(') depth++;
+            else if (ch == ')') {
+                depth--;
+                if (depth == 0) {
+                    return text.substring(start + 1, i).replaceAll("\\s+", " ").trim();
+                }
+            }
+        }
+        return "";
+    }
 
-    private static String extractVenueFromLine(String rawLine, String courseCode) {
+    /** Student Portal guard: parenthesized text must contain a digit or venue keyword (rejects (DSB), (EXSEL), (SKILL)). */
+    private static boolean isValidStudentParenRoom(String inside) {
+        if (inside == null || inside.isEmpty()) return false;
+        if (inside.matches(".*\\d.*")) return true;
+        String low = inside.toLowerCase(Locale.US);
+        if (low.equals("dsb") || low.equals("exsel") || low.equals("skill") || low.equals("mde")
+                || low.equals("lab") || low.equals("theory") || low.equals("practical") || low.equals("lunch")) {
+            return false;
+        }
+        return isDescriptiveLocation(low) || NAMED_LAB_NO_DIGIT_PATTERN.matcher(inside).find();
+    }
+
+    // ---- Full Venue extractor (preserves 8501-A, 8501-B, 8501A, 11310A, TPO Lab, DSP Lab 325, CompBlk Ground Floor) ----
+
+    private static String extractVenueFromLine(String rawLine, String courseCode, boolean allowSectionMatch) {
         if (rawLine == null) return "";
         String line = rawLine.trim();
         if (line.isEmpty()) return "";
         String low = line.toLowerCase(Locale.US);
 
-        // Skip bare "LAB" or "CSE209 - LAB" (no room number attached!)
         if (low.equals("lab") || low.equals("practical") || low.equals("theory")) return "";
-        // Skip section codes like 25S07, CBCS ENT4, RACS 18
-        if (SECTION_CODE_PATTERN.matcher(line).matches()) return "";
+        if (!allowSectionMatch && SECTION_CODE_PATTERN.matcher(line).matches()) return "";
 
         // 1) Descriptive campus locations (CompBlk Ground Floor, Seminar Hall, Block A, etc.)
         if (isDescriptiveLocation(low)) {
             return ClassEntry.normalizeRoom(line);
         }
 
-        // 2) Named lab / room patterns: LAB 305, Lab-305, LAB 305A, CS LAB 2, AB-204, CR-12
+        // 2) Named lab / room WITH digits: LAB 305, DSP Lab 325, AB-204, CR-12
         Matcher mNamed = NAMED_VENUE_PATTERN.matcher(line);
         if (mNamed.find()) {
             return ClassEntry.normalizeRoom(mNamed.group(1));
         }
 
-        // 3) Single-letter prefixed rooms: B-102, A-204
+        // 3) Named lab WITHOUT digits: TPO Lab, DSP Lab, AI Lab, ML Lab, CSE Lab, Seminar Hall
+        Matcher mLabNoNum = NAMED_LAB_NO_DIGIT_PATTERN.matcher(line);
+        if (mLabNoNum.find()) {
+            return ClassEntry.normalizeRoom(mLabNoNum.group(1));
+        }
+
+        // 4) Single-letter prefixed rooms: B-102, A-204
         Matcher mDash = LETTER_DASH_ROOM_PATTERN.matcher(line);
         if (mDash.find()) {
             String candidate = mDash.group(1).toUpperCase(Locale.US);
@@ -270,14 +468,12 @@ public final class OfflineOcrParser {
             }
         }
 
-        // 4) Numeric rooms with optional letter suffix: 8501A, 8501B, 11310A, "11310 A", 305A, 11410, 7311
+        // 5) Numeric rooms with optional space/hyphen + letter suffix: 8501-A, 8501-B, 8501A, 11310A, 11407, 305A
         Matcher mNum = ALPHA_ROOM_PATTERN.matcher(line);
         while (mNum.find()) {
             String candidate = mNum.group(1).trim();
-            // Reject digits inside a course code (e.g. "211" or "1401" inside "211ENT1401", or "209" inside "CSE209")
-            String compact = candidate.replaceAll("\\s+", "").toUpperCase(Locale.US);
+            String compact = candidate.replaceAll("[\\s\\-–—]+", "").toUpperCase(Locale.US);
             if (isPartOfCourseCode(compact, courseCode)) continue;
-            // Require >=4 digits OR trailing letter suffix (so bare "3" credits or "209" code digits never pass)
             if (compact.matches("^\\d{4,5}[A-Z]?$") || compact.matches("^\\d{3}[A-Z]$")) {
                 return ClassEntry.normalizeRoom(candidate);
             }
@@ -301,7 +497,8 @@ public final class OfflineOcrParser {
 
     // ---- Per-image classification & partitioning ----
 
-    private static ImageResult analyzeImage(List<OcrToken> lines, List<OcrToken> words, int imgW, int imgH) {
+    private static ImageResult analyzeImage(List<OcrToken> lines, List<OcrToken> words,
+                                            int imgW, int imgH, boolean isFacultyMode) {
         ImageResult res = new ImageResult();
 
         List<Anchor> initialRows = findRowAnchors(words, lines, imgW);
@@ -313,7 +510,8 @@ public final class OfflineOcrParser {
 
         for (OcrToken l : lines) {
             String low = l.text.toLowerCase(Locale.US);
-            if (PAREN_ROOM_PATTERN.matcher(l.text).find() && !extractCourseCode(l.text).isEmpty()) {
+            String paren = extractFirstBalancedParen(l.text);
+            if (!paren.isEmpty() && isValidStudentParenRoom(paren) && !extractCourseCode(l.text).isEmpty()) {
                 parenRoomHits++;
             }
             if (low.contains("registration details")) res.isPersonalPortal = true;
@@ -333,30 +531,33 @@ public final class OfflineOcrParser {
                 }
             }
         }
-        if (parenRoomHits >= 2) res.isPersonalPortal = true;
-
-        int tableHeaderY = Integer.MAX_VALUE;
-        for (List<OcrToken> group : headerRowCandidates.values()) {
-            if (group.size() >= 2) {
-                int minTop = Integer.MAX_VALUE;
-                for (OcrToken gl : group) minTop = Math.min(minTop, gl.box.top);
-                if (minTop < tableHeaderY) tableHeaderY = minTop;
-                res.isPersonalPortal = true;
-            }
+        if (!isFacultyMode && !res.isFacultySheet && parenRoomHits >= 2) {
+            res.isPersonalPortal = true;
         }
 
-        if (tableHeaderY == Integer.MAX_VALUE && lastGridRowY > 0 && !res.isFacultySheet) {
-            int belowCodeHits = 0;
-            int firstBelowY = Integer.MAX_VALUE;
-            for (OcrToken l : lines) {
-                if (l.cy() > lastGridRowY + 30 && !extractCourseCode(l.text).isEmpty()) {
-                    belowCodeHits++;
-                    firstBelowY = Math.min(firstBelowY, l.box.top);
+        int tableHeaderY = Integer.MAX_VALUE;
+        if (!isFacultyMode && !res.isFacultySheet) {
+            for (List<OcrToken> group : headerRowCandidates.values()) {
+                if (group.size() >= 2) {
+                    int minTop = Integer.MAX_VALUE;
+                    for (OcrToken gl : group) minTop = Math.min(minTop, gl.box.top);
+                    if (minTop < tableHeaderY) tableHeaderY = minTop;
+                    res.isPersonalPortal = true;
                 }
             }
-            if (belowCodeHits >= 2) {
-                tableHeaderY = firstBelowY - 25;
-                res.isPersonalPortal = true;
+            if (tableHeaderY == Integer.MAX_VALUE && lastGridRowY > 0) {
+                int belowCodeHits = 0;
+                int firstBelowY = Integer.MAX_VALUE;
+                for (OcrToken l : lines) {
+                    if (l.cy() > lastGridRowY + 30 && !extractCourseCode(l.text).isEmpty()) {
+                        belowCodeHits++;
+                        firstBelowY = Math.min(firstBelowY, l.box.top);
+                    }
+                }
+                if (belowCodeHits >= 2) {
+                    tableHeaderY = firstBelowY - 25;
+                    res.isPersonalPortal = true;
+                }
             }
         }
 
@@ -371,18 +572,19 @@ public final class OfflineOcrParser {
             if (w.box.top < tableHeaderY - 12) gridWords.add(w);
         }
 
-        // Bottom Portal table is used STRICTLY for non-zero room lookup (ZERO course names!)
-        if (!metaLines.isEmpty() && !res.isFacultySheet) {
+        if (!metaLines.isEmpty() && !res.isFacultySheet && !isFacultyMode) {
             res.tableRooms = extractTableRoomsOnly(metaLines, imgW);
         }
-        res.slots = extractGrid(gridWords, gridLines, tableHeaderY, imgW, imgH);
+        boolean strictFaculty = isFacultyMode || res.isFacultySheet;
+        res.slots = extractGrid(gridWords, gridLines, tableHeaderY, imgW, imgH, strictFaculty);
         return res;
     }
 
     // ---- Uniform Word-Level Grid Solver ----
 
     private static List<ParsedSlot> extractGrid(List<OcrToken> words, List<OcrToken> lines,
-                                                int tableHeaderY, int imgW, int imgH) {
+                                                int tableHeaderY, int imgW, int imgH,
+                                                boolean strictFaculty) {
         List<Anchor> rawRows = findRowAnchors(words, lines, imgW);
         if (rawRows.isEmpty()) return new ArrayList<>();
 
@@ -457,35 +659,73 @@ public final class OfflineOcrParser {
             s.dayOrder = dayOrder;
             s.startMin = startMin;
             s.endMin = endMin;
-            s.courseCode = code;
 
-            // 1) Try Portal parenthesized venue first: (10203), (8501A), (LAB 305), (0 -> "")
-            Matcher mParen = PAREN_ROOM_PATTERN.matcher(fullText);
-            if (mParen.find()) {
-                String inside = mParen.group(1).replaceAll("\\s+", " ").trim();
-                String normalized = ClassEntry.normalizeRoom(inside);
-                if (!normalized.isEmpty()) {
-                    String checked = extractVenueFromLine(normalized, code);
-                    s.room = checked.isEmpty() ? normalized : checked;
-                }
-            }
-
-            // 2) Walk BOTTOM-UP across lines in cell to capture full venue (8501A, LAB 305, 11310A, CompBlk Ground Floor)
-            if (s.room.isEmpty()) {
-                for (int i = cellLineTexts.size() - 1; i >= 0; i--) {
-                    String found = extractVenueFromLine(cellLineTexts.get(i), code);
-                    if (!found.isEmpty()) {
-                        s.room = found;
+            if (strictFaculty) {
+                // STRICT 3-LINE FACULTY PARSER (never runs PAREN_ROOM_PATTERN!)
+                // Line 1 = full course code (keeps (EXSEL), (SKILL), - LAB)
+                // Line 2 = full section/class name (PG1, CBCS EXS4, 24S17, 24S10, 25S07, RACS 18)
+                // Line 3+ = full venue detail (8501-A, 8501-B, DSP Lab 325, CompBlk Ground Floor, 11407)
+                int codeLineIdx = -1;
+                for (int i = 0; i < cellLineTexts.size(); i++) {
+                    if (!extractCourseCode(cellLineTexts.get(i)).isEmpty()) {
+                        codeLineIdx = i;
                         break;
                     }
                 }
-            }
+                if (codeLineIdx >= 0) {
+                    String line1 = cellLineTexts.get(codeLineIdx).trim().replaceAll("\\s+", " ");
+                    s.courseCode = line1.toUpperCase(Locale.US);
+                } else {
+                    s.courseCode = code;
+                }
 
-            // 3) Silent section capture for Faculty mode ONLY
-            for (String lt : cellLineTexts) {
-                if (SECTION_CODE_PATTERN.matcher(lt.trim()).matches()) {
-                    s.sectionKey = lt.trim().toUpperCase(Locale.US);
-                    break;
+                List<String> remaining = new ArrayList<>();
+                for (int i = Math.max(0, codeLineIdx + 1); i < cellLineTexts.size(); i++) {
+                    String t = cellLineTexts.get(i).trim().replaceAll("\\s+", " ");
+                    if (!t.isEmpty()) remaining.add(t);
+                }
+
+                if (remaining.size() >= 2) {
+                    s.sectionKey = remaining.get(0);
+                    StringBuilder roomSb = new StringBuilder();
+                    for (int i = 1; i < remaining.size(); i++) {
+                        if (roomSb.length() > 0) roomSb.append(' ');
+                        roomSb.append(remaining.get(i));
+                    }
+                    String rawRoom = roomSb.toString().trim();
+                    String checked = extractVenueFromLine(rawRoom, code, true);
+                    s.room = ClassEntry.normalizeRoom(checked.isEmpty() ? rawRoom : checked);
+                } else if (remaining.size() == 1) {
+                    String only = remaining.get(0);
+                    String maybeRoom = extractVenueFromLine(only, code, false);
+                    if (!maybeRoom.isEmpty()) {
+                        s.room = maybeRoom;
+                    } else {
+                        s.sectionKey = only;
+                    }
+                }
+            } else {
+                // STUDENT MODE: pure course code only!
+                s.courseCode = code;
+
+                // 1) Balanced nested parentheses check with strict (DSB)/(EXSEL)/(SKILL) guard
+                String parenInside = extractFirstBalancedParen(fullText);
+                if (!parenInside.isEmpty() && isValidStudentParenRoom(parenInside)) {
+                    String normalized = ClassEntry.normalizeRoom(parenInside);
+                    if (!normalized.isEmpty()) {
+                        s.room = normalized;
+                    }
+                }
+
+                // 2) Walk BOTTOM-UP across lines in cell to capture full venue (TPO Lab, 11311, 8205, 8501-A)
+                if (s.room.isEmpty()) {
+                    for (int i = cellLineTexts.size() - 1; i >= 0; i--) {
+                        String found = extractVenueFromLine(cellLineTexts.get(i), code, false);
+                        if (!found.isEmpty()) {
+                            s.room = found;
+                            break;
+                        }
+                    }
                 }
             }
 
@@ -569,12 +809,13 @@ public final class OfflineOcrParser {
         return steps.get(steps.size() / 2);
     }
 
+    /** Real campus periods are 50 minutes (10-min transit gap between hours). */
     private static int inferDefaultDuration(List<Anchor> cols) {
         for (Anchor c : cols) {
             int d = c.endMin - c.value;
-            if (d == 50 || d == 45 || d == 55 || d == 60) return d;
+            if (d == 50 || d == 45 || d == 55) return d;
         }
-        return 60;
+        return 50;
     }
 
     private static List<Anchor> completeRows(List<Anchor> found, int rowStep,
@@ -689,7 +930,8 @@ public final class OfflineOcrParser {
 
     private static int parseDayOrder(String raw) {
         String s = raw.trim().toLowerCase(Locale.US).replaceAll("[^a-z0-9 ]", " ").replaceAll("\\s+", " ").trim();
-        if (s.matches("^(do|day order|day)\\s*1$")) return 1;
+        // OCR typo guard: "Dayl", "DayI", "Day|" -> Day 1
+        if (s.matches("^(do|day order|day)\\s*[1li]$") || s.equals("dayl") || s.equals("dayi")) return 1;
         if (s.matches("^(do|day order|day)\\s*2$")) return 2;
         if (s.matches("^(do|day order|day)\\s*3$")) return 3;
         if (s.matches("^(do|day order|day)\\s*4$")) return 4;
@@ -772,6 +1014,8 @@ public final class OfflineOcrParser {
             for (int i = 0; i + 1 < times.size(); i += 2) {
                 int s = times.get(i), e = times.get(i + 1);
                 if (e <= s) e = s + 50;
+                // Convert exact 60-min :00-:00 header slots to real 50-min periods
+                if (e - s == 60 && s % 60 == 0 && e % 60 == 0) e = s + 50;
                 out.add(new int[]{s, e});
             }
             if (!out.isEmpty()) return out;
@@ -790,12 +1034,14 @@ public final class OfflineOcrParser {
             if (h1 >= 1 && h1 <= 6) h1 += 12;
             if (h2 >= 1 && h2 <= 7) h2 += 12;
             if (h2 <= h1) h2 = h1 + 1;
-            out.add(new int[]{h1 * 60, h2 * 60});
+            // Every 1-hour header slot (9-10, 10-11, 12-1, 2-3, etc.) is a real 50-min period
+            int endMin = (h2 - h1 == 1) ? (h1 * 60 + 50) : (h2 * 60);
+            out.add(new int[]{h1 * 60, endMin});
         }
         return out;
     }
 
-    // ---- Bottom Portal table: STRICTLY extracts non-zero Room numbers (never course names!) ----
+    // ---- Bottom Portal table: STRICTLY extracts non-zero Room numbers ----
 
     private static Map<String, String> extractTableRoomsOnly(List<OcrToken> metaLines, int imgW) {
         Map<String, String> roomByCode = new HashMap<>();
@@ -846,31 +1092,34 @@ public final class OfflineOcrParser {
                     ? (headerBandY > 0 ? headerBandY : anchor.cy() - 45)
                     : (codeAnchors.get(order.get(k - 1)).cy() + anchor.cy()) / 2;
             int botBound = (k == order.size() - 1)
-                    ? anchor.cy() + 160
+                    ? anchor.cy() + 180
                     : (anchor.cy() + codeAnchors.get(order.get(k + 1)).cy()) / 2;
 
+            StringBuilder multiLineRoom = new StringBuilder();
             for (OcrToken l : metaLines) {
                 if (l.cy() < topBound || l.cy() >= botBound) continue;
                 int cx = l.cx();
                 if (cx >= roomLeft && cx <= roomRight) {
                     String cleaned = ClassEntry.normalizeRoom(l.text);
-                    if (cleaned.isEmpty()) continue; // skip 0, 00, O, NIL, etc.
-                    String venue = extractVenueFromLine(cleaned, code);
-                    String finalRoom = venue.isEmpty() ? cleaned : venue;
-                    // Reject stray header words like "Room" / "No" / "Whatsapp"
-                    String low = finalRoom.toLowerCase(Locale.US);
+                    if (cleaned.isEmpty()) continue;
+                    String low = cleaned.toLowerCase(Locale.US);
                     if (low.contains("room") && !low.matches(".*\\d.*")) continue;
                     if (low.contains("whatsapp") || low.equals("no")) continue;
-                    roomByCode.put(code, finalRoom);
+                    if (multiLineRoom.length() > 0) multiLineRoom.append(' ');
+                    multiLineRoom.append(cleaned);
                 }
+            }
+            if (multiLineRoom.length() > 0) {
+                String full = ClassEntry.normalizeRoom(multiLineRoom.toString());
+                if (!full.isEmpty()) roomByCode.put(code, full);
             }
         }
         return roomByCode;
     }
 
-    // ---- Strict 2-Image Venue Merger (BOTH images always combine, zeros ignored!) ----
+    // ---- Strict 2-Image Venue Merger with Mismatched-Friend-Grid Guard ----
 
-    private static List<ClassEntry> mergeResults(List<ImageResult> results, boolean isFaculty) {
+    private static ParseResult mergeResults(List<ImageResult> results, boolean isFaculty) {
         Map<String, String> allTableRooms = new HashMap<>();
         List<ParsedSlot> personalSlots = new ArrayList<>();
         List<ParsedSlot> sectionSlots = new ArrayList<>();
@@ -888,39 +1137,60 @@ public final class OfflineOcrParser {
             else sectionSlots.addAll(r.slots);
         }
 
-        // Clean any stray zero/placeholder rooms upfront
         for (ParsedSlot p : personalSlots) p.room = ClassEntry.normalizeRoom(p.room);
         for (ParsedSlot s : sectionSlots) s.room = ClassEntry.normalizeRoom(s.room);
 
-        // Index every non-zero venue found anywhere in Image 2 (Section / colored Excel sheet)
-        Map<String, String> sectionRoomByCode = new HashMap<>();
-        for (ParsedSlot sec : sectionSlots) {
-            if (!sec.courseCode.isEmpty() && !sec.room.isEmpty()) {
-                String key = sec.courseCode.toUpperCase(Locale.US);
-                if (!sectionRoomByCode.containsKey(key)) sectionRoomByCode.put(key, sec.room);
-            }
-        }
+        boolean mismatchDetected = false;
+        int overlapPct = 100;
 
         List<ParsedSlot> baseSlots;
         if (!detectedFaculty && !personalSlots.isEmpty()) {
             baseSlots = personalSlots;
-            // Priority 1: keep Image 1's real non-zero venues as-is.
-            // Priority 2: fill empty slots with EXACT (dayOrder, startHour, courseCode) venue from Image 2.
-            for (ParsedSlot p : baseSlots) {
-                if (!p.room.isEmpty()) continue;
-                for (ParsedSlot sec : sectionSlots) {
-                    if (sec.dayOrder == p.dayOrder && sec.startHour() == p.startHour()
-                            && p.courseCode.equalsIgnoreCase(sec.courseCode) && !sec.room.isEmpty()) {
-                        p.room = sec.room;
-                        break;
+
+            // Mismatched-Friend-Grid Guard: verify Image 2 actually matches Image 1 before merging!
+            if (!sectionSlots.isEmpty() && personalSlots.size() >= 3) {
+                int matched = 0;
+                for (ParsedSlot p : personalSlots) {
+                    for (ParsedSlot sec : sectionSlots) {
+                        if (sec.dayOrder == p.dayOrder && sec.startHour() == p.startHour()
+                                && p.courseCode.equalsIgnoreCase(sec.courseCode)) {
+                            matched++;
+                            break;
+                        }
                     }
                 }
+                overlapPct = Math.round((matched * 100f) / personalSlots.size());
+                if (overlapPct < 50) {
+                    mismatchDetected = true;
+                    sectionSlots.clear(); // Refuse to pollute Portal with a friend's sheet!
+                }
             }
-            // Priority 3: fill any still-empty slot from ANY non-zero venue for that courseCode in Image 2!
-            for (ParsedSlot p : baseSlots) {
-                if (p.room.isEmpty()) {
-                    String fromSec = sectionRoomByCode.get(p.courseCode.toUpperCase(Locale.US));
-                    if (fromSec != null && !fromSec.isEmpty()) p.room = fromSec;
+
+            if (!sectionSlots.isEmpty()) {
+                Map<String, String> sectionRoomByCode = new HashMap<>();
+                for (ParsedSlot sec : sectionSlots) {
+                    if (!sec.courseCode.isEmpty() && !sec.room.isEmpty()) {
+                        String key = sec.courseCode.toUpperCase(Locale.US);
+                        if (!sectionRoomByCode.containsKey(key)) sectionRoomByCode.put(key, sec.room);
+                    }
+                }
+                // Priority 2: exact (dayOrder, startHour, courseCode) match from Image 2
+                for (ParsedSlot p : baseSlots) {
+                    if (!p.room.isEmpty()) continue;
+                    for (ParsedSlot sec : sectionSlots) {
+                        if (sec.dayOrder == p.dayOrder && sec.startHour() == p.startHour()
+                                && p.courseCode.equalsIgnoreCase(sec.courseCode) && !sec.room.isEmpty()) {
+                            p.room = sec.room;
+                            break;
+                        }
+                    }
+                }
+                // Priority 3: course-code fallback from Image 2
+                for (ParsedSlot p : baseSlots) {
+                    if (p.room.isEmpty()) {
+                        String fromSec = sectionRoomByCode.get(p.courseCode.toUpperCase(Locale.US));
+                        if (fromSec != null && !fromSec.isEmpty()) p.room = fromSec;
+                    }
                 }
             }
         } else if (!sectionSlots.isEmpty()) {
@@ -937,7 +1207,7 @@ public final class OfflineOcrParser {
             }
         }
 
-        // Priority 5: propagate known non-zero venue across slots of same course (per-section for Faculty!)
+        // Priority 5: propagate known non-zero venue across same course (isolated per section for Faculty)
         Map<String, String> knownRoomByKey = new HashMap<>();
         for (ParsedSlot s : baseSlots) {
             if (!s.courseCode.isEmpty() && !s.room.isEmpty()) {
@@ -957,7 +1227,7 @@ public final class OfflineOcrParser {
             }
         }
 
-        // Final strict build: COURSE CODE ONLY (title is ALWAYS empty!)
+        // Build final deduplicated entries (Student = pure course code; Faculty = full code + section + room)
         Map<String, ClassEntry> dedup = new LinkedHashMap<>();
         Map<String, String> colorMap = new HashMap<>();
         int colorIdx = 0;
@@ -986,12 +1256,12 @@ public final class OfflineOcrParser {
             }
         }
 
-        return new ArrayList<>(dedup.values());
+        return new ParseResult(new ArrayList<>(dedup.values()), mismatchDetected, overlapPct);
     }
 
-    // ---- Crisp bitmap loader ----
+    // ---- Crisp oriented bitmap loader & contrast helper ----
 
-    private static Bitmap loadBitmap(Context ctx, Uri uri, int targetMaxSide) throws Exception {
+    private static Bitmap loadOrientedBitmap(Context ctx, Uri uri, int targetMaxSide) throws Exception {
         BitmapFactory.Options bounds = new BitmapFactory.Options();
         bounds.inJustDecodeBounds = true;
         try (InputStream is = ctx.getContentResolver().openInputStream(uri)) {
@@ -1030,27 +1300,42 @@ public final class OfflineOcrParser {
 
         int w = oriented.getWidth(), h = oriented.getHeight();
         int maxDim = Math.max(w, h);
-        Bitmap scaled = oriented;
         if (maxDim > targetMaxSide) {
             float scale = (float) targetMaxSide / (float) maxDim;
-            scaled = Bitmap.createScaledBitmap(oriented, Math.max(1, Math.round(w * scale)), Math.max(1, Math.round(h * scale)), true);
+            Bitmap scaled = Bitmap.createScaledBitmap(oriented, Math.max(1, Math.round(w * scale)), Math.max(1, Math.round(h * scale)), true);
             if (scaled != oriented) oriented.recycle();
+            return scaled;
         }
+        return oriented;
+    }
 
-        Bitmap enhanced = Bitmap.createBitmap(scaled.getWidth(), scaled.getHeight(), Bitmap.Config.ARGB_8888);
-        Canvas canvas = new Canvas(enhanced);
+    private static Bitmap applyContrastCopy(Bitmap src, float contrast, boolean grayscaleLift) {
+        Bitmap out = Bitmap.createBitmap(src.getWidth(), src.getHeight(), Bitmap.Config.ARGB_8888);
+        Canvas canvas = new Canvas(out);
         Paint paint = new Paint(Paint.ANTI_ALIAS_FLAG | Paint.FILTER_BITMAP_FLAG);
-        float c = 1.20f;
-        float t = (-0.5f * c + 0.5f) * 255f;
+        float t = (-0.5f * contrast + 0.5f) * 255f;
         ColorMatrix cm = new ColorMatrix(new float[]{
-                c, 0, 0, 0, t,
-                0, c, 0, 0, t,
-                0, 0, c, 0, t,
+                contrast, 0, 0, 0, t,
+                0, contrast, 0, 0, t,
+                0, 0, contrast, 0, t,
                 0, 0, 0, 1, 0
         });
+        if (grayscaleLift) {
+            // Boost brightness & desaturate colored Excel cells so black-on-maroon text pops sharply
+            ColorMatrix gray = new ColorMatrix();
+            gray.setSaturation(0f);
+            ColorMatrix lift = new ColorMatrix(new float[]{
+                    1.15f, 0, 0, 0, 22,
+                    0, 1.15f, 0, 0, 22,
+                    0, 0, 1.15f, 0, 22,
+                    0, 0, 0, 1, 0
+            });
+            gray.postConcat(lift);
+            gray.postConcat(cm);
+            cm = gray;
+        }
         paint.setColorFilter(new ColorMatrixColorFilter(cm));
-        canvas.drawBitmap(scaled, 0, 0, paint);
-        scaled.recycle();
-        return enhanced;
+        canvas.drawBitmap(src, 0, 0, paint);
+        return out;
     }
 }

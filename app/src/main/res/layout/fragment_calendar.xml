@@ -22,7 +22,7 @@
             android:textStyle="bold"
             android:layout_marginBottom="14dp" />
 
-        <!-- Month Grid Card -->
+        <!-- C2 Clean Monochrome D1-D5 Month Grid -->
         <LinearLayout
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
@@ -36,7 +36,7 @@
                 android:layout_height="wrap_content"
                 android:orientation="horizontal"
                 android:gravity="center_vertical"
-                android:layout_marginBottom="12dp">
+                android:layout_marginBottom="14dp">
                 <ImageView
                     android:id="@+id/btnPrevMonth"
                     android:layout_width="34dp"
@@ -54,7 +54,7 @@
                     android:gravity="center"
                     android:text="December 2026"
                     android:textColor="@color/cloy_text"
-                    android:textSize="15sp"
+                    android:textSize="15.5sp"
                     android:textStyle="bold" />
                 <ImageView
                     android:id="@+id/btnNextMonth"
@@ -71,7 +71,7 @@
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 android:orientation="horizontal"
-                android:layout_marginBottom="6dp">
+                android:layout_marginBottom="8dp">
                 <TextView android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1" android:gravity="center" android:text="S" android:textSize="11sp" android:textStyle="bold" android:textColor="@color/cloy_text_tertiary" />
                 <TextView android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1" android:gravity="center" android:text="M" android:textSize="11sp" android:textStyle="bold" android:textColor="@color/cloy_text_tertiary" />
                 <TextView android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1" android:gravity="center" android:text="T" android:textSize="11sp" android:textStyle="bold" android:textColor="@color/cloy_text_tertiary" />
@@ -86,34 +86,18 @@
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 android:orientation="vertical" />
-        </LinearLayout>
 
-        <!-- Dual Legend: DO 1-5 dot colors + Event tint badges -->
-        <LinearLayout
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:background="@drawable/bg_card"
-            android:orientation="vertical"
-            android:padding="13dp"
-            android:layout_marginBottom="12dp">
-            <LinearLayout
-                android:id="@+id/legendRow"
+            <TextView
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:orientation="horizontal" />
-            <View
-                android:layout_width="match_parent"
-                android:layout_height="1dp"
-                android:layout_marginVertical="9dp"
-                android:background="@color/cloy_border" />
-            <LinearLayout
-                android:id="@+id/eventLegendRow"
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:orientation="horizontal" />
+                android:layout_marginTop="10dp"
+                android:gravity="center"
+                android:text="D1 – D5 = Day Order · Grey = No classes"
+                android:textColor="@color/cloy_text_tertiary"
+                android:textSize="11sp" />
         </LinearLayout>
 
-        <!-- Selected day info (shows both Day Order + Event) -->
+        <!-- Selected day card -->
         <LinearLayout
             android:id="@+id/cardSelectedDay"
             android:layout_width="match_parent"
@@ -122,7 +106,7 @@
             android:orientation="horizontal"
             android:gravity="center_vertical"
             android:padding="14dp"
-            android:layout_marginBottom="16dp">
+            android:layout_marginBottom="12dp">
             <LinearLayout
                 android:layout_width="0dp"
                 android:layout_height="wrap_content"
@@ -168,58 +152,61 @@
                 android:focusable="true" />
         </LinearLayout>
 
-        <!-- Events list header (Month / All) -->
+        <!-- Single Events & Holidays folder row -->
         <LinearLayout
+            android:id="@+id/rowEventsFolder"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
+            android:background="@drawable/bg_card"
             android:orientation="horizontal"
             android:gravity="center_vertical"
-            android:layout_marginBottom="8dp">
-            <TextView
-                android:id="@+id/tvEventsHeading"
+            android:padding="14dp"
+            android:clickable="true"
+            android:focusable="true">
+
+            <FrameLayout
+                android:layout_width="36dp"
+                android:layout_height="36dp"
+                android:background="@drawable/bg_pill_accent"
+                android:layout_marginEnd="12dp">
+                <ImageView
+                    android:layout_width="18dp"
+                    android:layout_height="18dp"
+                    android:layout_gravity="center"
+                    android:src="@drawable/ic_nav_calendar"
+                    android:contentDescription="@null" />
+            </FrameLayout>
+
+            <LinearLayout
                 android:layout_width="0dp"
                 android:layout_height="wrap_content"
                 android:layout_weight="1"
-                android:text="Events this month"
-                android:textColor="@color/cloy_text_secondary"
-                android:textSize="12.5sp"
-                android:textStyle="bold" />
-            <LinearLayout
-                android:layout_width="wrap_content"
-                android:layout_height="wrap_content"
-                android:background="@drawable/bg_pill_muted"
-                android:orientation="horizontal"
-                android:padding="2dp">
+                android:orientation="vertical">
                 <TextView
-                    android:id="@+id/btnScopeMonth"
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
-                    android:paddingHorizontal="10dp"
-                    android:paddingVertical="4dp"
-                    android:text="Month"
-                    android:textSize="11sp"
-                    android:textStyle="bold"
-                    android:clickable="true"
-                    android:focusable="true" />
+                    android:text="Events &amp; Holidays"
+                    android:textColor="@color/cloy_text"
+                    android:textSize="14sp"
+                    android:textStyle="bold" />
                 <TextView
-                    android:id="@+id/btnScopeAll"
+                    android:id="@+id/tvNextEventPreview"
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
-                    android:paddingHorizontal="10dp"
-                    android:paddingVertical="4dp"
-                    android:text="All"
-                    android:textSize="11sp"
-                    android:textStyle="bold"
-                    android:clickable="true"
-                    android:focusable="true" />
+                    android:layout_marginTop="2dp"
+                    android:maxLines="1"
+                    android:ellipsize="end"
+                    android:text="Tap to view all 15 semester dates"
+                    android:textColor="@color/cloy_text_secondary"
+                    android:textSize="12sp" />
             </LinearLayout>
-        </LinearLayout>
 
-        <LinearLayout
-            android:id="@+id/eventsListContainer"
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:orientation="vertical" />
+            <ImageView
+                android:layout_width="18dp"
+                android:layout_height="18dp"
+                android:src="@drawable/ic_chevron_right"
+                android:contentDescription="Open events" />
+        </LinearLayout>
 
     </LinearLayout>
 </ScrollView>

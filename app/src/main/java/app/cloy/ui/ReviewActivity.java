@@ -25,13 +25,14 @@ import app.cloy.alarm.AlarmScheduler;
 import app.cloy.data.ClassEntry;
 import app.cloy.data.CloyDbHelper;
 import app.cloy.util.TimeUtil;
+import app.cloy.widget.CloyWidgetProvider;
 
 public class ReviewActivity extends AppCompatActivity {
     private final List<ClassEntry> entries = new ArrayList<>();
     private int selectedDay = 1;
 
-    private TextView chipTotal, chipMissing, tvMissingTitle, tvEmptyDay;
-    private LinearLayout dayTabRow, missingBanner, listContainer;
+    private TextView chipTotal, chipMissing, tvMissingTitle, tvEmptyDay, tvMismatchSub;
+    private LinearLayout dayTabRow, missingBanner, mismatchBanner, listContainer;
 
     @SuppressWarnings("unchecked")
     @Override
@@ -50,7 +51,18 @@ public class ReviewActivity extends AppCompatActivity {
         tvEmptyDay = findViewById(R.id.tvEmptyDay);
         dayTabRow = findViewById(R.id.dayTabRow);
         missingBanner = findViewById(R.id.missingBanner);
+        mismatchBanner = findViewById(R.id.mismatchBanner);
+        tvMismatchSub = findViewById(R.id.tvMismatchSub);
         listContainer = findViewById(R.id.listContainer);
+
+        boolean mismatch = getIntent().getBooleanExtra("mismatch", false);
+        int overlapPct = getIntent().getIntExtra("overlap_pct", 100);
+        if (mismatch) {
+            mismatchBanner.setVisibility(View.VISIBLE);
+            tvMismatchSub.setText("Only " + overlapPct + "% of slots matched your SIS Portal, so we kept your Portal classes only. Re-upload the right Excel sheet to fill room numbers.");
+            findViewById(R.id.btnReuploadImage2).setOnClickListener(v -> finish());
+            findViewById(R.id.btnContinuePortalOnly).setOnClickListener(v -> mismatchBanner.setVisibility(View.GONE));
+        }
 
         findViewById(R.id.btnBack).setOnClickListener(v -> finish());
         findViewById(R.id.btnAddClass).setOnClickListener(v ->
@@ -67,6 +79,7 @@ public class ReviewActivity extends AppCompatActivity {
             }
             CloyDbHelper.get(this).replaceAllClasses(entries);
             AlarmScheduler.rescheduleAll(this);
+            CloyWidgetProvider.updateAll(this);
             Toast.makeText(this, "Saved offline · Reminders scheduled", Toast.LENGTH_SHORT).show();
             Intent intent = new Intent(this, MainActivity.class);
             intent.setFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_CLEAR_TASK);

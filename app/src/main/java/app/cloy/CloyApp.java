@@ -3,14 +3,22 @@ package app.cloy;
 import android.app.Application;
 import androidx.appcompat.app.AppCompatDelegate;
 import app.cloy.alarm.NotificationHelper;
+import app.cloy.data.CloyDbHelper;
 import app.cloy.data.Prefs;
 
 public class CloyApp extends Application {
     @Override
     public void onCreate() {
         super.onCreate();
-        applyTheme(new Prefs(this).getThemeMode());
+        Prefs prefs = new Prefs(this);
+        applyTheme(prefs.getThemeMode());
         NotificationHelper.ensureChannel(this);
+        if (!prefs.isMigrated50Min()) {
+            try {
+                CloyDbHelper.get(this).migrateExactHourPeriodsTo50Min();
+            } catch (Exception ignored) {}
+            prefs.setMigrated50Min(true);
+        }
     }
 
     public static void applyTheme(String mode) {

@@ -16,6 +16,7 @@ public class Prefs {
     private static final String KEY_FEE_ALERT = "fee_alert_enabled";
     private static final String KEY_MUTED_DATE = "muted_date_iso";
     private static final String KEY_THEME = "theme_mode"; // system, light, dark
+    private static final String KEY_MIGRATED_50MIN = "migrated_50min_v24";
 
     private final SharedPreferences sp;
 
@@ -57,4 +58,7 @@ public class Prefs {
 
     public String getThemeMode() { return sp.getString(KEY_THEME, "light"); }
     public void setThemeMode(String mode) { sp.edit().putString(KEY_THEME, mode).apply(); }
+
+    public boolean isMigrated50Min() { return sp.getBoolean(KEY_MIGRATED_50MIN, false); }
+    public void setMigrated50Min(boolean v) { sp.edit().putBoolean(KEY_MIGRATED_50MIN, v).apply(); }
 }

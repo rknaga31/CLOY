@@ -54,4 +54,11 @@
     <color name="ev_milestone_dot">#A78BFA</color>
 
     <color name="ic_launcher_bg">#FFFFFF</color>
+
+    <color name="notif_text">#F1F5F9</color>
+    <color name="notif_text_muted">#94A3B8</color>
+    <color name="notif_venue_bg">#3B6B9A</color>
+    <color name="notif_venue_text">#FFFFFF</color>
+    <color name="notif_chip_bg">#1E2B3B</color>
+    <color name="notif_chip_text">#93C5FD</color>
 </resources>

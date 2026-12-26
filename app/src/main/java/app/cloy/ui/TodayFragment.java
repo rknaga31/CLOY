@@ -184,7 +184,7 @@ public class TodayFragment extends Fragment {
         if (totalSaved == 0) {
             daySwitchRow.setVisibility(View.GONE);
             stripExamPause.setVisibility(View.GONE);
-            tvTodayDate.setText(TimeUtil.displayHeaderDate() + " · Offline ready");
+            tvTodayDate.setText(TimeUtil.displayHeaderDate());
             styleDoPill(isHolidayToday ? "Holiday" : "DO " + todayCal.dayOrder,
                     isHolidayToday ? R.color.ev_holiday_bg : R.color.cloy_accent_soft,
                     isHolidayToday ? R.color.ev_holiday_text : R.color.cloy_accent,
@@ -254,7 +254,7 @@ public class TodayFragment extends Fragment {
         }
 
         // Today view
-        tvTodayDate.setText(TimeUtil.displayHeaderDate() + " · Offline ready");
+        tvTodayDate.setText(TimeUtil.displayHeaderDate());
 
         if (isHolidayToday) {
             styleDoPill("Holiday", R.color.ev_holiday_bg, R.color.ev_holiday_text, R.color.ev_holiday_dot);
@@ -448,29 +448,23 @@ public class TodayFragment extends Fragment {
 
             todayListContainer.addView(card);
 
-            // Subtle break gap line between non-adjacent periods
+            // Subtle break gap line between non-adjacent periods (never labeled "lunch")
             if (showBreaks && i < list.size() - 1) {
                 int gapMin = list.get(i + 1).startMin - e.endMin;
                 if (gapMin >= 10) {
-                    boolean isLunch = (e.endMin >= 720 && e.endMin <= 840 && gapMin >= 45);
-                    addBreakLine(formatGapLabel(gapMin, isLunch));
+                    addBreakLine(formatGapLabel(gapMin));
                 }
             }
         }
     }
 
-    private String formatGapLabel(int gapMin, boolean isLunch) {
-        String dur;
+    private String formatGapLabel(int gapMin) {
         if (gapMin < 60) {
-            dur = gapMin + "m";
-        } else {
-            int h = gapMin / 60;
-            int m = gapMin % 60;
-            dur = m == 0 ? h + "h" : h + "h " + m + "m";
+            return gapMin + "m break";
         }
-        if (isLunch) return dur + " lunch";
-        if (gapMin >= 180) return dur + " free";
-        return dur + " break";
+        int h = gapMin / 60;
+        int m = gapMin % 60;
+        return (m == 0 ? h + "h" : h + "h " + m + "m") + " free";
     }
 
     private void addBreakLine(String label) {

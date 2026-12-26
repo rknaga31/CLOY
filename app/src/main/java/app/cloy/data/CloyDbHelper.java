@@ -143,6 +143,20 @@ public class CloyDbHelper extends SQLiteOpenHelper {
         getWritableDatabase().delete(T_CLASSES, null, null);
     }
 
+    /** One-time safe v2.4 migration: converts exact 60-min :00-:00 rows to real 50-min periods. */
+    public int migrateExactHourPeriodsTo50Min() {
+        SQLiteDatabase db = getWritableDatabase();
+        db.execSQL("UPDATE " + T_CLASSES +
+                " SET end_min = start_min + 50" +
+                " WHERE (end_min - start_min) = 60" +
+                " AND (start_min % 60) = 0" +
+                " AND (end_min % 60) = 0");
+        try (Cursor c = db.rawQuery("SELECT changes()", null)) {
+            if (c.moveToFirst()) return c.getInt(0);
+        }
+        return 0;
+    }
+
     public int getTotalClassCount() {
         try (Cursor c = getReadableDatabase().rawQuery("SELECT COUNT(*) FROM " + T_CLASSES, null)) {
             if (c.moveToFirst()) return c.getInt(0);

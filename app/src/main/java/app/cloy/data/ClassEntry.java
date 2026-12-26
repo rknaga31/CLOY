@@ -46,9 +46,12 @@ public class ClassEntry implements Serializable {
                 || compact.equals("NA") || compact.equals("NULL")) {
             return "";
         }
-        // Stitch OCR-split trailing letter suffix (e.g. "11310 A" -> "11310A", "8501 B" -> "8501B")
+        // Stitch OCR-split trailing letter suffix ("11310 A" -> "11310A", preserve "8501-A" / "8501-B")
         if (r.matches("^\\d{3,5}\\s+[A-Za-z]$")) {
             return r.replaceAll("\\s+", "").toUpperCase();
+        }
+        if (r.matches("^\\d{3,5}\\s*[–—-]\\s*[A-Za-z]$")) {
+            return r.replaceAll("\\s*[–—-]\\s*", "-").toUpperCase();
         }
         return r;
     }

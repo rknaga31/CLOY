@@ -103,6 +103,66 @@
             android:paddingHorizontal="16dp"
             android:paddingBottom="16dp">
 
+            <!-- Mismatched Screenshots Warning Banner -->
+            <LinearLayout
+                android:id="@+id/mismatchBanner"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:visibility="gone"
+                android:background="@drawable/bg_warn_card"
+                android:orientation="vertical"
+                android:padding="13dp"
+                android:layout_marginBottom="10dp">
+                <TextView
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:text="These 2 screenshots don't match"
+                    android:textColor="@color/cloy_warn_text"
+                    android:textSize="13sp"
+                    android:textStyle="bold" />
+                <TextView
+                    android:id="@+id/tvMismatchSub"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="3dp"
+                    android:layout_marginBottom="10dp"
+                    android:text="The Excel sheet doesn't match your SIS Portal schedule, so we kept your Portal slots only."
+                    android:textColor="@color/cloy_warn_text"
+                    android:textSize="11.5sp"
+                    android:lineSpacingExtra="2dp" />
+                <LinearLayout
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:orientation="horizontal">
+                    <TextView
+                        android:id="@+id/btnReuploadImage2"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:background="@drawable/bg_card"
+                        android:paddingHorizontal="12dp"
+                        android:paddingVertical="7dp"
+                        android:layout_marginEnd="8dp"
+                        android:text="Re-upload Image 2"
+                        android:textColor="@color/cloy_warn_text"
+                        android:textSize="12sp"
+                        android:textStyle="bold"
+                        android:clickable="true"
+                        android:focusable="true" />
+                    <TextView
+                        android:id="@+id/btnContinuePortalOnly"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:paddingHorizontal="8dp"
+                        android:paddingVertical="7dp"
+                        android:text="Continue with Portal Only"
+                        android:textColor="@color/cloy_warn_text"
+                        android:textSize="12sp"
+                        android:textStyle="bold"
+                        android:clickable="true"
+                        android:focusable="true" />
+                </LinearLayout>
+            </LinearLayout>
+
             <!-- Missing Room Banner -->
             <LinearLayout
                 android:id="@+id/missingBanner"

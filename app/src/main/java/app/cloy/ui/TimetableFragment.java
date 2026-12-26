@@ -1,7 +1,10 @@
 package app.cloy.ui;
 
+import android.Manifest;
 import android.content.Intent;
+import android.content.pm.PackageManager;
 import android.graphics.Color;
+import android.net.Uri;
 import android.os.Bundle;
 import android.view.Gravity;
 import android.view.LayoutInflater;
@@ -9,12 +12,16 @@ import android.view.View;
 import android.view.ViewGroup;
 import android.widget.LinearLayout;
 import android.widget.TextView;
+import android.widget.Toast;
 
+import androidx.activity.result.ActivityResultLauncher;
+import androidx.activity.result.contract.ActivityResultContracts;
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
 import androidx.core.content.ContextCompat;
 import androidx.fragment.app.Fragment;
 
+import java.io.File;
 import java.util.List;
 import java.util.Map;
 
@@ -23,12 +30,51 @@ import app.cloy.alarm.AlarmScheduler;
 import app.cloy.data.CalendarDay;
 import app.cloy.data.ClassEntry;
 import app.cloy.data.CloyDbHelper;
+import app.cloy.data.Prefs;
+import app.cloy.util.QrUtil;
+import app.cloy.util.ShareCodeUtil;
 import app.cloy.util.TimeUtil;
+import app.cloy.widget.CloyWidgetProvider;
 
 public class TimetableFragment extends Fragment {
     private int selectedDay = 1;
     private LinearLayout dayTabRow, timetableList, missingBanner;
     private TextView tvTtMissing, tvEmptyTimetable;
+    private File pendingScanFile;
+    private Uri pendingScanUri;
+
+    private final ActivityResultLauncher<String> cameraPermLauncher = registerForActivityResult(
+            new ActivityResultContracts.RequestPermission(),
+            granted -> {
+                if (granted) {
+                    launchCameraQrCapture();
+                } else if (isAdded()) {
+                    Toast.makeText(requireContext(), "Camera permission denied — you can pick a QR screenshot instead", Toast.LENGTH_LONG).show();
+                }
+            }
+    );
+
+    private final ActivityResultLauncher<Uri> takePictureLauncher = registerForActivityResult(
+            new ActivityResultContracts.TakePicture(),
+            saved -> {
+                if (saved && pendingScanUri != null && isAdded()) {
+                    importQrFromUri(pendingScanUri);
+                }
+                if (pendingScanFile != null && pendingScanFile.exists()) {
+                    //noinspection ResultOfMethodCallIgnored
+                    pendingScanFile.delete();
+                }
+            }
+    );
+
+    private final ActivityResultLauncher<String> pickQrImageLauncher = registerForActivityResult(
+            new ActivityResultContracts.GetContent(),
+            uri -> {
+                if (uri != null && isAdded()) {
+                    importQrFromUri(uri);
+                }
+            }
+    );
 
     @Nullable
     @Override
@@ -45,18 +91,69 @@ public class TimetableFragment extends Fragment {
         if (today != null) selectedDay = today.dayOrder;
 
         v.findViewById(R.id.btnShareCode).setOnClickListener(x ->
-                UiDialogs.showShareExportDialog(requireContext(), CloyDbHelper.get(requireContext()).getAllClasses()));
+                UiDialogs.showQrSheet(
+                        requireContext(),
+                        CloyDbHelper.get(requireContext()).getAllClasses(),
+                        this::requestCameraAndScanQr,
+                        () -> pickQrImageLauncher.launch("image/*"),
+                        entries -> {
+                            CloyDbHelper.get(requireContext()).replaceAllClasses(entries);
+                            AlarmScheduler.rescheduleAll(requireContext());
+                            CloyWidgetProvider.updateAll(requireContext());
+                            Toast.makeText(requireContext(), "Imported " + entries.size() + " classes offline", Toast.LENGTH_SHORT).show();
+                            render();
+                        }
+                ));
         v.findViewById(R.id.btnImportImages).setOnClickListener(x ->
                 startActivity(new Intent(requireContext(), ImportActivity.class)));
         v.findViewById(R.id.btnAddSlot).setOnClickListener(x ->
                 UiDialogs.showEditClassDialog(requireContext(), null, selectedDay, entry -> {
                     CloyDbHelper.get(requireContext()).insertClass(entry);
                     AlarmScheduler.rescheduleAll(requireContext());
+                    CloyWidgetProvider.updateAll(requireContext());
                     selectedDay = entry.dayOrder;
                     render();
                 }, null));
 
         return v;
+    }
+
+    private void requestCameraAndScanQr() {
+        if (!isAdded()) return;
+        if (ContextCompat.checkSelfPermission(requireContext(), Manifest.permission.CAMERA)
+                == PackageManager.PERMISSION_GRANTED) {
+            launchCameraQrCapture();
+        } else {
+            cameraPermLauncher.launch(Manifest.permission.CAMERA);
+        }
+    }
+
+    private void launchCameraQrCapture() {
+        try {
+            pendingScanFile = QrUtil.createTempScanFile(requireContext());
+            pendingScanUri = QrUtil.tempScanUri(requireContext(), pendingScanFile);
+            takePictureLauncher.launch(pendingScanUri);
+        } catch (Exception e) {
+            Toast.makeText(requireContext(), "Could not open camera — try Pick QR Screenshot", Toast.LENGTH_SHORT).show();
+        }
+    }
+
+    private void importQrFromUri(Uri uri) {
+        try {
+            String raw = QrUtil.decodeFromUri(requireContext(), uri);
+            List<ClassEntry> entries = ShareCodeUtil.decode(raw);
+            if (entries.isEmpty()) {
+                Toast.makeText(requireContext(), "QR code has no classes", Toast.LENGTH_SHORT).show();
+                return;
+            }
+            CloyDbHelper.get(requireContext()).replaceAllClasses(entries);
+            AlarmScheduler.rescheduleAll(requireContext());
+            CloyWidgetProvider.updateAll(requireContext());
+            Toast.makeText(requireContext(), "Imported " + entries.size() + " classes via QR", Toast.LENGTH_SHORT).show();
+            render();
+        } catch (Exception e) {
+            Toast.makeText(requireContext(), "Couldn't read a valid CLOY QR code", Toast.LENGTH_SHORT).show();
+        }
     }
 
     @Override
@@ -110,6 +207,7 @@ public class TimetableFragment extends Fragment {
                     UiDialogs.showSetRoomDialog(requireContext(), label, room -> {
                         db.applyRoomToCourse(first.getKey(), room);
                         AlarmScheduler.rescheduleAll(requireContext());
+                        CloyWidgetProvider.updateAll(requireContext());
                         render();
                     }));
         }
@@ -122,6 +220,7 @@ public class TimetableFragment extends Fragment {
         }
         tvEmptyTimetable.setVisibility(View.GONE);
         LayoutInflater inflater = LayoutInflater.from(requireContext());
+        boolean isFaculty = new Prefs(requireContext()).isFaculty();
         for (ClassEntry e : list) {
             View card = inflater.inflate(R.layout.item_class_card, timetableList, false);
             try {
@@ -132,7 +231,6 @@ public class TimetableFragment extends Fragment {
             ((TextView) card.findViewById(R.id.tvClassTitle)).setText(e.getDisplayTitle());
 
             TextView sectionTv = card.findViewById(R.id.tvClassSection);
-            boolean isFaculty = new app.cloy.data.Prefs(requireContext()).isFaculty();
             if (isFaculty && e.faculty != null && !e.faculty.trim().isEmpty()) {
                 sectionTv.setText(e.faculty.trim());
                 sectionTv.setVisibility(View.VISIBLE);
@@ -155,7 +253,7 @@ public class TimetableFragment extends Fragment {
                     UiDialogs.showEditClassDialog(requireContext(), e, selectedDay,
                             updated -> {
                                 db.updateClass(updated);
-                                boolean fac = new app.cloy.data.Prefs(requireContext()).isFaculty();
+                                boolean fac = new Prefs(requireContext()).isFaculty();
                                 for (ClassEntry r : db.getAllClasses()) {
                                     boolean sameCode = r.getCourseKey().equals(updated.getCourseKey());
                                     if (!sameCode) continue;
@@ -171,11 +269,13 @@ public class TimetableFragment extends Fragment {
                                     if (changed) db.updateClass(r);
                                 }
                                 AlarmScheduler.rescheduleAll(requireContext());
+                                CloyWidgetProvider.updateAll(requireContext());
                                 render();
                             },
                             deleted -> {
                                 db.deleteClass(deleted.id);
                                 AlarmScheduler.rescheduleAll(requireContext());
+                                CloyWidgetProvider.updateAll(requireContext());
                                 render();
                             }));
             timetableList.addView(card);

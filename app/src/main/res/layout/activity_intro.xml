@@ -185,7 +185,7 @@
                     <TextView
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content"
-                        android:text="Bugs or suggestions?"
+                        android:text="Found an issue or have an idea?"
                         android:textColor="@color/cloy_text"
                         android:textSize="13.5sp"
                         android:textStyle="bold" />
@@ -194,7 +194,7 @@
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
                         android:layout_marginTop="3dp"
-                        android:text="nagaabisheik.r@gmail.com"
+                        android:text="Email us at nagaabisheik.r@gmail.com"
                         android:textColor="@color/cloy_accent"
                         android:textSize="12.5sp"
                         android:textStyle="bold" />

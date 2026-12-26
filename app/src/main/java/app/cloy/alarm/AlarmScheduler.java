@@ -11,6 +11,7 @@ import app.cloy.data.ClassEntry;
 import app.cloy.data.CloyDbHelper;
 import app.cloy.data.Prefs;
 import app.cloy.util.TimeUtil;
+import app.cloy.widget.CloyWidgetProvider;
 
 import java.text.SimpleDateFormat;
 import java.util.Calendar;
@@ -27,6 +28,9 @@ public final class AlarmScheduler {
 
     public static void rescheduleAll(Context ctx) {
         cancelAll(ctx);
+
+        // Keep home screen widget synced whenever schedule/settings change
+        CloyWidgetProvider.updateAll(ctx);
 
         Prefs prefs = new Prefs(ctx);
         AlarmManager am = (AlarmManager) ctx.getSystemService(Context.ALARM_SERVICE);
@@ -85,14 +89,20 @@ public final class AlarmScheduler {
 
                 String roomPart = entry.isMissingRoom() ? "Venue not set" : entry.room;
                 String title = entry.getDisplayTitle();
+                String sectionPart = (prefs.isFaculty() && entry.faculty != null) ? entry.faculty.trim() : "";
                 String timePart = TimeUtil.format12(entry.startMin) + " – " + TimeUtil.format12(entry.endMin);
-                String subtitle = (prefs.isFaculty() && entry.faculty != null && !entry.faculty.trim().isEmpty())
-                        ? timePart + " · " + entry.faculty.trim() + " · " + roomPart
+                String subtitle = !sectionPart.isEmpty()
+                        ? timePart + " · " + sectionPart + " · " + roomPart
                         : timePart + " · " + roomPart;
 
                 Intent intent = new Intent(ctx, ClassReminderReceiver.class);
                 intent.setAction(ACTION_FIRE);
                 intent.putExtra("notif_id", reqCode);
+                intent.putExtra("is_class", true);
+                intent.putExtra("course_code", title);
+                intent.putExtra("section", sectionPart);
+                intent.putExtra("venue", roomPart);
+                intent.putExtra("time_range", timePart);
                 intent.putExtra("title", title);
                 intent.putExtra("subtitle", subtitle);
                 intent.putExtra("lead_min", leadMin);

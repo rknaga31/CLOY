@@ -72,7 +72,6 @@ public final class CampusEvents {
             new CampusEvent("2027-03-15", "2027-03-15", "University Day", Type.EVENT, "Happy University Day"),
             new CampusEvent("2027-03-26", "2027-03-26", "Good Friday", Type.HOLIDAY, "Good Friday"),
             new CampusEvent("2027-04-05", "2027-04-07", "Sessional Examination II / Mid-Sem", Type.EXAM, null),
-            new CampusEvent("2027-04-08", "2027-04-08", "Telugu New Year", Type.HOLIDAY, "Happy Telugu New Year"),
             new CampusEvent("2027-04-09", "2027-04-11", "Sessional Examination II / Mid-Sem", Type.EXAM, null),
             new CampusEvent("2027-04-14", "2027-04-14", "Tamil New Year / Ambedkar Jayanti", Type.HOLIDAY, "Happy Tamil New Year"),
             new CampusEvent("2027-04-17", "2027-04-17", "Sports Day", Type.EVENT, "Happy Sports Day"),

@@ -144,15 +144,17 @@ public class ImportActivity extends AppCompatActivity {
         boolean isFaculty = prefs.isFaculty();
         executor.execute(() -> {
             try {
-                List<ClassEntry> parsed = OfflineOcrParser.parseImages(this, chosen, isFaculty);
+                OfflineOcrParser.ParseResult result = OfflineOcrParser.parseImagesWithReport(this, chosen, isFaculty);
                 runOnUiThread(() -> {
                     setLoading(false);
-                    if (parsed.isEmpty()) {
-                        showError("Couldn't detect a grid in those images. Try clearer uncropped screenshots, or tap 'Start empty & add classes manually'.");
+                    if (result.entries.isEmpty()) {
+                        showError("Couldn't detect a grid in those images. Try clearer screenshots, or tap 'Start empty & add classes manually'.");
                         return;
                     }
                     Intent intent = new Intent(this, ReviewActivity.class);
-                    intent.putExtra("entries", (Serializable) new ArrayList<>(parsed));
+                    intent.putExtra("entries", (Serializable) new ArrayList<>(result.entries));
+                    intent.putExtra("mismatch", result.mismatchDetected);
+                    intent.putExtra("overlap_pct", result.overlapPct);
                     startActivity(intent);
                 });
             } catch (Exception e) {
