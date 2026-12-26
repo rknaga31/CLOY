@@ -11,7 +11,7 @@
         android:orientation="vertical"
         android:paddingHorizontal="18dp"
         android:paddingTop="22dp"
-        android:paddingBottom="24dp">
+        android:paddingBottom="102dp">
 
         <!-- Full-width Greeting Header (No Cloy wordmark, no boxy icons, zero clipping) -->
         <TextView

@@ -1,10 +1,22 @@
 package app.cloy.ui;
 
 import android.Manifest;
+import android.animation.Animator;
+import android.animation.ObjectAnimator;
+import android.animation.ValueAnimator;
 import android.content.pm.PackageManager;
+import android.content.res.ColorStateList;
+import android.graphics.Color;
+import android.graphics.Typeface;
+import android.graphics.drawable.GradientDrawable;
 import android.os.Build;
 import android.os.Bundle;
 import android.view.View;
+import android.view.ViewGroup;
+import android.view.animation.AccelerateDecelerateInterpolator;
+import android.view.animation.OvershootInterpolator;
+import android.widget.ImageView;
+import android.widget.TextView;
 
 import androidx.activity.result.ActivityResultLauncher;
 import androidx.activity.result.contract.ActivityResultContracts;
@@ -12,13 +24,21 @@ import androidx.appcompat.app.AppCompatActivity;
 import androidx.core.content.ContextCompat;
 import androidx.fragment.app.Fragment;
 
-import com.google.android.material.bottomnavigation.BottomNavigationView;
+import java.util.ArrayList;
+import java.util.List;
 
 import app.cloy.R;
 import app.cloy.alarm.AlarmScheduler;
 
 public class MainActivity extends AppCompatActivity {
     private CosmicBurstView cosmicOverlay;
+    private View dockTabRow, dockGlidePill;
+    private View bgOrb1, bgOrb2, bgOrb3;
+    private final View[] tabContainers = new View[4];
+    private final ImageView[] tabIcons = new ImageView[4];
+    private final TextView[] tabLabels = new TextView[4];
+    private final List<Animator> flowAnimators = new ArrayList<>();
+    private int currentTabIndex = 0;
 
     private final ActivityResultLauncher<String> notifPermLauncher =
             registerForActivityResult(new ActivityResultContracts.RequestPermission(), granted -> {
@@ -30,25 +50,48 @@ public class MainActivity extends AppCompatActivity {
         super.onCreate(savedInstanceState);
         setContentView(R.layout.activity_main);
         cosmicOverlay = findViewById(R.id.cosmicBurstOverlay);
-        applyAtmosphere();
+        bgOrb1 = findViewById(R.id.bgOrb1);
+        bgOrb2 = findViewById(R.id.bgOrb2);
+        bgOrb3 = findViewById(R.id.bgOrb3);
+        dockTabRow = findViewById(R.id.dockTabRow);
+        dockGlidePill = findViewById(R.id.dockGlidePill);
 
-        BottomNavigationView nav = findViewById(R.id.bottomNav);
-        nav.setOnItemSelectedListener(item -> {
-            int id = item.getItemId();
-            if (id == R.id.nav_today) {
-                switchFragment(new TodayFragment());
-            } else if (id == R.id.nav_timetable) {
-                switchFragment(new TimetableFragment());
-            } else if (id == R.id.nav_calendar) {
-                switchFragment(new CalendarFragment());
-            } else if (id == R.id.nav_settings) {
-                switchFragment(new SettingsFragment());
-            }
-            return true;
+        tabContainers[0] = findViewById(R.id.nav_today);
+        tabContainers[1] = findViewById(R.id.nav_timetable);
+        tabContainers[2] = findViewById(R.id.nav_calendar);
+        tabContainers[3] = findViewById(R.id.nav_settings);
+
+        tabIcons[0] = findViewById(R.id.ic_nav_today);
+        tabIcons[1] = findViewById(R.id.ic_nav_timetable);
+        tabIcons[2] = findViewById(R.id.ic_nav_calendar);
+        tabIcons[3] = findViewById(R.id.ic_nav_settings);
+
+        tabLabels[0] = findViewById(R.id.tv_nav_today);
+        tabLabels[1] = findViewById(R.id.tv_nav_timetable);
+        tabLabels[2] = findViewById(R.id.tv_nav_calendar);
+        tabLabels[3] = findViewById(R.id.tv_nav_settings);
+
+        for (int i = 0; i < 4; i++) {
+            final int idx = i;
+            tabContainers[i].setOnClickListener(v -> selectTabIndex(idx, true));
+        }
+
+        if (savedInstanceState != null) {
+            currentTabIndex = savedInstanceState.getInt("cloy_tab_idx", 0);
+        }
+
+        applyAtmosphere();
+        startFlowingOrbs();
+
+        dockTabRow.post(() -> {
+            updateGlidePill(currentTabIndex, false);
+            updateDockStyles(currentTabIndex, false);
         });
 
         if (savedInstanceState == null) {
-            nav.setSelectedItemId(R.id.nav_today);
+            switchFragment(new TodayFragment());
+        } else {
+            updateDockStyles(currentTabIndex, false);
         }
 
         requestNotifPermissionIfNeeded();
@@ -56,15 +99,149 @@ public class MainActivity extends AppCompatActivity {
     }
 
     @Override
+    protected void onSaveInstanceState(Bundle outState) {
+        super.onSaveInstanceState(outState);
+        outState.putInt("cloy_tab_idx", currentTabIndex);
+    }
+
+    @Override
     protected void onResume() {
         super.onResume();
         if (CosmicBurstView.consumePendingCelebration() && cosmicOverlay != null) {
-            cosmicOverlay.post(() -> burstReward());
+            cosmicOverlay.post(this::burstReward);
+        }
+    }
+
+    @Override
+    protected void onDestroy() {
+        stopFlowingOrbs();
+        super.onDestroy();
+    }
+
+    public void selectTab(int tabId) {
+        int idx = 0;
+        if (tabId == R.id.nav_timetable) idx = 1;
+        else if (tabId == R.id.nav_calendar) idx = 2;
+        else if (tabId == R.id.nav_settings) idx = 3;
+        selectTabIndex(idx, true);
+    }
+
+    private void selectTabIndex(int idx, boolean animate) {
+        if (idx == currentTabIndex && getSupportFragmentManager().findFragmentById(R.id.fragmentContainer) != null) {
+            if (animate) {
+                tabIcons[idx].animate().cancel();
+                tabIcons[idx].setScaleX(0.86f);
+                tabIcons[idx].setScaleY(0.86f);
+                tabIcons[idx].animate().scaleX(1f).scaleY(1f)
+                        .setDuration(300)
+                        .setInterpolator(new OvershootInterpolator(2.2f))
+                        .start();
+            }
+            return;
+        }
+        currentTabIndex = idx;
+        updateGlidePill(idx, animate);
+        updateDockStyles(idx, animate);
+
+        Fragment f;
+        if (idx == 0) f = new TodayFragment();
+        else if (idx == 1) f = new TimetableFragment();
+        else if (idx == 2) f = new CalendarFragment();
+        else f = new SettingsFragment();
+        switchFragment(f);
+    }
+
+    private void updateGlidePill(int idx, boolean animate) {
+        int rowW = dockTabRow.getWidth();
+        if (rowW <= 0) return;
+        int slotW = rowW / 4;
+        ViewGroup.LayoutParams lp = dockGlidePill.getLayoutParams();
+        if (lp.width != slotW) {
+            lp.width = slotW;
+            dockGlidePill.setLayoutParams(lp);
+        }
+        float targetX = idx * slotW;
+        if (animate) {
+            dockGlidePill.animate().cancel();
+            dockGlidePill.animate()
+                    .translationX(targetX)
+                    .setDuration(320)
+                    .setInterpolator(new OvershootInterpolator(0.9f))
+                    .start();
+        } else {
+            dockGlidePill.setTranslationX(targetX);
+        }
+    }
+
+    private void updateDockStyles(int activeIdx, boolean animate) {
+        int accent = CloyTheme.accentColor(this);
+        int muted = ContextCompat.getColor(this, R.color.cloy_text_tertiary);
+        dockGlidePill.setBackground(CloyTheme.makeSoftPill(this, 23));
+
+        for (int i = 0; i < 4; i++) {
+            boolean on = (i == activeIdx);
+            int col = on ? accent : muted;
+            tabIcons[i].setImageTintList(ColorStateList.valueOf(col));
+            tabLabels[i].setTextColor(col);
+            tabLabels[i].setTypeface(null, on ? Typeface.BOLD : Typeface.NORMAL);
+            if (on && animate) {
+                tabIcons[i].animate().cancel();
+                tabIcons[i].setScaleX(0.84f);
+                tabIcons[i].setScaleY(0.84f);
+                tabIcons[i].animate().scaleX(1f).scaleY(1f)
+                        .setDuration(320)
+                        .setInterpolator(new OvershootInterpolator(2.4f))
+                        .start();
+            }
         }
     }
 
     public void applyAtmosphere() {
         CloyTheme.applyWindowBackground(this, findViewById(R.id.mainRoot));
+        boolean sunset = CloyTheme.isSunset(this);
+        int c1 = sunset ? Color.parseColor("#47F97316") : Color.parseColor("#476366F1");
+        int c2 = sunset ? Color.parseColor("#40EC4899") : Color.parseColor("#400EA5E9");
+        int c3 = sunset ? Color.parseColor("#388B5CF6") : Color.parseColor("#3814B8A6");
+        bgOrb1.setBackground(makeSoftOrb(c1, UiDialogs.dp(this, 125)));
+        bgOrb2.setBackground(makeSoftOrb(c2, UiDialogs.dp(this, 120)));
+        bgOrb3.setBackground(makeSoftOrb(c3, UiDialogs.dp(this, 95)));
+        updateDockStyles(currentTabIndex, false);
+    }
+
+    private GradientDrawable makeSoftOrb(int centerColor, float radiusPx) {
+        GradientDrawable gd = new GradientDrawable();
+        gd.setShape(GradientDrawable.OVAL);
+        gd.setGradientType(GradientDrawable.RADIAL_GRADIENT);
+        gd.setGradientRadius(radiusPx);
+        gd.setColors(new int[]{centerColor, Color.TRANSPARENT});
+        return gd;
+    }
+
+    private void startFlowingOrbs() {
+        stopFlowingOrbs();
+        float d1 = UiDialogs.dp(this, 36);
+        float d2 = UiDialogs.dp(this, 42);
+        flowAnimators.add(makeDrift(bgOrb1, "translationX", 0f, -d1, 12000));
+        flowAnimators.add(makeDrift(bgOrb1, "translationY", 0f, d2, 13500));
+        flowAnimators.add(makeDrift(bgOrb2, "translationX", 0f, d2, 14000));
+        flowAnimators.add(makeDrift(bgOrb2, "translationY", 0f, -d1, 12500));
+        flowAnimators.add(makeDrift(bgOrb3, "translationX", 0f, -d1 * 0.7f, 10500));
+        flowAnimators.add(makeDrift(bgOrb3, "translationY", d1 * 0.4f, -d2 * 0.7f, 11500));
+        for (Animator a : flowAnimators) a.start();
+    }
+
+    private Animator makeDrift(View target, String prop, float from, float to, long duration) {
+        ObjectAnimator oa = ObjectAnimator.ofFloat(target, prop, from, to);
+        oa.setDuration(duration);
+        oa.setRepeatMode(ValueAnimator.REVERSE);
+        oa.setRepeatCount(ValueAnimator.INFINITE);
+        oa.setInterpolator(new AccelerateDecelerateInterpolator());
+        return oa;
+    }
+
+    private void stopFlowingOrbs() {
+        for (Animator a : flowAnimators) a.cancel();
+        flowAnimators.clear();
     }
 
     public void burstCosmicFrom(View anchor) {

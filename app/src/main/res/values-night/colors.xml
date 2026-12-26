@@ -8,6 +8,7 @@
     <color name="cloy_surface_solid">#141C2E</color>
     <color name="cloy_glass_bg">#9E1E293B</color>
     <color name="cloy_glass_stroke">#3D94A3B8</color>
+    <color name="cloy_dock_bg">#CC141C2E</color>
     <color name="cloy_surface_muted">#1B2640</color>
     <color name="cloy_border">#23304A</color>
     <color name="cloy_border_strong">#334668</color>

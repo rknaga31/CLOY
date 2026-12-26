@@ -11,7 +11,7 @@
         android:orientation="vertical"
         android:paddingHorizontal="18dp"
         android:paddingTop="22dp"
-        android:paddingBottom="28dp">
+        android:paddingBottom="102dp">
 
         <TextView
             android:layout_width="match_parent"
