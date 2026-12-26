@@ -1,8 +1,8 @@
 {
-  "latestVersionCode": 10,
-  "latestVersionName": "2.3",
+  "latestVersionCode": 21,
+  "latestVersionName": "2.5",
   "downloadUrl": "https://github.com/rknaga31/CLOY/releases/latest",
-  "releaseNotes": "CLOY v2.3: Course code only (zero course/program/theory/practical names), strict 2-image venue merger ignoring all zeros, and full venue preservation (8501A, 8501B, 11310A, LAB 305, CompBlk Ground Floor).",
+  "releaseNotes": "CLOY v2.5: Fixed grouped multi-hour lab edits & deletes, holiday-to-working-day overrides, notifications & home widget rendering, calm cursive Cloy splash with visible signature, unified header placement, seamless edge-to-edge bars, solid opaque dialogs, smart QR empty state, deterministic Student SIS-to-Excel venue mapping, and plain-English wording.",
   "announcement": {
     "id": 0,
     "active": false,

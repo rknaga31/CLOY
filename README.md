@@ -7,12 +7,12 @@
 <br />
 
 <a href="https://github.com/rknaga31/CLOY/releases/latest">
-  <img src="https://img.shields.io/badge/DOWNLOAD_CLOY_v2.4_(APK)-1E3A5F?style=for-the-badge&logo=android&logoColor=white" alt="Download CLOY v2.4 APK" height="44" />
+  <img src="https://img.shields.io/badge/DOWNLOAD_CLOY_v2.5_(APK)-1E3A5F?style=for-the-badge&logo=android&logoColor=white" alt="Download CLOY v2.5 APK" height="44" />
 </a>
 
 <br />
 
-**[Direct Download: `CLOY-v2.4.apk`](https://github.com/rknaga31/CLOY/releases/latest)** · Android 8.0+ · ~44.6 MB · **Free & No Login**
+**[Direct Download: `CLOY-v2.5.apk`](https://github.com/rknaga31/CLOY/releases/latest)** · Android 8.0+ · ~44.6 MB · **Free & No Login**
 
 </div>
 
@@ -42,15 +42,15 @@
 > **Camera note (for Faculty & Staff):** `CAMERA` is **optional** and requested only if someone taps **Snap QR Photo** to scan a timetable QR — never on launch. You can also import a QR screenshot with zero camera access.
 
 ```text
-SHA-256 (CLOY-v2.4.apk):
-94A0CB1226A24E5F75D1A4245895D55F7D90888CE92E82D4DB194426002E728D
+SHA-256 (CLOY-v2.5.apk):
+27DF33C07EC23A8F02444456623F514AB36078CE39FE2D9C7622FFF7F66AF4EC
 ```
 
 ---
 
 ## Easy 3-Step Setup
 
-1. Tap the **Download** button above on your Android phone and open `CLOY-v2.4.apk`.
+1. Tap the **Download** button above on your Android phone and open `CLOY-v2.5.apk`.
 2. Choose **Student** or **Faculty**, then upload your screenshot *(or scan a friend's QR code)*.
 3. Tap **Allow Notifications**.
    - *Tip:* Add the **CLOY Home Screen Widget** to see your current or next class at a glance.
@@ -59,6 +59,6 @@ SHA-256 (CLOY-v2.4.apk):
 ---
 
 <p align="center">
-  <b>CLOY v2.4</b> · Built by <b>R NAGA ABISHEIK</b><br />
+  <b>CLOY v2.5</b> · Built by <b>R NAGA ABISHEIK</b><br />
   Bugs or suggestions: <a href="mailto:nagaabisheik.r@gmail.com">nagaabisheik.r@gmail.com</a>
 </p>
