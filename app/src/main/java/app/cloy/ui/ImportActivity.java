@@ -1,6 +1,8 @@
 package app.cloy.ui;
 
+import android.Manifest;
 import android.content.Intent;
+import android.content.pm.PackageManager;
 import android.net.Uri;
 import android.os.Bundle;
 import android.view.View;
@@ -17,6 +19,7 @@ import androidx.core.content.ContextCompat;
 
 import com.google.android.material.button.MaterialButton;
 
+import java.io.File;
 import java.io.Serializable;
 import java.util.ArrayList;
 import java.util.List;
@@ -29,6 +32,9 @@ import app.cloy.data.ClassEntry;
 import app.cloy.data.CloyDbHelper;
 import app.cloy.data.Prefs;
 import app.cloy.util.OfflineOcrParser;
+import app.cloy.util.QrUtil;
+import app.cloy.util.ShareCodeUtil;
+import app.cloy.widget.CloyWidgetProvider;
 
 public class ImportActivity extends AppCompatActivity {
     private Prefs prefs;
@@ -40,6 +46,8 @@ public class ImportActivity extends AppCompatActivity {
     private TextView badge1, badge2, badge3, tvError, tvScanHint;
     private ProgressBar progressScan;
     private MaterialButton btnDetect;
+    private File pendingScanFile;
+    private Uri pendingScanUri;
     private final ExecutorService executor = Executors.newSingleThreadExecutor();
 
     private final ActivityResultLauncher<String> imagePicker = registerForActivityResult(
@@ -49,6 +57,32 @@ public class ImportActivity extends AppCompatActivity {
                     slotUris[activeSlot] = uri;
                     refreshSlotUI();
                 }
+            }
+    );
+
+    private final ActivityResultLauncher<String> cameraPermLauncher = registerForActivityResult(
+            new ActivityResultContracts.RequestPermission(),
+            granted -> {
+                if (granted) launchCameraQr();
+                else Toast.makeText(this, "Camera permission denied — pick a QR screenshot instead", Toast.LENGTH_LONG).show();
+            }
+    );
+
+    private final ActivityResultLauncher<Uri> takePictureLauncher = registerForActivityResult(
+            new ActivityResultContracts.TakePicture(),
+            saved -> {
+                if (saved && pendingScanUri != null) importQrFromUri(pendingScanUri);
+                if (pendingScanFile != null && pendingScanFile.exists()) {
+                    //noinspection ResultOfMethodCallIgnored
+                    pendingScanFile.delete();
+                }
+            }
+    );
+
+    private final ActivityResultLauncher<String> pickQrImageLauncher = registerForActivityResult(
+            new ActivityResultContracts.GetContent(),
+            uri -> {
+                if (uri != null) importQrFromUri(uri);
             }
     );
 
@@ -75,7 +109,6 @@ public class ImportActivity extends AppCompatActivity {
         progressScan = findViewById(R.id.progressScan);
         btnDetect = findViewById(R.id.btnDetect);
 
-        // Adapt cleanly for Faculty vs Student
         if (prefs.isFaculty()) {
             ((TextView) findViewById(R.id.tvUploadHeading)).setText("Add your faculty timetable");
             ((TextView) findViewById(R.id.tvUploadSub)).setText("Faculty only need 1 screenshot. CLOY reads your classes, times, and rooms automatically.");
@@ -90,19 +123,65 @@ public class ImportActivity extends AppCompatActivity {
         slot2Card.setOnClickListener(v -> { activeSlot = 1; imagePicker.launch("image/*"); });
         slot3Card.setOnClickListener(v -> { activeSlot = 2; imagePicker.launch("image/*"); });
 
-        findViewById(R.id.cardPasteCode).setOnClickListener(v ->
-                UiDialogs.showPasteShareCodeDialog(this, entries -> {
-                    CloyDbHelper.get(this).replaceAllClasses(entries);
-                    AlarmScheduler.rescheduleAll(this);
-                    Toast.makeText(this, "Imported " + entries.size() + " classes", Toast.LENGTH_SHORT).show();
-                    goToMain();
-                }));
+        View.OnClickListener openQrSheet = v ->
+                UiDialogs.showQrSheet(
+                        this,
+                        CloyDbHelper.get(this).getAllClasses(),
+                        this::requestCameraAndScanQr,
+                        () -> pickQrImageLauncher.launch("image/*"),
+                        this::importEntriesAndFinish
+                );
+        findViewById(R.id.cardPasteCode).setOnClickListener(openQrSheet);
+        findViewById(R.id.btnImportScanQr).setOnClickListener(openQrSheet);
+        findViewById(R.id.btnImportPasteCode).setOnClickListener(v ->
+                UiDialogs.showPasteShareCodeDialog(this, this::importEntriesAndFinish));
 
         findViewById(R.id.tvSkipManual).setOnClickListener(v -> goToMain());
 
         btnDetect.setOnClickListener(v -> runDetection());
 
         refreshSlotUI();
+    }
+
+    private void requestCameraAndScanQr() {
+        if (ContextCompat.checkSelfPermission(this, Manifest.permission.CAMERA)
+                == PackageManager.PERMISSION_GRANTED) {
+            launchCameraQr();
+        } else {
+            cameraPermLauncher.launch(Manifest.permission.CAMERA);
+        }
+    }
+
+    private void launchCameraQr() {
+        try {
+            pendingScanFile = QrUtil.createTempScanFile(this);
+            pendingScanUri = QrUtil.tempScanUri(this, pendingScanFile);
+            takePictureLauncher.launch(pendingScanUri);
+        } catch (Exception e) {
+            Toast.makeText(this, "Could not open camera — pick a QR screenshot instead", Toast.LENGTH_SHORT).show();
+        }
+    }
+
+    private void importQrFromUri(Uri uri) {
+        try {
+            String raw = QrUtil.decodeFromUri(this, uri);
+            List<ClassEntry> entries = ShareCodeUtil.decode(raw);
+            if (entries.isEmpty()) {
+                Toast.makeText(this, "QR code has no classes", Toast.LENGTH_SHORT).show();
+                return;
+            }
+            importEntriesAndFinish(entries);
+        } catch (Exception e) {
+            Toast.makeText(this, "Couldn't read a valid CLOY QR code", Toast.LENGTH_SHORT).show();
+        }
+    }
+
+    private void importEntriesAndFinish(List<ClassEntry> entries) {
+        CloyDbHelper.get(this).replaceAllClasses(entries);
+        AlarmScheduler.rescheduleAll(this);
+        CloyWidgetProvider.updateAll(this);
+        Toast.makeText(this, "Imported " + entries.size() + " classes offline", Toast.LENGTH_SHORT).show();
+        goToMain();
     }
 
     private void refreshSlotUI() {
@@ -155,6 +234,7 @@ public class ImportActivity extends AppCompatActivity {
                     intent.putExtra("entries", (Serializable) new ArrayList<>(result.entries));
                     intent.putExtra("mismatch", result.mismatchDetected);
                     intent.putExtra("overlap_pct", result.overlapPct);
+                    intent.putExtra("exact_sis", result.exactFromSisPortal);
                     startActivity(intent);
                 });
             } catch (Exception e) {
@@ -170,7 +250,7 @@ public class ImportActivity extends AppCompatActivity {
         progressScan.setVisibility(loading ? View.VISIBLE : View.GONE);
         tvScanHint.setVisibility(loading ? View.VISIBLE : View.GONE);
         btnDetect.setEnabled(!loading);
-        btnDetect.setText(loading ? "Scanning..." : "Detect & Preview Schedule");
+        btnDetect.setText(loading ? "Scanning in B&W..." : "Detect & Preview Schedule");
     }
 
     private void showError(String msg) {

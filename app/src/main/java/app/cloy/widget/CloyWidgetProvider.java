@@ -95,6 +95,7 @@ public class CloyWidgetProvider extends AppWidgetProvider {
         ClassEntry ongoing = null;
         ClassEntry upcoming = null;
         for (ClassEntry c : classes) {
+            if (prefs.isClassSkipped(todayIso, c.startMin, c.getCourseKey())) continue;
             if (nowMin >= c.startMin && nowMin < c.endMin) {
                 ongoing = c;
                 break;

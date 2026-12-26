@@ -160,7 +160,7 @@ public final class UiDialogs {
 
         new MaterialAlertDialogBuilder(ctx, R.style.Theme_CLOY_Dialog)
                 .setTitle("Set room for " + courseLabel)
-                .setMessage("Updates every weekly session of this course at once.")
+                .setMessage("Updates every weekly session at once. Tap the QR icon afterward to share updated rooms with classmates.")
                 .setView(container)
                 .setNegativeButton("Cancel", null)
                 .setPositiveButton("Apply", (d, w) -> {

@@ -77,6 +77,7 @@ public final class AlarmScheduler {
 
             List<ClassEntry> grouped = CloyDbHelper.groupConsecutive(db.getClassesForDayOrder(day.dayOrder));
             for (ClassEntry entry : grouped) {
+                if (prefs.isClassSkipped(day.dateIso, entry.startMin, entry.getCourseKey())) continue;
                 Calendar trigger = Calendar.getInstance();
                 trigger.setTime(dateObj);
                 int triggerMin = Math.max(0, entry.startMin - leadMin);

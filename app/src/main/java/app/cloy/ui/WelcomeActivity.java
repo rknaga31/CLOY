@@ -1,6 +1,9 @@
 package app.cloy.ui;
 
+import android.Manifest;
 import android.content.Intent;
+import android.content.pm.PackageManager;
+import android.net.Uri;
 import android.os.Bundle;
 import android.text.Editable;
 import android.text.TextWatcher;
@@ -9,15 +12,25 @@ import android.widget.LinearLayout;
 import android.widget.TextView;
 import android.widget.Toast;
 
+import androidx.activity.result.ActivityResultLauncher;
+import androidx.activity.result.contract.ActivityResultContracts;
 import androidx.appcompat.app.AppCompatActivity;
+import androidx.core.content.ContextCompat;
 
 import com.google.android.material.button.MaterialButton;
 
+import java.io.File;
+import java.util.List;
+
 import app.cloy.R;
 import app.cloy.alarm.AlarmScheduler;
+import app.cloy.data.ClassEntry;
 import app.cloy.data.CloyDbHelper;
 import app.cloy.data.Prefs;
 import app.cloy.util.GreetingUtil;
+import app.cloy.util.QrUtil;
+import app.cloy.util.ShareCodeUtil;
+import app.cloy.widget.CloyWidgetProvider;
 
 public class WelcomeActivity extends AppCompatActivity {
     private Prefs prefs;
@@ -25,6 +38,34 @@ public class WelcomeActivity extends AppCompatActivity {
     private EditText etName;
     private TextView tvPreview;
     private LinearLayout cardStudent, cardFaculty;
+    private File pendingScanFile;
+    private Uri pendingScanUri;
+
+    private final ActivityResultLauncher<String> cameraPermLauncher = registerForActivityResult(
+            new ActivityResultContracts.RequestPermission(),
+            granted -> {
+                if (granted) launchCameraQr();
+                else Toast.makeText(this, "Camera permission denied — pick a QR screenshot instead", Toast.LENGTH_LONG).show();
+            }
+    );
+
+    private final ActivityResultLauncher<Uri> takePictureLauncher = registerForActivityResult(
+            new ActivityResultContracts.TakePicture(),
+            saved -> {
+                if (saved && pendingScanUri != null) importQrFromUri(pendingScanUri);
+                if (pendingScanFile != null && pendingScanFile.exists()) {
+                    //noinspection ResultOfMethodCallIgnored
+                    pendingScanFile.delete();
+                }
+            }
+    );
+
+    private final ActivityResultLauncher<String> pickQrImageLauncher = registerForActivityResult(
+            new ActivityResultContracts.GetContent(),
+            uri -> {
+                if (uri != null) importQrFromUri(uri);
+            }
+    );
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
@@ -74,14 +115,59 @@ public class WelcomeActivity extends AppCompatActivity {
             finish();
         });
 
-        tvImportCode.setOnClickListener(v -> UiDialogs.showPasteShareCodeDialog(this, entries -> {
-            saveChoices();
-            CloyDbHelper.get(this).replaceAllClasses(entries);
-            AlarmScheduler.rescheduleAll(this);
-            Toast.makeText(this, "Imported " + entries.size() + " classes offline", Toast.LENGTH_SHORT).show();
-            startActivity(new Intent(this, MainActivity.class));
-            finish();
-        }));
+        findViewById(R.id.cardScanFriendQr).setOnClickListener(v ->
+                UiDialogs.showQrSheet(
+                        this,
+                        null,
+                        this::requestCameraAndScanQr,
+                        () -> pickQrImageLauncher.launch("image/*"),
+                        this::finishWithImported
+                ));
+
+        tvImportCode.setOnClickListener(v -> UiDialogs.showPasteShareCodeDialog(this, this::finishWithImported));
+    }
+
+    private void requestCameraAndScanQr() {
+        if (ContextCompat.checkSelfPermission(this, Manifest.permission.CAMERA)
+                == PackageManager.PERMISSION_GRANTED) {
+            launchCameraQr();
+        } else {
+            cameraPermLauncher.launch(Manifest.permission.CAMERA);
+        }
+    }
+
+    private void launchCameraQr() {
+        try {
+            pendingScanFile = QrUtil.createTempScanFile(this);
+            pendingScanUri = QrUtil.tempScanUri(this, pendingScanFile);
+            takePictureLauncher.launch(pendingScanUri);
+        } catch (Exception e) {
+            Toast.makeText(this, "Could not open camera — pick a QR screenshot instead", Toast.LENGTH_SHORT).show();
+        }
+    }
+
+    private void importQrFromUri(Uri uri) {
+        try {
+            String raw = QrUtil.decodeFromUri(this, uri);
+            List<ClassEntry> entries = ShareCodeUtil.decode(raw);
+            if (entries.isEmpty()) {
+                Toast.makeText(this, "QR code has no classes", Toast.LENGTH_SHORT).show();
+                return;
+            }
+            finishWithImported(entries);
+        } catch (Exception e) {
+            Toast.makeText(this, "Couldn't read a valid CLOY QR code", Toast.LENGTH_SHORT).show();
+        }
+    }
+
+    private void finishWithImported(List<ClassEntry> entries) {
+        saveChoices();
+        CloyDbHelper.get(this).replaceAllClasses(entries);
+        AlarmScheduler.rescheduleAll(this);
+        CloyWidgetProvider.updateAll(this);
+        Toast.makeText(this, "Imported " + entries.size() + " classes offline", Toast.LENGTH_SHORT).show();
+        startActivity(new Intent(this, MainActivity.class));
+        finish();
     }
 
     private void saveChoices() {

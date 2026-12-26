@@ -2,6 +2,8 @@ package app.cloy.data;
 
 import android.content.Context;
 import android.content.SharedPreferences;
+import java.util.HashSet;
+import java.util.Set;
 
 public class Prefs {
     private static final String NAME = "cloy_prefs";
@@ -17,6 +19,8 @@ public class Prefs {
     private static final String KEY_MUTED_DATE = "muted_date_iso";
     private static final String KEY_THEME = "theme_mode"; // system, light, dark
     private static final String KEY_MIGRATED_50MIN = "migrated_50min_v24";
+    private static final String KEY_SKIP_DATE = "skip_classes_date_iso";
+    private static final String KEY_SKIP_KEYS = "skip_classes_keys";
 
     private final SharedPreferences sp;
 
@@ -61,4 +65,24 @@ public class Prefs {
 
     public boolean isMigrated50Min() { return sp.getBoolean(KEY_MIGRATED_50MIN, false); }
     public void setMigrated50Min(boolean v) { sp.edit().putBoolean(KEY_MIGRATED_50MIN, v).apply(); }
+
+    public Set<String> getSkippedClassKeys(String dateIso) {
+        if (dateIso == null || !dateIso.equals(sp.getString(KEY_SKIP_DATE, ""))) {
+            return new HashSet<>();
+        }
+        Set<String> saved = sp.getStringSet(KEY_SKIP_KEYS, null);
+        return saved == null ? new HashSet<>() : new HashSet<>(saved);
+    }
+
+    public boolean isClassSkipped(String dateIso, int startMin, String courseKey) {
+        return getSkippedClassKeys(dateIso).contains(startMin + "_" + courseKey);
+    }
+
+    public void toggleSkipClass(String dateIso, int startMin, String courseKey) {
+        Set<String> set = getSkippedClassKeys(dateIso);
+        String key = startMin + "_" + courseKey;
+        if (set.contains(key)) set.remove(key);
+        else set.add(key);
+        sp.edit().putString(KEY_SKIP_DATE, dateIso).putStringSet(KEY_SKIP_KEYS, set).apply();
+    }
 }

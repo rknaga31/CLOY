@@ -138,6 +138,7 @@
                     android:layout_height="18dp"
                     android:layout_gravity="center"
                     android:src="@drawable/ic_notif_bell"
+                    android:tint="@color/cloy_accent"
                     android:contentDescription="@null" />
             </FrameLayout>
 

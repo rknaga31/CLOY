@@ -179,17 +179,45 @@
             android:textSize="15sp"
             android:textStyle="bold" />
 
+        <!-- First-sight QR card for students joining a classmate's timetable -->
+        <LinearLayout
+            android:id="@+id/cardScanFriendQr"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="12dp"
+            android:background="@drawable/bg_card_selected"
+            android:orientation="horizontal"
+            android:gravity="center"
+            android:paddingVertical="12dp"
+            android:paddingHorizontal="16dp"
+            android:clickable="true"
+            android:focusable="true">
+            <ImageView
+                android:layout_width="18dp"
+                android:layout_height="18dp"
+                android:src="@drawable/ic_qr_code"
+                android:tint="@color/cloy_accent"
+                android:contentDescription="@null" />
+            <TextView
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_marginStart="8dp"
+                android:text="Scan Friend's QR"
+                android:textColor="@color/cloy_accent"
+                android:textSize="13.5sp"
+                android:textStyle="bold" />
+        </LinearLayout>
+
         <TextView
             android:id="@+id/tvImportCode"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:layout_marginTop="12dp"
+            android:layout_marginTop="8dp"
             android:gravity="center"
-            android:paddingVertical="6dp"
-            android:text="Import a classmate's share code"
-            android:textColor="@color/cloy_accent"
-            android:textSize="13sp"
-            android:textStyle="bold"
+            android:paddingVertical="4dp"
+            android:text="Or paste a classmate's CLOY1: code"
+            android:textColor="@color/cloy_text_secondary"
+            android:textSize="12sp"
             android:clickable="true"
             android:focusable="true" />
 

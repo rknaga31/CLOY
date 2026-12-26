@@ -1,9 +1,12 @@
 package app.cloy.ui;
 
+import android.Manifest;
 import android.content.Intent;
+import android.content.pm.PackageManager;
 import android.content.res.ColorStateList;
 import android.graphics.Color;
 import android.graphics.drawable.GradientDrawable;
+import android.net.Uri;
 import android.os.Bundle;
 import android.view.Gravity;
 import android.view.LayoutInflater;
@@ -14,13 +17,18 @@ import android.widget.ProgressBar;
 import android.widget.TextView;
 import android.widget.Toast;
 
+import androidx.activity.result.ActivityResultLauncher;
+import androidx.activity.result.contract.ActivityResultContracts;
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
 import androidx.core.content.ContextCompat;
 import androidx.fragment.app.Fragment;
 
 import com.google.android.material.bottomnavigation.BottomNavigationView;
+import com.google.android.material.dialog.MaterialAlertDialogBuilder;
 
+import java.io.File;
+import java.util.ArrayList;
 import java.util.List;
 
 import app.cloy.R;
@@ -31,7 +39,10 @@ import app.cloy.data.ClassEntry;
 import app.cloy.data.CloyDbHelper;
 import app.cloy.data.Prefs;
 import app.cloy.util.GreetingUtil;
+import app.cloy.util.QrUtil;
+import app.cloy.util.ShareCodeUtil;
 import app.cloy.util.TimeUtil;
+import app.cloy.widget.CloyWidgetProvider;
 
 public class TodayFragment extends Fragment {
     private TextView tvGreeting, tvTodayDate, badgeDayOrder;
@@ -42,6 +53,36 @@ public class TodayFragment extends Fragment {
     private LinearLayout heroRoomChip, heroEmptyActions, todayListContainer;
     private ProgressBar progressHero;
     private boolean viewingNextDay = false;
+    private File pendingScanFile;
+    private Uri pendingScanUri;
+
+    private final ActivityResultLauncher<String> cameraPermLauncher = registerForActivityResult(
+            new ActivityResultContracts.RequestPermission(),
+            granted -> {
+                if (granted) launchCameraQrCapture();
+                else if (isAdded()) {
+                    Toast.makeText(requireContext(), "Camera permission denied — pick a QR screenshot instead", Toast.LENGTH_LONG).show();
+                }
+            }
+    );
+
+    private final ActivityResultLauncher<Uri> takePictureLauncher = registerForActivityResult(
+            new ActivityResultContracts.TakePicture(),
+            saved -> {
+                if (saved && pendingScanUri != null && isAdded()) importQrFromUri(pendingScanUri);
+                if (pendingScanFile != null && pendingScanFile.exists()) {
+                    //noinspection ResultOfMethodCallIgnored
+                    pendingScanFile.delete();
+                }
+            }
+    );
+
+    private final ActivityResultLauncher<String> pickQrImageLauncher = registerForActivityResult(
+            new ActivityResultContracts.GetContent(),
+            uri -> {
+                if (uri != null && isAdded()) importQrFromUri(uri);
+            }
+    );
 
     @Nullable
     @Override
@@ -73,6 +114,22 @@ public class TodayFragment extends Fragment {
         tvScheduleHeading = v.findViewById(R.id.tvScheduleHeading);
         tvClassCount = v.findViewById(R.id.tvClassCount);
         todayListContainer = v.findViewById(R.id.todayListContainer);
+
+        View.OnClickListener openQr = x -> UiDialogs.showQrSheet(
+                requireContext(),
+                CloyDbHelper.get(requireContext()).getAllClasses(),
+                this::requestCameraAndScanQr,
+                () -> pickQrImageLauncher.launch("image/*"),
+                entries -> {
+                    CloyDbHelper.get(requireContext()).replaceAllClasses(entries);
+                    AlarmScheduler.rescheduleAll(requireContext());
+                    CloyWidgetProvider.updateAll(requireContext());
+                    Toast.makeText(requireContext(), "Imported " + entries.size() + " classes offline", Toast.LENGTH_SHORT).show();
+                    refresh();
+                }
+        );
+        v.findViewById(R.id.btnTodayQr).setOnClickListener(openQr);
+        v.findViewById(R.id.btnScanQrEmpty).setOnClickListener(openQr);
 
         v.findViewById(R.id.btnQuickGuide).setOnClickListener(x ->
                 UiDialogs.showQuickGuideSheet(requireContext()));
@@ -128,6 +185,44 @@ public class TodayFragment extends Fragment {
         return v;
     }
 
+    private void requestCameraAndScanQr() {
+        if (!isAdded()) return;
+        if (ContextCompat.checkSelfPermission(requireContext(), Manifest.permission.CAMERA)
+                == PackageManager.PERMISSION_GRANTED) {
+            launchCameraQrCapture();
+        } else {
+            cameraPermLauncher.launch(Manifest.permission.CAMERA);
+        }
+    }
+
+    private void launchCameraQrCapture() {
+        try {
+            pendingScanFile = QrUtil.createTempScanFile(requireContext());
+            pendingScanUri = QrUtil.tempScanUri(requireContext(), pendingScanFile);
+            takePictureLauncher.launch(pendingScanUri);
+        } catch (Exception e) {
+            Toast.makeText(requireContext(), "Could not open camera — try Pick QR Screenshot", Toast.LENGTH_SHORT).show();
+        }
+    }
+
+    private void importQrFromUri(Uri uri) {
+        try {
+            String raw = QrUtil.decodeFromUri(requireContext(), uri);
+            List<ClassEntry> entries = ShareCodeUtil.decode(raw);
+            if (entries.isEmpty()) {
+                Toast.makeText(requireContext(), "QR code has no classes", Toast.LENGTH_SHORT).show();
+                return;
+            }
+            CloyDbHelper.get(requireContext()).replaceAllClasses(entries);
+            AlarmScheduler.rescheduleAll(requireContext());
+            CloyWidgetProvider.updateAll(requireContext());
+            Toast.makeText(requireContext(), "Imported " + entries.size() + " classes via QR", Toast.LENGTH_SHORT).show();
+            refresh();
+        } catch (Exception e) {
+            Toast.makeText(requireContext(), "Couldn't read a valid CLOY QR code", Toast.LENGTH_SHORT).show();
+        }
+    }
+
     @Override
     public void onResume() {
         super.onResume();
@@ -159,7 +254,6 @@ public class TodayFragment extends Fragment {
         progressHero.setVisibility(View.GONE);
         btnMuteToday.setVisibility(View.GONE);
 
-        // Upcoming event / exam / deadline heads-up strip (hide if hero already displays today's holiday)
         CampusEvents.SoonEvent soon = CampusEvents.nextWithinDays(todayIso, 7);
         boolean suppressHeadsUp = (soon != null && soon.daysAway == 0 && soon.event.type == CampusEvents.Type.HOLIDAY);
         if (soon != null && !suppressHeadsUp) {
@@ -167,20 +261,16 @@ public class TodayFragment extends Fragment {
             String prefix = soon.daysAway == 0 ? "Today · "
                     : (soon.daysAway == 1 ? "Tomorrow · " : "In " + soon.daysAway + " days · ");
             tvHeadsUp.setText(prefix + soon.event.title);
-            int bgCol = eventBgColor(soon.event.type);
-            int textCol = eventTextColor(soon.event.type);
-            int dotCol = eventDotColor(soon.event.type);
             GradientDrawable bg = new GradientDrawable();
             bg.setCornerRadius(UiDialogs.dp(requireContext(), 12));
-            bg.setColor(bgCol);
+            bg.setColor(eventBgColor(soon.event.type));
             stripHeadsUp.setBackground(bg);
-            tvHeadsUp.setTextColor(textCol);
-            setCircleColor(dotHeadsUp, dotCol);
+            tvHeadsUp.setTextColor(eventTextColor(soon.event.type));
+            setCircleColor(dotHeadsUp, eventDotColor(soon.event.type));
         } else {
             stripHeadsUp.setVisibility(View.GONE);
         }
 
-        // Empty timetable state
         if (totalSaved == 0) {
             daySwitchRow.setVisibility(View.GONE);
             stripExamPause.setVisibility(View.GONE);
@@ -194,7 +284,7 @@ public class TodayFragment extends Fragment {
             tvHeroLabel.setTextColor(ContextCompat.getColor(requireContext(), R.color.cloy_accent));
             tvHeroTitle.setText("Your timetable is empty");
             heroRoomChip.setVisibility(View.GONE);
-            tvHeroSub.setText("Upload your timetable screenshots or add classes manually to turn on offline reminders.");
+            tvHeroSub.setText("Upload your screenshots or scan a friend's QR code to get started offline.");
             heroEmptyActions.setVisibility(View.VISIBLE);
             tvScheduleHeading.setText("Today's Schedule");
             tvClassCount.setText("");
@@ -203,7 +293,6 @@ public class TodayFragment extends Fragment {
 
         heroEmptyActions.setVisibility(View.GONE);
 
-        // Today / Next Day switcher
         if (nextDay != null) {
             daySwitchRow.setVisibility(View.VISIBLE);
             styleTab(btnTabToday, !viewingNextDay);
@@ -214,7 +303,6 @@ public class TodayFragment extends Fragment {
             viewingNextDay = false;
         }
 
-        // Exam-week quick toggle on Today
         if (isExamToday && !viewingNextDay) {
             stripExamPause.setVisibility(View.VISIBLE);
             boolean paused = prefs.isExamPauseEnabled();
@@ -230,7 +318,6 @@ public class TodayFragment extends Fragment {
             stripExamPause.setVisibility(View.GONE);
         }
 
-        // Next Day preview mode
         if (viewingNextDay && nextDay != null) {
             tvTodayDate.setText(TimeUtil.formatFriendlyDate(nextDay.dateIso) + " · Next working day");
             styleDoPill("DO " + nextDay.dayOrder, R.color.cloy_accent_soft, R.color.cloy_accent, colorForDo(nextDay.dayOrder));
@@ -248,12 +335,11 @@ public class TodayFragment extends Fragment {
                 tvHeroSub.setText("No classes saved for Day Order " + nextDay.dayOrder + ".");
             }
             tvScheduleHeading.setText("Next Day · DO " + nextDay.dayOrder);
-            tvClassCount.setText(nextClasses.size() + (nextClasses.size() == 1 ? " class" : " classes"));
-            renderClassList(nextClasses, -1, false, true);
+            tvClassCount.setText(buildScheduleMeta(nextClasses, prefs.isFaculty()));
+            renderClassList(nextClasses, -1, false, true, null);
             return;
         }
 
-        // Today view
         tvTodayDate.setText(TimeUtil.displayHeaderDate());
 
         if (isHolidayToday) {
@@ -270,8 +356,8 @@ public class TodayFragment extends Fragment {
                 tvHeroSub.setText("Next working day: " + TimeUtil.formatFriendlyDate(nextDay.dateIso) + " (Day Order " + nextDay.dayOrder + ")");
                 List<ClassEntry> nextClasses = CloyDbHelper.groupConsecutive(db.getClassesForDayOrder(nextDay.dayOrder));
                 tvScheduleHeading.setText("Up next · " + TimeUtil.formatFriendlyDate(nextDay.dateIso));
-                tvClassCount.setText(nextClasses.size() + (nextClasses.size() == 1 ? " class" : " classes"));
-                renderClassList(nextClasses, -1, false, true);
+                tvClassCount.setText(buildScheduleMeta(nextClasses, prefs.isFaculty()));
+                renderClassList(nextClasses, -1, false, true, null);
             } else {
                 tvHeroSub.setText("No classes today. Enjoy your break!");
                 tvScheduleHeading.setText("Schedule");
@@ -291,7 +377,7 @@ public class TodayFragment extends Fragment {
         List<ClassEntry> todayClasses = CloyDbHelper.groupConsecutive(db.getClassesForDayOrder(todayCal.dayOrder));
         int nowMin = TimeUtil.nowMinutes();
         tvScheduleHeading.setText("Today's Schedule");
-        tvClassCount.setText(todayClasses.size() + (todayClasses.size() == 1 ? " class" : " classes"));
+        tvClassCount.setText(buildScheduleMeta(todayClasses, prefs.isFaculty()));
 
         if (mutedToday || pausedForExam) {
             setStripeColor(ContextCompat.getColor(requireContext(), R.color.cloy_text_tertiary));
@@ -304,13 +390,14 @@ public class TodayFragment extends Fragment {
                 btnMuteToday.setVisibility(View.VISIBLE);
                 btnMuteToday.setText("Unmute");
             }
-            renderClassList(todayClasses, nowMin, false, true);
+            renderClassList(todayClasses, nowMin, false, true, todayIso);
             return;
         }
 
         ClassEntry ongoing = null;
         ClassEntry upcoming = null;
         for (ClassEntry c : todayClasses) {
+            if (prefs.isClassSkipped(todayIso, c.startMin, c.getCourseKey())) continue;
             if (nowMin >= c.startMin && nowMin < c.endMin) {
                 ongoing = c;
                 break;
@@ -355,7 +442,45 @@ public class TodayFragment extends Fragment {
                     : "Enjoy the rest of your day.");
         }
 
-        renderClassList(todayClasses, nowMin, true, true);
+        renderClassList(todayClasses, nowMin, true, true, todayIso);
+    }
+
+    /** Subtle Student free-hour summary ("4 classes · 11 AM & 1 PM free") / Faculty ("4 classes · Free at 12 PM"). */
+    private String buildScheduleMeta(List<ClassEntry> list, boolean isFaculty) {
+        String base = list.size() + (list.size() == 1 ? " class" : " classes");
+        if (list.size() < 2) return base;
+
+        List<String> freeLabels = new ArrayList<>();
+        for (int i = 0; i < list.size() - 1; i++) {
+            int gapMin = list.get(i + 1).startMin - list.get(i).endMin;
+            int hours = Math.round(gapMin / 60f);
+            if (gapMin >= 45 && hours >= 1) {
+                int startHour = roundUpHour(list.get(i).endMin);
+                String hLabel = shortHour12(startHour);
+                if (isFaculty) {
+                    return base + " · Free at " + hLabel;
+                }
+                freeLabels.add(hLabel);
+                if (freeLabels.size() == 2) break;
+            }
+        }
+        if (freeLabels.isEmpty()) return base;
+        if (freeLabels.size() == 1) return base + " · " + freeLabels.get(0) + " free";
+        return base + " · " + freeLabels.get(0) + " & " + freeLabels.get(1) + " free";
+    }
+
+    private int roundUpHour(int endMin) {
+        int h = endMin / 60;
+        int m = endMin % 60;
+        return m >= 40 ? (h + 1) : h;
+    }
+
+    private String shortHour12(int h24) {
+        int h = h24 % 24;
+        String suf = h >= 12 ? "PM" : "AM";
+        int h12 = h % 12;
+        if (h12 == 0) h12 = 12;
+        return h12 + " " + suf;
     }
 
     private void showHeroClass(String label, ClassEntry e, String timeInfo, int labelColorRes) {
@@ -371,10 +496,16 @@ public class TodayFragment extends Fragment {
         tvHeroSub.setText(sub);
     }
 
-    private void renderClassList(List<ClassEntry> list, int nowMin, boolean dimPast, boolean showBreaks) {
+    private void renderClassList(List<ClassEntry> list, int nowMin, boolean dimPast,
+                                 boolean showBreaks, String skipDateIso) {
         LayoutInflater inflater = LayoutInflater.from(requireContext());
+        Prefs prefs = new Prefs(requireContext());
+        boolean isFaculty = prefs.isFaculty();
+
         for (int i = 0; i < list.size(); i++) {
             ClassEntry e = list.get(i);
+            boolean skipped = skipDateIso != null && prefs.isClassSkipped(skipDateIso, e.startMin, e.getCourseKey());
+
             View card = inflater.inflate(R.layout.item_class_card, todayListContainer, false);
             try {
                 card.findViewById(R.id.colorStripe).setBackgroundColor(Color.parseColor(e.colorHex));
@@ -384,8 +515,10 @@ public class TodayFragment extends Fragment {
             ((TextView) card.findViewById(R.id.tvClassTitle)).setText(e.getDisplayTitle());
 
             TextView sectionTv = card.findViewById(R.id.tvClassSection);
-            boolean isFaculty = new Prefs(requireContext()).isFaculty();
-            if (isFaculty && e.faculty != null && !e.faculty.trim().isEmpty()) {
+            if (skipped) {
+                sectionTv.setText("Skipped today · tap & hold to undo");
+                sectionTv.setVisibility(View.VISIBLE);
+            } else if (isFaculty && e.faculty != null && !e.faculty.trim().isEmpty()) {
                 sectionTv.setText(e.faculty.trim());
                 sectionTv.setVisibility(View.VISIBLE);
             } else {
@@ -403,8 +536,29 @@ public class TodayFragment extends Fragment {
                 roomPill.setTextColor(ContextCompat.getColor(requireContext(), R.color.cloy_text));
             }
 
-            if (dimPast && nowMin >= e.endMin) {
-                card.setAlpha(0.55f);
+            if (skipped || (dimPast && nowMin >= e.endMin)) {
+                card.setAlpha(0.50f);
+            }
+
+            // Long-press any class card on Today -> Skip today / Undo skip (doesn't delete weekly class!)
+            if (skipDateIso != null) {
+                card.setOnLongClickListener(v -> {
+                    boolean cur = prefs.isClassSkipped(skipDateIso, e.startMin, e.getCourseKey());
+                    new MaterialAlertDialogBuilder(requireContext(), R.style.Theme_CLOY_Dialog)
+                            .setTitle(e.getDisplayTitle())
+                            .setMessage(cur
+                                    ? "Turn alerts back on for this class today?"
+                                    : "Skip this class today only? It stays saved in your weekly timetable.")
+                            .setNegativeButton("Cancel", null)
+                            .setPositiveButton(cur ? "Undo skip" : "Skip today", (d, w) -> {
+                                prefs.toggleSkipClass(skipDateIso, e.startMin, e.getCourseKey());
+                                AlarmScheduler.rescheduleAll(requireContext());
+                                CloyWidgetProvider.updateAll(requireContext());
+                                refresh();
+                            })
+                            .show();
+                    return true;
+                });
             }
 
             card.setOnClickListener(v -> {
@@ -448,23 +602,15 @@ public class TodayFragment extends Fragment {
 
             todayListContainer.addView(card);
 
-            // Subtle break gap line between non-adjacent periods (never labeled "lunch")
+            // Clean whole-hour break lines ONLY (never "10m break", never "1h 10m free" / "4h 10m break")
             if (showBreaks && i < list.size() - 1) {
                 int gapMin = list.get(i + 1).startMin - e.endMin;
-                if (gapMin >= 10) {
-                    addBreakLine(formatGapLabel(gapMin));
+                if (gapMin >= 45) {
+                    int wholeHours = Math.max(1, Math.round(gapMin / 60f));
+                    addBreakLine(wholeHours + "h break");
                 }
             }
         }
-    }
-
-    private String formatGapLabel(int gapMin) {
-        if (gapMin < 60) {
-            return gapMin + "m break";
-        }
-        int h = gapMin / 60;
-        int m = gapMin % 60;
-        return (m == 0 ? h + "h" : h + "h " + m + "m") + " free";
     }
 
     private void addBreakLine(String label) {

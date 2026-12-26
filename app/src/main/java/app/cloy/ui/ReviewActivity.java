@@ -127,7 +127,9 @@ public class ReviewActivity extends AppCompatActivity {
             }
         }
 
-        chipTotal.setText(entries.size() + (entries.size() == 1 ? " period" : " periods"));
+        boolean exactSis = getIntent().getBooleanExtra("exact_sis", false);
+        chipTotal.setText(entries.size() + (entries.size() == 1 ? " period" : " periods")
+                + (exactSis ? " · Exact SIS" : ""));
         if (missing.isEmpty()) {
             chipMissing.setText("All rooms set");
             chipMissing.setBackgroundResource(R.drawable.bg_pill_ok);

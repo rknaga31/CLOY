@@ -92,11 +92,13 @@ public final class OfflineOcrParser {
         public final List<ClassEntry> entries;
         public final boolean mismatchDetected;
         public final int overlapPct;
+        public final boolean exactFromSisPortal;
 
-        public ParseResult(List<ClassEntry> entries, boolean mismatchDetected, int overlapPct) {
+        public ParseResult(List<ClassEntry> entries, boolean mismatchDetected, int overlapPct, boolean exactFromSisPortal) {
             this.entries = entries;
             this.mismatchDetected = mismatchDetected;
             this.overlapPct = overlapPct;
+            this.exactFromSisPortal = exactFromSisPortal;
         }
     }
 
@@ -175,17 +177,19 @@ public final class OfflineOcrParser {
     }
 
     /**
-     * Pass 1: Detect timetable region on the full oriented screenshot.
-     * Pass 2: If raw phone margins (Chrome bar, status bar, sidebars) exist, crop tightly & run sharp OCR.
-     * For colored Excel grids, run an extra high-contrast pass to rescue dark-on-maroon/red lab cells.
+     * Dual-Pass Black & White + SIS Portal Split-Crop Pipeline:
+     *  - Pass A (Smooth Grayscale): preserves white-on-navy headers (9-10, 10-11, 07:00 AM).
+     *  - Pass B (Crisp Adaptive B&W): strips yellow/blue/purple/green/maroon fills into black-on-white.
+     *  - For Student SIS Portal screenshots: splits Crop A (Top Grid ONLY, zoomed 2400px wide)
+     *    separately from Crop B (Bottom Room Table ONLY) so tiny grid cells are razor-sharp.
      */
     private static ImageResult runTwoPassOcr(TextRecognizer recognizer, Bitmap oriented, boolean isFaculty) throws Exception {
-        Bitmap pass1Bmp = applyContrastCopy(oriented, 1.18f, false);
+        Bitmap passA = applyContrastCopy(oriented, 1.20f, true, 12f);
         Text ocr1;
         try {
-            ocr1 = Tasks.await(recognizer.process(InputImage.fromBitmap(pass1Bmp, 0)), 30, TimeUnit.SECONDS);
+            ocr1 = Tasks.await(recognizer.process(InputImage.fromBitmap(passA, 0)), 30, TimeUnit.SECONDS);
         } finally {
-            pass1Bmp.recycle();
+            passA.recycle();
         }
 
         List<OcrToken> lines1 = flattenLines(ocr1);
@@ -193,73 +197,185 @@ public final class OfflineOcrParser {
         if (lines1.isEmpty()) return new ImageResult();
 
         ImageResult res1 = analyzeImage(lines1, words1, oriented.getWidth(), oriented.getHeight(), isFaculty);
+        ImageResult best = res1;
 
-        // Detect tight auto-crop box around timetable content (+ bottom table if Portal)
+        // Detect bottom table top Y for SIS Portal split-crop
+        int tableSplitY = findPortalTableHeaderY(lines1, words1, oriented.getWidth(), oriented.getHeight(), isFaculty || res1.isFacultySheet);
+
+        if (!isFaculty && !res1.isFacultySheet && res1.isPersonalPortal && tableSplitY < Integer.MAX_VALUE && tableSplitY > 120) {
+            // --- SIS PORTAL SPLIT-CROP ---
+            // Crop A: Top Grid ONLY (from column header down to tableSplitY - 4), zoomed independently!
+            List<Anchor> rows = findRowAnchors(words1, lines1, oriented.getWidth());
+            int topY = 0;
+            if (!rows.isEmpty()) {
+                int rStep = computeMedianStep(rows, Math.max(48, oriented.getHeight() / 9));
+                topY = Math.max(0, rows.get(0).pos - (int) (rStep * 1.9f));
+            }
+            int botY = Math.min(oriented.getHeight(), tableSplitY - 2);
+            if (botY - topY > 100) {
+                Bitmap gridCrop = cropAndUpscale(oriented, 0, topY, oriented.getWidth(), botY, 2400);
+                try {
+                    Bitmap gridGray = applyContrastCopy(gridCrop, 1.25f, true, 16f);
+                    try {
+                        Text gOcrA = Tasks.await(recognizer.process(InputImage.fromBitmap(gridGray, 0)), 30, TimeUnit.SECONDS);
+                        List<OcrToken> gLinesA = flattenLines(gOcrA);
+                        List<OcrToken> gWordsA = flattenWords(gOcrA);
+                        if (!gLinesA.isEmpty()) {
+                            ImageResult gResA = analyzeImage(gLinesA, gWordsA, gridCrop.getWidth(), gridCrop.getHeight(), false);
+                            gResA.isPersonalPortal = true;
+                            if (gResA.slots.size() >= best.slots.size()) {
+                                // Preserve table rooms from Pass 1
+                                gResA.tableRooms.putAll(best.tableRooms);
+                                best = gResA;
+                            } else {
+                                mergeMissingIntoResult(best, gResA);
+                            }
+                        }
+                    } finally {
+                        gridGray.recycle();
+                    }
+
+                    // Pass B crisp B&W on top grid to catch any faint slots
+                    Bitmap gridBw = applyContrastCopy(gridCrop, 2.0f, true, 26f);
+                    try {
+                        Text gOcrB = Tasks.await(recognizer.process(InputImage.fromBitmap(gridBw, 0)), 30, TimeUnit.SECONDS);
+                        List<OcrToken> gLinesB = flattenLines(gOcrB);
+                        List<OcrToken> gWordsB = flattenWords(gOcrB);
+                        if (!gLinesB.isEmpty()) {
+                            ImageResult gResB = analyzeImage(gLinesB, gWordsB, gridCrop.getWidth(), gridCrop.getHeight(), false);
+                            mergeMissingIntoResult(best, gResB);
+                        }
+                    } finally {
+                        gridBw.recycle();
+                    }
+                } finally {
+                    gridCrop.recycle();
+                }
+            }
+
+            // Crop B: Bottom Room Table ONLY
+            int tblTop = Math.max(0, tableSplitY - 20);
+            if (oriented.getHeight() - tblTop > 100) {
+                Bitmap tblCrop = cropAndUpscale(oriented, 0, tblTop, oriented.getWidth(), oriented.getHeight(), 2200);
+                try {
+                    Bitmap tblGray = applyContrastCopy(tblCrop, 1.25f, true, 16f);
+                    try {
+                        Text tOcr = Tasks.await(recognizer.process(InputImage.fromBitmap(tblGray, 0)), 30, TimeUnit.SECONDS);
+                        List<OcrToken> tLines = flattenLines(tOcr);
+                        Map<String, String> tRooms = extractTableRoomsOnly(tLines, tblCrop.getWidth());
+                        for (Map.Entry<String, String> e : tRooms.entrySet()) {
+                            if (!best.tableRooms.containsKey(e.getKey()) && !e.getValue().isEmpty()) {
+                                best.tableRooms.put(e.getKey(), e.getValue());
+                            }
+                        }
+                    } finally {
+                        tblGray.recycle();
+                    }
+                } finally {
+                    tblCrop.recycle();
+                }
+            }
+            best.isPersonalPortal = true;
+            return best;
+        }
+
+        // --- EXCEL / FACULTY / SINGLE-GRID SHEET: Auto-Crop + Dual-Pass Grayscale & Crisp B&W ---
         Rect cropRect = computeAutoCropRect(lines1, words1, oriented.getWidth(), oriented.getHeight());
         Bitmap activeBmp = oriented;
         boolean ownsActive = false;
-        ImageResult best = res1;
 
         if (cropRect != null) {
             float areaRatio = (cropRect.width() * (float) cropRect.height())
                     / (oriented.getWidth() * (float) oriented.getHeight());
-            // Only re-run Pass 2 if cropping actually removes meaningful surrounding chrome (>14% saved)
-            if (areaRatio < 0.86f && cropRect.width() > 200 && cropRect.height() > 160) {
-                Bitmap cropped = Bitmap.createBitmap(oriented, cropRect.left, cropRect.top, cropRect.width(), cropRect.height());
-                int maxDim = Math.max(cropped.getWidth(), cropped.getHeight());
-                if (maxDim < 2200) {
-                    float scale = Math.min(2.0f, 2200f / (float) maxDim);
-                    Bitmap upscaled = Bitmap.createScaledBitmap(cropped,
-                            Math.max(1, Math.round(cropped.getWidth() * scale)),
-                            Math.max(1, Math.round(cropped.getHeight() * scale)), true);
-                    cropped.recycle();
-                    cropped = upscaled;
-                }
-                activeBmp = cropped;
+            if (areaRatio < 0.88f && cropRect.width() > 200 && cropRect.height() > 140) {
+                activeBmp = cropAndUpscale(oriented, cropRect.left, cropRect.top, cropRect.right, cropRect.bottom, 2400);
                 ownsActive = true;
 
-                Bitmap sharp = applyContrastCopy(activeBmp, 1.22f, false);
-                Text ocr2;
+                Bitmap gray2 = applyContrastCopy(activeBmp, 1.22f, true, 14f);
                 try {
-                    ocr2 = Tasks.await(recognizer.process(InputImage.fromBitmap(sharp, 0)), 30, TimeUnit.SECONDS);
-                } finally {
-                    sharp.recycle();
-                }
-                List<OcrToken> lines2 = flattenLines(ocr2);
-                List<OcrToken> words2 = flattenWords(ocr2);
-                if (!lines2.isEmpty()) {
-                    ImageResult res2 = analyzeImage(lines2, words2, activeBmp.getWidth(), activeBmp.getHeight(), isFaculty);
-                    if (res2.slots.size() >= best.slots.size()) {
-                        best = res2;
-                    } else {
-                        mergeMissingIntoResult(best, res2);
+                    Text ocr2 = Tasks.await(recognizer.process(InputImage.fromBitmap(gray2, 0)), 30, TimeUnit.SECONDS);
+                    List<OcrToken> lines2 = flattenLines(ocr2);
+                    List<OcrToken> words2 = flattenWords(ocr2);
+                    if (!lines2.isEmpty()) {
+                        ImageResult res2 = analyzeImage(lines2, words2, activeBmp.getWidth(), activeBmp.getHeight(), isFaculty);
+                        if (res2.slots.size() >= best.slots.size()) best = res2;
+                        else mergeMissingIntoResult(best, res2);
                     }
+                } finally {
+                    gray2.recycle();
                 }
             }
         }
 
         try {
-            // Extra high-contrast pass for colorful Excel/Faculty grids (rescues black text on maroon/red cells)
-            if (!best.isPersonalPortal) {
-                Bitmap hiContrast = applyContrastCopy(activeBmp, 1.48f, true);
-                Text ocrHi;
-                try {
-                    ocrHi = Tasks.await(recognizer.process(InputImage.fromBitmap(hiContrast, 0)), 30, TimeUnit.SECONDS);
-                } finally {
-                    hiContrast.recycle();
+            // Pass B: Crisp high-contrast B&W strips colored yellow/blue/purple/green/maroon cell backgrounds!
+            Bitmap crispBw = applyContrastCopy(activeBmp, 2.0f, true, 26f);
+            try {
+                Text ocrBw = Tasks.await(recognizer.process(InputImage.fromBitmap(crispBw, 0)), 30, TimeUnit.SECONDS);
+                List<OcrToken> linesBw = flattenLines(ocrBw);
+                List<OcrToken> wordsBw = flattenWords(ocrBw);
+                if (!linesBw.isEmpty()) {
+                    ImageResult resBw = analyzeImage(linesBw, wordsBw, activeBmp.getWidth(), activeBmp.getHeight(), isFaculty);
+                    mergeMissingIntoResult(best, resBw);
                 }
-                List<OcrToken> linesHi = flattenLines(ocrHi);
-                List<OcrToken> wordsHi = flattenWords(ocrHi);
-                if (!linesHi.isEmpty()) {
-                    ImageResult resHi = analyzeImage(linesHi, wordsHi, activeBmp.getWidth(), activeBmp.getHeight(), isFaculty);
-                    mergeMissingIntoResult(best, resHi);
-                }
+            } finally {
+                crispBw.recycle();
             }
         } finally {
             if (ownsActive && activeBmp != oriented) activeBmp.recycle();
         }
 
         return best;
+    }
+
+    private static Bitmap cropAndUpscale(Bitmap src, int left, int top, int right, int bottom, int targetMaxSide) {
+        int l = Math.max(0, Math.min(src.getWidth() - 1, left));
+        int t = Math.max(0, Math.min(src.getHeight() - 1, top));
+        int w = Math.max(1, Math.min(src.getWidth() - l, right - l));
+        int h = Math.max(1, Math.min(src.getHeight() - t, bottom - t));
+        Bitmap cropped = Bitmap.createBitmap(src, l, t, w, h);
+        int maxDim = Math.max(cropped.getWidth(), cropped.getHeight());
+        if (maxDim < targetMaxSide) {
+            float scale = Math.min(2.5f, targetMaxSide / (float) maxDim);
+            Bitmap scaled = Bitmap.createScaledBitmap(cropped,
+                    Math.max(1, Math.round(cropped.getWidth() * scale)),
+                    Math.max(1, Math.round(cropped.getHeight() * scale)), true);
+            if (scaled != cropped) cropped.recycle();
+            return scaled;
+        }
+        return cropped;
+    }
+
+    private static int findPortalTableHeaderY(List<OcrToken> lines, List<OcrToken> words,
+                                              int imgW, int imgH, boolean skipForFaculty) {
+        if (skipForFaculty) return Integer.MAX_VALUE;
+        List<Anchor> initialRows = findRowAnchors(words, lines, imgW);
+        int lastGridRowY = initialRows.isEmpty() ? -1 : initialRows.get(initialRows.size() - 1).pos;
+        Map<Integer, List<OcrToken>> headerRowCandidates = new LinkedHashMap<>();
+        int rowBucket = Math.max(24, imgH / 40);
+
+        for (OcrToken l : lines) {
+            String low = l.text.toLowerCase(Locale.US);
+            boolean isMetaHeader = low.contains("course code") || low.contains("course name")
+                    || low.contains("academic semester") || low.contains("credits")
+                    || low.contains("category") || low.contains("faculty")
+                    || low.contains("room no") || low.contains("whatsapp");
+            if (isMetaHeader && (lastGridRowY < 0 || l.cy() > lastGridRowY + 12)) {
+                int bucket = l.cy() / rowBucket;
+                headerRowCandidates.computeIfAbsent(bucket, k -> new ArrayList<>()).add(l);
+                if (headerRowCandidates.containsKey(bucket - 1)
+                        && Math.abs(l.cy() - headerRowCandidates.get(bucket - 1).get(0).cy()) < rowBucket) {
+                    headerRowCandidates.get(bucket - 1).add(l);
+                }
+            }
+        }
+        int tableHeaderY = Integer.MAX_VALUE;
+        for (List<OcrToken> group : headerRowCandidates.values()) {
+            if (group.size() >= 2) {
+                for (OcrToken gl : group) tableHeaderY = Math.min(tableHeaderY, gl.box.top);
+            }
+        }
+        return tableHeaderY;
     }
 
     private static void mergeMissingIntoResult(ImageResult target, ImageResult extra) {
@@ -419,9 +535,34 @@ public final class OfflineOcrParser {
         return "";
     }
 
-    /** Student Portal guard: parenthesized text must contain a digit or venue keyword (rejects (DSB), (EXSEL), (SKILL)). */
+    /** Strict course-code guard: blocks "CSE218", "CSE218 or CSE111", "ADS206", etc. from EVER becoming a room! */
+    private static boolean looksLikeCourseCodeRoom(String candidate) {
+        if (candidate == null || candidate.trim().isEmpty()) return false;
+        String clean = candidate.trim();
+        String low = clean.toLowerCase(Locale.US);
+
+        // If it contains explicit venue keyword WITH a real location (e.g. "CompBlk Ground Floor", "TPO Lab", "DSP Lab 325"), allow
+        boolean hasVenueWord = isDescriptiveLocation(low)
+                || NAMED_LAB_NO_DIGIT_PATTERN.matcher(clean).find()
+                || NAMED_VENUE_PATTERN.matcher(clean).find();
+        if (hasVenueWord && !low.contains(" or ")) return false;
+
+        // If it matches a course code like CSE218 / CSE111 / 21CSE209J
+        String upper = clean.toUpperCase(Locale.US);
+        if (COURSE_CODE_PATTERN.matcher(upper).find()) {
+            // Strip every course code token & connectors ("or", "and", "/", ",", "-", "slot", "theory")
+            String stripped = COURSE_CODE_PATTERN.matcher(upper).replaceAll(" ");
+            stripped = stripped.replaceAll("\\b(OR|AND|SLOT|THEORY|PRACTICAL|LAB)\\b", " ");
+            stripped = stripped.replaceAll("[^A-Z0-9]", "").trim();
+            if (stripped.isEmpty()) return true;
+        }
+        return false;
+    }
+
+    /** Student Portal guard: rejects (DSB), (EXSEL), (SKILL), and any course code like (CSE218 or CSE111)! */
     private static boolean isValidStudentParenRoom(String inside) {
         if (inside == null || inside.isEmpty()) return false;
+        if (looksLikeCourseCodeRoom(inside)) return false;
         if (inside.matches(".*\\d.*")) return true;
         String low = inside.toLowerCase(Locale.US);
         if (low.equals("dsb") || low.equals("exsel") || low.equals("skill") || low.equals("mde")
@@ -441,6 +582,7 @@ public final class OfflineOcrParser {
 
         if (low.equals("lab") || low.equals("practical") || low.equals("theory")) return "";
         if (!allowSectionMatch && SECTION_CODE_PATTERN.matcher(line).matches()) return "";
+        if (looksLikeCourseCodeRoom(line)) return "";
 
         // 1) Descriptive campus locations (CompBlk Ground Floor, Seminar Hall, Block A, etc.)
         if (isDescriptiveLocation(low)) {
@@ -1011,17 +1153,27 @@ public final class OfflineOcrParser {
             times.add(h * 60 + min);
         }
         if (times.size() >= 2) {
-            for (int i = 0; i + 1 < times.size(); i += 2) {
-                int s = times.get(i), e = times.get(i + 1);
-                if (e <= s) e = s + 50;
-                // Convert exact 60-min :00-:00 header slots to real 50-min periods
-                if (e - s == 60 && s % 60 == 0 && e % 60 == 0) e = s + 50;
-                out.add(new int[]{s, e});
+            // Pair strictly valid start times (ignore stray :50 end tokens shifted from previous column headers)
+            List<Integer> filtered = new ArrayList<>();
+            for (int t : times) {
+                int min = t % 60;
+                if (filtered.isEmpty() && min == 50) continue; // skip stray ending ":50" from neighbor column
+                filtered.add(t);
             }
-            if (!out.isEmpty()) return out;
+            if (filtered.size() >= 2) {
+                for (int i = 0; i + 1 < filtered.size(); i += 2) {
+                    int s = filtered.get(i), e = filtered.get(i + 1);
+                    if (s % 60 == 50) s = (s / 60 + 1) * 60; // lock shifted :50 start to real :00
+                    if (e <= s) e = s + 50;
+                    if (e - s == 60 && s % 60 == 0 && e % 60 == 0) e = s + 50;
+                    out.add(new int[]{s, e});
+                }
+                if (!out.isEmpty()) return out;
+            }
         }
         if (times.size() == 1) {
             int s = times.get(0);
+            if (s % 60 == 50) s = (s / 60 + 1) * 60;
             out.add(new int[]{s, s + 50});
             return out;
         }
@@ -1111,7 +1263,9 @@ public final class OfflineOcrParser {
             }
             if (multiLineRoom.length() > 0) {
                 String full = ClassEntry.normalizeRoom(multiLineRoom.toString());
-                if (!full.isEmpty()) roomByCode.put(code, full);
+                if (!full.isEmpty() && !looksLikeCourseCodeRoom(full)) {
+                    roomByCode.put(code, full);
+                }
             }
         }
         return roomByCode;
@@ -1247,16 +1401,21 @@ public final class OfflineOcrParser {
             }
             String dedupKey = s.dayOrder + "_" + s.startHour() + "_" + code;
             if (!dedup.containsKey(dedupKey)) {
+                String finalRoom = ClassEntry.normalizeRoom(s.room);
+                if (!detectedFaculty && looksLikeCourseCodeRoom(finalRoom)) {
+                    finalRoom = "";
+                }
                 dedup.put(dedupKey, new ClassEntry(
                         s.dayOrder, s.startMin, s.endMin,
                         code, "",
                         detectedFaculty ? s.sectionKey : "",
-                        ClassEntry.normalizeRoom(s.room), false, color
+                        finalRoom, false, color
                 ));
             }
         }
 
-        return new ParseResult(new ArrayList<>(dedup.values()), mismatchDetected, overlapPct);
+        boolean exactFromSisPortal = (!detectedFaculty && !personalSlots.isEmpty());
+        return new ParseResult(new ArrayList<>(dedup.values()), mismatchDetected, overlapPct, exactFromSisPortal);
     }
 
     // ---- Crisp oriented bitmap loader & contrast helper ----
@@ -1309,7 +1468,7 @@ public final class OfflineOcrParser {
         return oriented;
     }
 
-    private static Bitmap applyContrastCopy(Bitmap src, float contrast, boolean grayscaleLift) {
+    private static Bitmap applyContrastCopy(Bitmap src, float contrast, boolean grayscale, float brightnessLift) {
         Bitmap out = Bitmap.createBitmap(src.getWidth(), src.getHeight(), Bitmap.Config.ARGB_8888);
         Canvas canvas = new Canvas(out);
         Paint paint = new Paint(Paint.ANTI_ALIAS_FLAG | Paint.FILTER_BITMAP_FLAG);
@@ -1320,14 +1479,13 @@ public final class OfflineOcrParser {
                 0, 0, contrast, 0, t,
                 0, 0, 0, 1, 0
         });
-        if (grayscaleLift) {
-            // Boost brightness & desaturate colored Excel cells so black-on-maroon text pops sharply
+        if (grayscale) {
             ColorMatrix gray = new ColorMatrix();
             gray.setSaturation(0f);
             ColorMatrix lift = new ColorMatrix(new float[]{
-                    1.15f, 0, 0, 0, 22,
-                    0, 1.15f, 0, 0, 22,
-                    0, 0, 1.15f, 0, 22,
+                    1.08f, 0, 0, 0, brightnessLift,
+                    0, 1.08f, 0, 0, brightnessLift,
+                    0, 0, 1.08f, 0, brightnessLift,
                     0, 0, 0, 1, 0
             });
             gray.postConcat(lift);
