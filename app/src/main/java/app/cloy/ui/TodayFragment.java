@@ -50,7 +50,7 @@ public class TodayFragment extends Fragment {
     private LinearLayout pillDayOrderWrap, stripHeadsUp, stripExamPause, daySwitchRow;
     private TextView tvHeadsUp, btnExamPauseToggle, btnTabToday, btnTabNextDay, btnMuteToday;
     private TextView tvHeroLabel, tvHeroTitle, tvHeroRoom, tvHeroSub, tvScheduleHeading, tvClassCount;
-    private LinearLayout heroRoomChip, heroEmptyActions, todayListContainer;
+    private LinearLayout heroRoomChip, heroEmptyActions, todayListContainer, cardWidgetTip;
     private ProgressBar progressHero;
     private boolean viewingNextDay = false;
     private File pendingScanFile;
@@ -114,6 +114,12 @@ public class TodayFragment extends Fragment {
         tvScheduleHeading = v.findViewById(R.id.tvScheduleHeading);
         tvClassCount = v.findViewById(R.id.tvClassCount);
         todayListContainer = v.findViewById(R.id.todayListContainer);
+        cardWidgetTip = v.findViewById(R.id.cardWidgetTip);
+
+        v.findViewById(R.id.btnDismissWidgetTip).setOnClickListener(x -> {
+            new Prefs(requireContext()).setWidgetTipDismissed(true);
+            cardWidgetTip.setVisibility(View.GONE);
+        });
 
         View.OnClickListener openQr = x -> UiDialogs.showQrSheet(
                 requireContext(),
@@ -272,6 +278,7 @@ public class TodayFragment extends Fragment {
         }
 
         if (totalSaved == 0) {
+            cardWidgetTip.setVisibility(View.GONE);
             daySwitchRow.setVisibility(View.GONE);
             stripExamPause.setVisibility(View.GONE);
             tvTodayDate.setText(TimeUtil.displayHeaderDate());
@@ -443,6 +450,52 @@ public class TodayFragment extends Fragment {
         }
 
         renderClassList(todayClasses, nowMin, true, true, todayIso);
+
+        // One-time dismissible Home Widget tip card
+        if (!prefs.isWidgetTipDismissed()) {
+            cardWidgetTip.setVisibility(View.VISIBLE);
+        } else {
+            cardWidgetTip.setVisibility(View.GONE);
+        }
+
+        // One-time 3-tap Spotlight Tour right after first timetable save
+        if (!prefs.isTourSeen() && getView() != null && getActivity() != null) {
+            View root = getView();
+            root.post(() -> {
+                if (!isAdded() || getActivity() == null) return;
+                View qrBtn = root.findViewById(R.id.btnTodayQr);
+                View muteBtn = root.findViewById(R.id.btnMuteToday);
+                View heroCard = root.findViewById(R.id.cardHero);
+                View firstCard = todayListContainer.getChildCount() > 0 ? todayListContainer.getChildAt(0) : heroCard;
+                View calTab = getActivity().findViewById(R.id.nav_calendar);
+                View setTab = getActivity().findViewById(R.id.nav_settings);
+
+                List<SpotlightTour.Step> steps = new ArrayList<>();
+                if (prefs.isFaculty()) {
+                    View muteTarget = (muteBtn != null && muteBtn.isShown()) ? muteBtn : heroCard;
+                    steps.add(new SpotlightTour.Step(muteTarget,
+                            "Mute today in 1 tap",
+                            "Tap 'No class?' to pause today's alerts silently without deleting anything."));
+                    steps.add(new SpotlightTour.Step(firstCard,
+                            "Hold any class to skip today",
+                            "Long-press a class card to skip it for today only — stays saved for next week."));
+                    steps.add(new SpotlightTour.Step(setTab,
+                            "Reminders & privacy",
+                            "Test your A1 room alerts here. Zero internet permission, zero tracking."));
+                } else {
+                    steps.add(new SpotlightTour.Step(qrBtn,
+                            "Share via QR",
+                            "Friends scan once to get your full timetable — works 100% offline."));
+                    steps.add(new SpotlightTour.Step(calTab,
+                            "76-day Day Order synced",
+                            "DO 1–5, holidays & exams are already built in — no checking SIS daily."));
+                    steps.add(new SpotlightTour.Step(firstCard,
+                            "Hold a class to skip today",
+                            "Long-press any class to skip today only — plus add the CLOY Home Widget!"));
+                }
+                SpotlightTour.show(getActivity(), steps);
+            });
+        }
     }
 
     /** Subtle Student free-hour summary ("4 classes · 11 AM & 1 PM free") / Faculty ("4 classes · Free at 12 PM"). */

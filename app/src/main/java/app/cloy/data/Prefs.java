@@ -21,6 +21,8 @@ public class Prefs {
     private static final String KEY_MIGRATED_50MIN = "migrated_50min_v24";
     private static final String KEY_SKIP_DATE = "skip_classes_date_iso";
     private static final String KEY_SKIP_KEYS = "skip_classes_keys";
+    private static final String KEY_TOUR_SEEN = "spotlight_tour_seen_v24";
+    private static final String KEY_WIDGET_TIP_DISMISSED = "widget_tip_dismissed_v24";
 
     private final SharedPreferences sp;
 
@@ -85,4 +87,10 @@ public class Prefs {
         else set.add(key);
         sp.edit().putString(KEY_SKIP_DATE, dateIso).putStringSet(KEY_SKIP_KEYS, set).apply();
     }
+
+    public boolean isTourSeen() { return sp.getBoolean(KEY_TOUR_SEEN, false); }
+    public void setTourSeen(boolean v) { sp.edit().putBoolean(KEY_TOUR_SEEN, v).apply(); }
+
+    public boolean isWidgetTipDismissed() { return sp.getBoolean(KEY_WIDGET_TIP_DISMISSED, false); }
+    public void setWidgetTipDismissed(boolean v) { sp.edit().putBoolean(KEY_WIDGET_TIP_DISMISSED, v).apply(); }
 }
