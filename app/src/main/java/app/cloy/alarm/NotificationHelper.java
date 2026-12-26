@@ -7,7 +7,6 @@ import android.content.Context;
 import android.content.Intent;
 import android.content.pm.PackageManager;
 import android.os.Build;
-import android.view.View;
 import android.widget.RemoteViews;
 
 import androidx.core.app.NotificationCompat;
@@ -47,10 +46,11 @@ public final class NotificationHelper {
     }
 
     /**
-     * Approved A1 class notification:
+     * Approved D1 Swiss Split notification:
      *  - Status bar small icon: monochrome T3 stacked-card silhouette (ic_notif_cloy)
-     *  - Card: full-color T3 icon on left, NO "CLOY" text, NO "in 15 min" text
-     *  - Bold Course Code + optional Section chip (Faculty) / Bold Venue pill + tiny AM/PM time
+     *  - Left column: bare ROOM eyebrow + bold tabular room number (zero map pin, zero pill)
+     *  - 1dp vertical hairline
+     *  - Right column: bold Course Code + micro T3 mark / AM-PM time (+ section for Faculty)
      */
     public static void showClassCardNotification(Context ctx, int notifId,
                                                  String courseCode, String section,
@@ -67,21 +67,17 @@ public final class NotificationHelper {
 
         String safeCode = (courseCode == null || courseCode.trim().isEmpty()) ? "Class" : courseCode.trim();
         String safeSection = section == null ? "" : section.trim();
-        String safeVenue = (venue == null || venue.trim().isEmpty()) ? "Venue not set" : venue.trim();
+        String safeVenue = (venue == null || venue.trim().isEmpty()) ? "—" : venue.trim();
         String safeTime = timeRange == null ? "" : timeRange.trim();
+        String detailLine = safeSection.isEmpty() ? safeTime : (safeTime.isEmpty() ? safeSection : safeTime + " · " + safeSection);
 
         RemoteViews rv = new RemoteViews(ctx.getPackageName(), R.layout.notif_class_a1);
-        rv.setTextViewText(R.id.tvNotifCode, safeCode);
-        if (!safeSection.isEmpty()) {
-            rv.setTextViewText(R.id.tvNotifSection, safeSection);
-            rv.setViewVisibility(R.id.tvNotifSection, View.VISIBLE);
-        } else {
-            rv.setViewVisibility(R.id.tvNotifSection, View.GONE);
-        }
         rv.setTextViewText(R.id.tvNotifVenue, safeVenue);
-        rv.setTextViewText(R.id.tvNotifTime, safeTime);
+        rv.setTextViewText(R.id.tvNotifCode, safeCode);
+        rv.setTextViewText(R.id.tvNotifTime, detailLine);
 
-        String fallbackText = safeVenue + (safeTime.isEmpty() ? "" : " · " + safeTime);
+        String fallbackText = (safeVenue.equals("—") ? "Venue not set" : "Room " + safeVenue)
+                + (detailLine.isEmpty() ? "" : " · " + detailLine);
         NotificationCompat.Builder b = new NotificationCompat.Builder(ctx, CHANNEL_ID)
                 .setSmallIcon(R.drawable.ic_notif_cloy)
                 .setColor(ContextCompat.getColor(ctx, R.color.cloy_accent))
@@ -100,7 +96,7 @@ public final class NotificationHelper {
         NotificationManagerCompat.from(ctx).notify(notifId, b.build());
     }
 
-    /** Clean standard notification for non-class reminders (e.g., tuition fee deadline). */
+    /** Clean standard notification for non-class reminders (e.g., student tuition fee deadline). */
     public static void showClassNotification(Context ctx, int notifId, String title, String subtitle, int leadMin) {
         ensureChannel(ctx);
         if (!canPostNotifications(ctx)) return;

@@ -4,26 +4,48 @@
     android:layout_height="wrap_content"
     android:orientation="horizontal"
     android:gravity="center_vertical"
-    android:paddingHorizontal="12dp"
-    android:paddingVertical="10dp">
+    android:paddingHorizontal="14dp"
+    android:paddingVertical="11dp">
 
-    <!-- Left column: full-color T3 app icon alone (no "CLOY" label, no "in 15 min") -->
-    <FrameLayout
-        android:layout_width="40dp"
-        android:layout_height="40dp"
-        android:background="@drawable/bg_t3_mini"
-        android:layout_marginEnd="12dp">
-        <ImageView
-            android:id="@+id/imgNotifT3"
-            android:layout_width="match_parent"
-            android:layout_height="match_parent"
-            android:padding="2dp"
-            android:scaleType="fitCenter"
-            android:src="@drawable/ic_launcher_foreground"
-            android:contentDescription="@null" />
-    </FrameLayout>
+    <!-- D1 Swiss Split Left: bare architectural ROOM + number (zero map pin, zero pill) -->
+    <LinearLayout
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:minWidth="68dp"
+        android:orientation="vertical"
+        android:paddingEnd="14dp">
 
-    <!-- Right content: Course Code + optional Class chip / Venue pill + tiny timing -->
+        <TextView
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:text="ROOM"
+            android:textColor="@color/notif_text_muted"
+            android:textSize="9sp"
+            android:textStyle="bold"
+            android:letterSpacing="0.14" />
+
+        <TextView
+            android:id="@+id/tvNotifVenue"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:maxWidth="112dp"
+            android:maxLines="2"
+            android:ellipsize="end"
+            android:text="11312"
+            android:textColor="@color/notif_text"
+            android:textSize="19sp"
+            android:textStyle="bold"
+            android:fontFeatureSettings="tnum" />
+    </LinearLayout>
+
+    <!-- Razor 1dp vertical hairline -->
+    <View
+        android:layout_width="1dp"
+        android:layout_height="38dp"
+        android:layout_marginEnd="14dp"
+        android:background="@color/cloy_border_strong" />
+
+    <!-- D1 Swiss Split Right: Course code + micro T3 mark / timing (+ Faculty section) -->
     <LinearLayout
         android:layout_width="0dp"
         android:layout_height="wrap_content"
@@ -34,8 +56,7 @@
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:orientation="horizontal"
-            android:gravity="center_vertical"
-            android:layout_marginBottom="5dp">
+            android:gravity="center_vertical">
 
             <TextView
                 android:id="@+id/tvNotifCode"
@@ -46,72 +67,29 @@
                 android:ellipsize="end"
                 android:text="CSE207"
                 android:textColor="@color/notif_text"
-                android:textSize="15.5sp"
+                android:textSize="14.5sp"
                 android:textStyle="bold" />
 
-            <TextView
-                android:id="@+id/tvNotifSection"
-                android:layout_width="wrap_content"
-                android:layout_height="wrap_content"
-                android:layout_marginStart="6dp"
-                android:background="@drawable/bg_notif_chip"
-                android:paddingHorizontal="7dp"
-                android:paddingVertical="2dp"
-                android:maxLines="1"
-                android:ellipsize="end"
-                android:visibility="gone"
-                android:text="PG1"
-                android:textColor="@color/notif_chip_text"
-                android:textSize="11sp"
-                android:textStyle="bold" />
+            <ImageView
+                android:id="@+id/imgNotifT3"
+                android:layout_width="18dp"
+                android:layout_height="18dp"
+                android:layout_marginStart="8dp"
+                android:scaleType="fitCenter"
+                android:src="@drawable/ic_launcher_foreground"
+                android:contentDescription="@null" />
         </LinearLayout>
 
-        <LinearLayout
+        <TextView
+            android:id="@+id/tvNotifTime"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:orientation="horizontal"
-            android:gravity="center_vertical">
-
-            <LinearLayout
-                android:layout_width="wrap_content"
-                android:layout_height="wrap_content"
-                android:background="@drawable/bg_notif_venue"
-                android:gravity="center_vertical"
-                android:orientation="horizontal"
-                android:paddingHorizontal="9dp"
-                android:paddingVertical="3.5dp">
-
-                <ImageView
-                    android:layout_width="11dp"
-                    android:layout_height="11dp"
-                    android:layout_marginEnd="4dp"
-                    android:src="@drawable/ic_pin_white"
-                    android:contentDescription="@null" />
-
-                <TextView
-                    android:id="@+id/tvNotifVenue"
-                    android:layout_width="wrap_content"
-                    android:layout_height="wrap_content"
-                    android:maxLines="1"
-                    android:ellipsize="end"
-                    android:maxWidth="140dp"
-                    android:text="11312"
-                    android:textColor="@color/notif_venue_text"
-                    android:textSize="12.5sp"
-                    android:textStyle="bold" />
-            </LinearLayout>
-
-            <TextView
-                android:id="@+id/tvNotifTime"
-                android:layout_width="0dp"
-                android:layout_height="wrap_content"
-                android:layout_weight="1"
-                android:gravity="end"
-                android:layout_marginStart="8dp"
-                android:maxLines="1"
-                android:text="10:00 – 10:50 AM"
-                android:textColor="@color/notif_text_muted"
-                android:textSize="11sp" />
-        </LinearLayout>
+            android:layout_marginTop="2dp"
+            android:maxLines="1"
+            android:ellipsize="end"
+            android:text="10:00 – 10:50 AM"
+            android:textColor="@color/notif_text_muted"
+            android:textSize="11.5sp"
+            android:fontFeatureSettings="tnum" />
     </LinearLayout>
 </LinearLayout>

@@ -21,8 +21,8 @@ import app.cloy.ui.MainActivity;
 import app.cloy.util.TimeUtil;
 
 /**
- * 100% offline home screen widget matching A1 + T3 aesthetic.
- * Displays ongoing or next class with bold venue pill & Day Order.
+ * 100% offline home screen widget — D1 Swiss Split executive design.
+ * Bare ROOM column | 1dp hairline | DO eyebrow + Course Code + time/section.
  */
 public class CloyWidgetProvider extends AppWidgetProvider {
 
@@ -66,22 +66,20 @@ public class CloyWidgetProvider extends AppWidgetProvider {
         boolean isMuted = prefs.isDateMuted(todayIso);
 
         if (db.getTotalClassCount() == 0) {
-            rv.setTextViewText(R.id.tvWidgetStatus, "GET STARTED");
-            rv.setTextViewText(R.id.tvWidgetDoPill, isHoliday ? "No class" : "DO " + todayCal.dayOrder);
+            rv.setViewVisibility(R.id.widgetRoomCol, View.GONE);
+            rv.setViewVisibility(R.id.widgetDivider, View.GONE);
+            rv.setTextViewText(R.id.tvWidgetStatus, isHoliday ? "CLOY · OFF" : "DO " + todayCal.dayOrder + " · SETUP");
             rv.setTextViewText(R.id.tvWidgetTitle, "Add timetable");
-            rv.setViewVisibility(R.id.tvWidgetSection, View.GONE);
-            rv.setViewVisibility(R.id.widgetVenuePill, View.GONE);
-            rv.setTextViewText(R.id.tvWidgetTime, "Tap to upload screenshots");
+            rv.setTextViewText(R.id.tvWidgetTime, "Tap to upload screenshots or scan QR");
             mgr.updateAppWidget(widgetId, rv);
             return;
         }
 
         if (isHoliday || isMuted || isExamPaused) {
-            rv.setTextViewText(R.id.tvWidgetStatus, isExamPaused ? "EXAM WEEK" : (isMuted ? "MUTED" : "HOLIDAY"));
-            rv.setTextViewText(R.id.tvWidgetDoPill, isExamPaused ? "Paused" : (isMuted ? "Muted" : "Off"));
+            rv.setViewVisibility(R.id.widgetRoomCol, View.GONE);
+            rv.setViewVisibility(R.id.widgetDivider, View.GONE);
+            rv.setTextViewText(R.id.tvWidgetStatus, isExamPaused ? "EXAM WEEK · PAUSED" : (isMuted ? "TODAY · MUTED" : "HOLIDAY"));
             rv.setTextViewText(R.id.tvWidgetTitle, isExamPaused ? "All the best!" : "No classes today");
-            rv.setViewVisibility(R.id.tvWidgetSection, View.GONE);
-            rv.setViewVisibility(R.id.widgetVenuePill, View.GONE);
             rv.setTextViewText(R.id.tvWidgetTime,
                     nextDay != null ? "Next: " + TimeUtil.formatFriendlyDate(nextDay.dateIso) + " (DO " + nextDay.dayOrder + ")"
                             : "Enjoy your break");
@@ -89,7 +87,6 @@ public class CloyWidgetProvider extends AppWidgetProvider {
             return;
         }
 
-        rv.setTextViewText(R.id.tvWidgetDoPill, "DO " + todayCal.dayOrder);
         List<ClassEntry> classes = CloyDbHelper.groupConsecutive(db.getClassesForDayOrder(todayCal.dayOrder));
         int nowMin = TimeUtil.nowMinutes();
         ClassEntry ongoing = null;
@@ -107,28 +104,23 @@ public class CloyWidgetProvider extends AppWidgetProvider {
 
         ClassEntry target = ongoing != null ? ongoing : upcoming;
         if (target != null) {
-            String status = ongoing != null
-                    ? "ONGOING · " + Math.max(1, ongoing.endMin - nowMin) + "m left"
-                    : "UP NEXT · " + TimeUtil.formatCountdown(target.startMin - nowMin).toUpperCase();
-            rv.setTextViewText(R.id.tvWidgetStatus, status);
+            String stateLabel = ongoing != null
+                    ? "DO " + todayCal.dayOrder + " · " + Math.max(1, ongoing.endMin - nowMin) + "M LEFT"
+                    : "DO " + todayCal.dayOrder + " · UP NEXT";
+            rv.setViewVisibility(R.id.widgetRoomCol, View.VISIBLE);
+            rv.setViewVisibility(R.id.widgetDivider, View.VISIBLE);
+            rv.setTextViewText(R.id.tvWidgetVenue, target.isMissingRoom() ? "—" : target.room);
+            rv.setTextViewText(R.id.tvWidgetStatus, stateLabel);
             rv.setTextViewText(R.id.tvWidgetTitle, target.getDisplayTitle());
 
+            String timePart = TimeUtil.format12(target.startMin) + " – " + TimeUtil.format12(target.endMin);
             String sec = (prefs.isFaculty() && target.faculty != null) ? target.faculty.trim() : "";
-            if (!sec.isEmpty()) {
-                rv.setTextViewText(R.id.tvWidgetSection, sec);
-                rv.setViewVisibility(R.id.tvWidgetSection, View.VISIBLE);
-            } else {
-                rv.setViewVisibility(R.id.tvWidgetSection, View.GONE);
-            }
-
-            rv.setViewVisibility(R.id.widgetVenuePill, View.VISIBLE);
-            rv.setTextViewText(R.id.tvWidgetVenue, target.isMissingRoom() ? "Set venue" : target.room);
-            rv.setTextViewText(R.id.tvWidgetTime, TimeUtil.format12(target.startMin) + " – " + TimeUtil.format12(target.endMin));
+            rv.setTextViewText(R.id.tvWidgetTime, sec.isEmpty() ? timePart : timePart + " · " + sec);
         } else {
-            rv.setTextViewText(R.id.tvWidgetStatus, "ALL DONE");
+            rv.setViewVisibility(R.id.widgetRoomCol, View.GONE);
+            rv.setViewVisibility(R.id.widgetDivider, View.GONE);
+            rv.setTextViewText(R.id.tvWidgetStatus, "DO " + todayCal.dayOrder + " · ALL DONE");
             rv.setTextViewText(R.id.tvWidgetTitle, classes.isEmpty() ? "Free day" : "Done for today");
-            rv.setViewVisibility(R.id.tvWidgetSection, View.GONE);
-            rv.setViewVisibility(R.id.widgetVenuePill, View.GONE);
             rv.setTextViewText(R.id.tvWidgetTime,
                     nextDay != null ? "Next: " + TimeUtil.formatFriendlyDate(nextDay.dateIso) + " (DO " + nextDay.dayOrder + ")"
                             : "Enjoy the rest of your day");
