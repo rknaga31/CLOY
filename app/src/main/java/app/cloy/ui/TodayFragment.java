@@ -507,12 +507,20 @@ public class TodayFragment extends Fragment {
     }
 
     private void maybeShowStartGuide(boolean isEmpty, boolean isHol) {
+        maybeShowStartGuide(isEmpty, isHol, 0);
+    }
+
+    private void maybeShowStartGuide(boolean isEmpty, boolean isHol, int attempt) {
         if (!isAdded() || getView() == null || getActivity() == null) return;
         Prefs prefs = new Prefs(requireContext());
         if (prefs.isTourSeen()) return;
         View root = getView();
-        root.post(() -> {
-            if (!isAdded() || getActivity() == null || prefs.isTourSeen()) return;
+        long delayMs = attempt == 0 ? 450L : 650L;
+        root.postDelayed(() -> {
+            if (!isAdded() || getActivity() == null) return;
+            Prefs p = new Prefs(requireContext());
+            if (p.isTourSeen()) return;
+
             View qrBtn = root.findViewById(R.id.btnTodayQr);
             View shareBtn = root.findViewById(R.id.btnShareApp);
             View heroCard = root.findViewById(R.id.cardHero);
@@ -525,11 +533,10 @@ public class TodayFragment extends Fragment {
                     : (shareBtn != null && shareBtn.isShown() ? shareBtn : heroCard);
             View editTarget = (firstCard != null && firstCard.isShown()) ? firstCard : heroCard;
 
-            prefs.setTourSeen(true);
             List<SpotlightTour.Step> steps = new ArrayList<>();
             steps.add(new SpotlightTour.Step(shareTarget,
                     "Step 1 · Share",
-                    prefs.isFaculty()
+                    p.isFaculty()
                             ? "Tap here anytime to back up or share your timetable offline via QR."
                             : "Tap here to share your timetable with friends offline via QR."));
             steps.add(new SpotlightTour.Step(editTarget,
@@ -542,8 +549,13 @@ public class TodayFragment extends Fragment {
             steps.add(new SpotlightTour.Step(setTab,
                     "Step 3 · Reminders & Note",
                     "Manage reminders, theme, Account, Log out, and the Developer's Note here."));
-            SpotlightTour.show(getActivity(), steps);
-        });
+            boolean shown = SpotlightTour.show(getActivity(), steps);
+            if (shown) {
+                p.setTourSeen(true);
+            } else if (attempt < 2) {
+                maybeShowStartGuide(isEmpty, isHol, attempt + 1);
+            }
+        }, delayMs);
     }
 
     private boolean isAggressiveBatteryOem() {

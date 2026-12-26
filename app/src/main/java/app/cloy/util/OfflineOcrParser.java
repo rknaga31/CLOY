@@ -741,14 +741,31 @@ public final class OfflineOcrParser {
         int lastRowBottom = rows.get(rows.size() - 1).pos + (int) (rowStep * 0.85f);
         int gridBottom = tableHeaderY < Integer.MAX_VALUE ? Math.min(lastRowBottom, tableHeaderY - 6) : lastRowBottom;
 
-        List<Anchor> rawCols = findColAnchors(words, gridTop + (int) (rowStep * 0.15f), imgW);
-        if (rawCols.size() < 3) rawCols = findColAnchors(lines, gridTop + (int) (rowStep * 0.15f), imgW);
-        if (rawCols.isEmpty()) rawCols = findColAnchors(words, firstRowY + 10, imgW);
+        List<Anchor> rawCols;
+        if (strictFaculty) {
+            rawCols = findColAnchors(words, gridTop + (int) (rowStep * 0.15f), imgW);
+            if (rawCols.size() < 3) rawCols = findColAnchors(lines, gridTop + (int) (rowStep * 0.15f), imgW);
+            if (rawCols.isEmpty()) rawCols = findColAnchors(words, firstRowY + 10, imgW);
+        } else {
+            int studentHeaderMaxY = Math.max(gridTop + (int) (rowStep * 0.15f), firstRowY - (int) (rowStep * 0.25f));
+            List<Anchor> lineCols = findStudentColAnchors(lines, studentHeaderMaxY, imgW);
+            List<Anchor> wordCols = findStudentColAnchors(words, studentHeaderMaxY, imgW);
+            rawCols = (wordCols.size() > lineCols.size()) ? wordCols : lineCols;
+            if (rawCols.isEmpty()) {
+                rawCols = findStudentColAnchors(lines, firstRowY + 10, imgW);
+            }
+            if (rawCols.isEmpty()) {
+                rawCols = findStudentColAnchors(words, firstRowY + 10, imgW);
+            }
+            rawCols = enforceMonotonicCols(rawCols);
+        }
         if (rawCols.isEmpty()) return new ArrayList<>();
 
         int defaultDur = inferDefaultDuration(rawCols);
         int colStep = computeMedianColStep(rawCols, Math.max(60, imgW / 12));
-        List<Anchor> cols = completeCols(rawCols, colStep, defaultDur, words, gridTop, gridBottom, imgW);
+        List<Anchor> cols = strictFaculty
+                ? completeCols(rawCols, colStep, defaultDur, words, gridTop, gridBottom, imgW)
+                : completeStudentCols(rawCols, colStep, defaultDur, words, gridTop, gridBottom, imgW);
 
         int[] rowBounds = buildMidpointBounds(rows, gridTop - (int) (rowStep * 0.15f), gridBottom);
         int[] colBounds = buildMidpointBounds(cols,
@@ -1051,6 +1068,289 @@ public final class OfflineOcrParser {
         List<Anchor> out = new ArrayList<>(byHour.values());
         Collections.sort(out, Comparator.comparingInt(a -> a.pos));
         return out;
+    }
+
+    /** Student-only column completion: recovers multiple missing left/right columns accurately. */
+    private static List<Anchor> completeStudentCols(List<Anchor> found, int colStep, int defaultDur,
+                                                    List<OcrToken> words, int gridTop, int gridBottom, int imgW) {
+        Map<Integer, Anchor> byHour = new LinkedHashMap<>();
+        for (Anchor c : found) byHour.put(c.value / 60, c);
+
+        int minHour = found.get(0).value / 60;
+        int maxHour = found.get(found.size() - 1).value / 60;
+        int minPos = found.get(0).pos;
+        int maxPos = found.get(found.size() - 1).pos;
+
+        // Fill any interior gaps cleanly
+        for (int i = 1; i < found.size(); i++) {
+            Anchor prev = found.get(i - 1);
+            Anchor next = found.get(i);
+            int ph = prev.value / 60, nh = next.value / 60;
+            int gapHours = nh - ph;
+            if (gapHours >= 2 && gapHours <= 6) {
+                for (int h = ph + 1; h < nh; h++) {
+                    if (!byHour.containsKey(h)) {
+                        float frac = (float) (h - ph) / (float) gapHours;
+                        byHour.put(h, new Anchor(h * 60, h * 60 + defaultDur, Math.round(prev.pos + frac * (next.pos - prev.pos))));
+                    }
+                }
+            }
+        }
+
+        // Expand right for trailing periods (up to 7 PM)
+        int curMaxH = maxHour, curMaxX = maxPos;
+        while (curMaxH < 19 && curMaxX + colStep * 0.45f < imgW) {
+            int nextH = curMaxH + 1, nextX = curMaxX + colStep;
+            boolean hasGridWord = false;
+            for (OcrToken w : words) {
+                if (w.cy() < gridTop || w.cy() > gridBottom) continue;
+                if (Math.abs(w.cx() - nextX) <= colStep * 0.55f && !extractCourseCode(w.text).isEmpty()) {
+                    hasGridWord = true;
+                    break;
+                }
+            }
+            if (hasGridWord) {
+                byHour.put(nextH, new Anchor(nextH * 60, nextH * 60 + defaultDur, nextX));
+                curMaxH = nextH;
+                curMaxX = nextX;
+            } else break;
+        }
+
+        // Expand left for ALL missing morning periods (down to 7 AM)
+        int curMinH = minHour, curMinX = minPos;
+        while (curMinH > 7 && curMinX - colStep > imgW * 0.06f) {
+            int prevH = curMinH - 1, prevX = curMinX - colStep;
+            boolean hasGridWord = false;
+            for (OcrToken w : words) {
+                if (w.cy() < gridTop || w.cy() > gridBottom) continue;
+                if (Math.abs(w.cx() - prevX) <= colStep * 0.55f && !extractCourseCode(w.text).isEmpty()) {
+                    hasGridWord = true;
+                    break;
+                }
+            }
+            if (hasGridWord) {
+                byHour.put(prevH, new Anchor(prevH * 60, prevH * 60 + defaultDur, prevX));
+                curMinH = prevH;
+                curMinX = prevX;
+            } else break;
+        }
+
+        List<Anchor> out = new ArrayList<>(byHour.values());
+        Collections.sort(out, Comparator.comparingInt(a -> a.pos));
+        return out;
+    }
+
+    /** Student-only header OCR cleanup for lookalike digits/colons (e.g. O9;00 -> 09:00). */
+    private static String normalizeStudentTimeText(String raw) {
+        if (raw == null) return "";
+        String s = raw.replaceAll("([0-9OolI|])\\s*[;]\\s*([0-9OolI|]{2})", "$1:$2");
+        StringBuilder sb = new StringBuilder(s.length());
+        for (int i = 0; i < s.length(); i++) {
+            char ch = s.charAt(i);
+            boolean nearDigit = (i > 0 && (Character.isDigit(s.charAt(i - 1)) || s.charAt(i - 1) == ':'))
+                    || (i + 1 < s.length() && (Character.isDigit(s.charAt(i + 1)) || s.charAt(i + 1) == ':'));
+            if (nearDigit && (ch == 'O' || ch == 'o')) sb.append('0');
+            else if (nearDigit && (ch == 'I' || ch == 'l' || ch == '|')) sb.append('1');
+            else sb.append(ch);
+        }
+        return sb.toString();
+    }
+
+    private static List<Anchor> findStudentColAnchors(List<OcrToken> tokens, int maxHeaderY, int imgW) {
+        List<OcrToken> headerCandidates = new ArrayList<>();
+        for (OcrToken t : tokens) {
+            if (t.cy() > maxHeaderY) continue;
+            String norm = normalizeStudentTimeText(t.text);
+            if (RANGE_HOUR_PATTERN.matcher(norm).find() || TIME_HHMM_PATTERN.matcher(norm).find()) {
+                headerCandidates.add(new OcrToken(norm, t.box));
+            }
+        }
+        if (headerCandidates.isEmpty()) return new ArrayList<>();
+
+        Collections.sort(headerCandidates, Comparator.comparingInt(OcrToken::cx));
+        List<List<OcrToken>> colGroups = new ArrayList<>();
+        // Wider cluster threshold keeps stacked/paired "09:00" & "09:50" in the SAME column!
+        int clusterThresh = Math.max(28, imgW / 18);
+        for (OcrToken t : headerCandidates) {
+            boolean placed = false;
+            for (List<OcrToken> g : colGroups) {
+                if (Math.abs(g.get(0).cx() - t.cx()) <= clusterThresh) {
+                    g.add(t);
+                    placed = true;
+                    break;
+                }
+            }
+            if (!placed) {
+                List<OcrToken> g = new ArrayList<>();
+                g.add(t);
+                colGroups.add(g);
+            }
+        }
+
+        List<Anchor> anchors = new ArrayList<>();
+        int lastStartMin = -1;
+        for (List<OcrToken> g : colGroups) {
+            Collections.sort(g, Comparator.comparingInt(OcrToken::cy).thenComparingInt(OcrToken::cx));
+            StringBuilder sb = new StringBuilder();
+            int avgX = 0;
+            for (OcrToken l : g) {
+                sb.append(l.text).append(' ');
+                avgX += l.cx();
+            }
+            avgX /= g.size();
+            List<int[]> multiRanges = parseStudentTimeRanges(sb.toString().trim(), lastStartMin);
+            for (int rIdx = 0; rIdx < multiRanges.size(); rIdx++) {
+                int[] range = multiRanges.get(rIdx);
+                int estX;
+                if (multiRanges.size() == 1) {
+                    estX = avgX;
+                } else {
+                    int minLeft = Integer.MAX_VALUE, maxRight = 0;
+                    for (OcrToken l : g) {
+                        minLeft = Math.min(minLeft, l.box.left);
+                        maxRight = Math.max(maxRight, l.box.right);
+                    }
+                    estX = minLeft + (int) ((rIdx + 0.5f) * (maxRight - minLeft) / multiRanges.size());
+                }
+                anchors.add(new Anchor(range[0], range[1], estX));
+                lastStartMin = range[0];
+            }
+        }
+
+        Collections.sort(anchors, Comparator.comparingInt(a -> a.pos));
+        Map<Integer, Anchor> dedup = new LinkedHashMap<>();
+        for (Anchor a : anchors) {
+            int hourKey = a.value / 60;
+            if (!dedup.containsKey(hourKey)) dedup.put(hourKey, a);
+        }
+        return new ArrayList<>(dedup.values());
+    }
+
+    private static List<int[]> parseStudentTimeRanges(String raw, int prevStartMin) {
+        List<int[]> out = new ArrayList<>();
+        // 1) Explicit hyphenated HH:MM - HH:MM pairs first (exact SIS Portal format!)
+        Pattern pairPat = Pattern.compile("(\\d{1,2})[:.](\\d{2})\\s*(AM|PM)?\\s*(?:[-–—]+|\\bto\\b)\\s*(\\d{1,2})[:.](\\d{2})\\s*(AM|PM)?", Pattern.CASE_INSENSITIVE);
+        Matcher mp = pairPat.matcher(raw);
+        int runningPrev = prevStartMin;
+        while (mp.find()) {
+            int h1 = Integer.parseInt(mp.group(1)), m1 = Integer.parseInt(mp.group(2));
+            String mer1 = mp.group(3);
+            int h2 = Integer.parseInt(mp.group(4)), m2 = Integer.parseInt(mp.group(5));
+            String mer2 = mp.group(6);
+            if (h1 > 23 || m1 > 59 || h2 > 23 || m2 > 59) continue;
+
+            if (mer1 != null) {
+                String up = mer1.toUpperCase(Locale.US);
+                if (up.equals("PM") && h1 < 12) h1 += 12;
+                if (up.equals("AM") && h1 == 12) h1 = 0;
+            } else if (mer2 != null && mer2.equalsIgnoreCase("PM") && h1 >= 1 && h1 <= 11 && h1 < 12) {
+                if (h1 <= h2 || h1 <= 7) h1 += 12;
+            } else if (h1 >= 1 && h1 <= 6) {
+                h1 += 12;
+            } else if (runningPrev >= 12 * 60 && h1 >= 1 && h1 <= 7) {
+                h1 += 12;
+            }
+
+            if (mer2 != null) {
+                String up = mer2.toUpperCase(Locale.US);
+                if (up.equals("PM") && h2 < 12) h2 += 12;
+                if (up.equals("AM") && h2 == 12) h2 = 0;
+            } else if (h2 >= 1 && h2 <= 7) {
+                h2 += 12;
+            }
+
+            int s = h1 * 60 + m1;
+            int e = h2 * 60 + m2;
+            if (s % 60 == 50 && m1 == 50) {
+                // Keep real non-:00 slot if it's a valid 45-55 min period (e.g. 12:50-01:40)
+                if (!(e - s >= 40 && e - s <= 55)) s = (s / 60 + 1) * 60;
+            }
+            if (e <= s) e = s + 50;
+            if (e - s == 60 && s % 60 == 0 && e % 60 == 0) e = s + 50;
+            out.add(new int[]{s, e});
+            runningPrev = s;
+        }
+        if (!out.isEmpty()) return out;
+
+        // 2) Loose single/stacked HH:MM tokens — preserve consecutive :00 start times (never drop 10:00!)
+        Matcher mTime = TIME_HHMM_PATTERN.matcher(raw);
+        List<Integer> times = new ArrayList<>();
+        while (mTime.find()) {
+            int h = Integer.parseInt(mTime.group(1));
+            int min = Integer.parseInt(mTime.group(2));
+            String mer = mTime.group(3);
+            if (h > 23 || min > 59) continue;
+            if (mer != null) {
+                String up = mer.toUpperCase(Locale.US);
+                if (up.equals("PM") && h < 12) h += 12;
+                if (up.equals("AM") && h == 12) h = 0;
+            } else if (h >= 1 && h <= 6) {
+                h += 12;
+            } else if (runningPrev >= 12 * 60 && h >= 1 && h <= 7) {
+                h += 12;
+            }
+            times.add(h * 60 + min);
+        }
+        if (!times.isEmpty()) {
+            int i = 0;
+            while (i < times.size()) {
+                int s = times.get(i);
+                // Skip stray trailing ":50" at the very start of a column
+                if (out.isEmpty() && s % 60 == 50 && times.size() > 1) {
+                    i++;
+                    continue;
+                }
+                if (i + 1 < times.size()) {
+                    int nxt = times.get(i + 1);
+                    // Real start->end pair (e.g. 09:00 -> 09:50 or 09:00 -> 09:45)
+                    if (nxt > s && nxt - s >= 35 && nxt - s <= 58) {
+                        out.add(new int[]{s, nxt});
+                        i += 2;
+                        continue;
+                    }
+                    // Two consecutive :00 start times (09:00, 10:00) -> keep BOTH as separate periods!
+                    if (s % 60 == 0 && nxt % 60 == 0 && nxt - s == 60) {
+                        out.add(new int[]{s, s + 50});
+                        i++;
+                        continue;
+                    }
+                }
+                if (s % 60 == 50) s = (s / 60 + 1) * 60;
+                out.add(new int[]{s, s + 50});
+                i++;
+            }
+            if (!out.isEmpty()) return out;
+        }
+
+        // 3) Fallback to simple hour ranges (e.g. "9-10", "12-1", "2-3")
+        return parseAllTimeRanges(raw);
+    }
+
+    /** Keeps the longest strictly increasing time sequence left-to-right to drop stray OCR outliers. */
+    private static List<Anchor> enforceMonotonicCols(List<Anchor> anchors) {
+        if (anchors.size() <= 2) return anchors;
+        int n = anchors.size();
+        int[] dp = new int[n];
+        int[] prev = new int[n];
+        int bestLen = 0, bestEnd = 0;
+        for (int i = 0; i < n; i++) {
+            dp[i] = 1;
+            prev[i] = -1;
+            for (int j = 0; j < i; j++) {
+                if (anchors.get(i).value > anchors.get(j).value && dp[j] + 1 > dp[i]) {
+                    dp[i] = dp[j] + 1;
+                    prev[i] = j;
+                }
+            }
+            if (dp[i] > bestLen) {
+                bestLen = dp[i];
+                bestEnd = i;
+            }
+        }
+        List<Anchor> lis = new ArrayList<>();
+        for (int cur = bestEnd; cur != -1; cur = prev[cur]) lis.add(anchors.get(cur));
+        Collections.reverse(lis);
+        return lis;
     }
 
     private static List<Anchor> findRowAnchors(List<OcrToken> words, List<OcrToken> lines, int imgW) {

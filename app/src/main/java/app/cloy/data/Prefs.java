@@ -22,7 +22,7 @@ public class Prefs {
     private static final String KEY_MIGRATED_50MIN = "migrated_50min_v24";
     private static final String KEY_SKIP_DATE = "skip_classes_date_iso";
     private static final String KEY_SKIP_KEYS = "skip_classes_keys";
-    private static final String KEY_TOUR_SEEN = "spotlight_tour_seen_v31";
+    private static final String KEY_TOUR_SEEN = "spotlight_tour_seen_v32";
     private static final String KEY_WIDGET_TIP_DISMISSED = "widget_tip_dismissed_v24";
     private static final String KEY_OEM_BANNER_DISMISSED = "oem_banner_dismissed_v24";
 

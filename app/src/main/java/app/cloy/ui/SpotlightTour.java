@@ -45,8 +45,8 @@ public final class SpotlightTour {
 
     private SpotlightTour() {}
 
-    public static void show(Activity activity, List<Step> rawSteps) {
-        if (activity == null || activity.isFinishing() || active) return;
+    public static boolean show(Activity activity, List<Step> rawSteps) {
+        if (activity == null || activity.isFinishing() || active) return false;
         List<Step> steps = new ArrayList<>();
         for (Step s : rawSteps) {
             if (s != null && s.target != null && s.target.isShown()
@@ -54,10 +54,10 @@ public final class SpotlightTour {
                 steps.add(s);
             }
         }
-        if (steps.isEmpty()) return;
+        if (steps.isEmpty()) return false;
 
         ViewGroup root = activity.findViewById(android.R.id.content);
-        if (root == null) return;
+        if (root == null) return false;
 
         Prefs prefs = new Prefs(activity);
         active = true;
@@ -206,6 +206,7 @@ public final class SpotlightTour {
         root.addView(overlay);
         overlay.animate().alpha(1f).setDuration(180).start();
         overlay.post(renderStep[0]);
+        return true;
     }
 
     private static final class ScrimView extends View {
