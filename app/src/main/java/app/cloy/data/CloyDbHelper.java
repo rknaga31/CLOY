@@ -143,6 +143,20 @@ public class CloyDbHelper extends SQLiteOpenHelper {
         getWritableDatabase().delete(T_CLASSES, null, null);
     }
 
+    /** Full factory reset for Logout: wipes classes and restores default 76-day calendar. */
+    public void resetAllData() {
+        SQLiteDatabase db = getWritableDatabase();
+        db.beginTransaction();
+        try {
+            db.delete(T_CLASSES, null, null);
+            db.delete(T_CALENDAR, null, null);
+            seedDefaultCalendar(db);
+            db.setTransactionSuccessful();
+        } finally {
+            db.endTransaction();
+        }
+    }
+
     /** One-time safe v2.4 migration: converts exact 60-min :00-:00 rows to real 50-min periods. */
     public int migrateExactHourPeriodsTo50Min() {
         SQLiteDatabase db = getWritableDatabase();

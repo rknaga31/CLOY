@@ -326,6 +326,17 @@ public class SettingsFragment extends Fragment {
                 });
         content.addView(remCard);
 
+        addSectionLabel(content, "RESET", 14);
+        LinearLayout logoutCard = createCardGroup();
+        addSheetRow(logoutCard, R.drawable.ic_trash, false,
+                "Log out",
+                "Clear all data and start fresh",
+                true, false, () -> {
+                    dialog.dismiss();
+                    confirmLogout();
+                });
+        content.addView(logoutCard);
+
         dialog.show();
     }
 
@@ -383,6 +394,29 @@ public class SettingsFragment extends Fragment {
                 });
         content.addView(card);
         dialog.show();
+    }
+
+    private void confirmLogout() {
+        new MaterialAlertDialogBuilder(requireContext(), R.style.Theme_CLOY_Dialog)
+                .setTitle("Log out & start fresh?")
+                .setMessage("Clears your name, profile, timetable, reminders, and settings. CLOY will restart like a new app.")
+                .setNegativeButton("Cancel", null)
+                .setPositiveButton("Log out", (d, w) -> {
+                    android.content.Context ctx = requireContext().getApplicationContext();
+                    AlarmScheduler.cancelAll(ctx);
+                    CloyDbHelper.get(ctx).resetAllData();
+                    prefs.clearAll();
+                    ctx.getSharedPreferences("cloy_devnote_prefs", android.content.Context.MODE_PRIVATE)
+                            .edit().clear().commit();
+                    CloyApp.applyTheme("light");
+                    CloyWidgetProvider.updateAll(ctx);
+
+                    Intent restart = new Intent(ctx, SplashActivity.class);
+                    restart.setFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_CLEAR_TASK);
+                    startActivity(restart);
+                    if (getActivity() != null) getActivity().finish();
+                })
+                .show();
     }
 
     private void confirmClearTimetable() {

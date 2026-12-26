@@ -1,8 +1,10 @@
 package app.cloy.devnote;
 
+import android.content.Intent;
 import android.graphics.Color;
 import android.graphics.Typeface;
 import android.graphics.drawable.GradientDrawable;
+import android.net.Uri;
 import android.os.Build;
 import android.os.Bundle;
 import android.util.TypedValue;
@@ -17,6 +19,7 @@ import android.widget.FrameLayout;
 import android.widget.ImageView;
 import android.widget.LinearLayout;
 import android.widget.TextView;
+import android.widget.Toast;
 
 import androidx.appcompat.app.AppCompatActivity;
 import androidx.core.graphics.Insets;
@@ -35,30 +38,26 @@ import app.cloy.ui.CloyTheme;
 public class DeveloperNoteActivity extends AppCompatActivity {
     private static final String[][] CHAPTERS = new String[][]{
             {
-                    "CH. I · THE MOMENT",
-                    "A quiet request in class",
-                    "The semester had just shifted to Day Orders. One morning, a faculty member looked at the CR and said softly — “If I ever lose track of my next class, just call me.” That one moment stayed with me.",
-                    "1 / 4"
-            },
-            {
-                    "CH. II · THE CORRIDOR",
-                    "Where the signal fades",
-                    "A friend kept his laptop awake in his hostel room all day just to reach his schedule remotely. Not everyone has a spare laptop — and inside the 8th Block, signal vanishes anyway. So the answer had to live offline.",
-                    "2 / 4"
-            },
-            {
-                    "CH. III · THE SPARK",
+                    "CH. I · THE SPARK",
                     "Why keep it only for me?",
                     "Checking one screenshot for your period and another for your room every morning got tiring fast. I had already automated my own alerts with personal notes — then asked: why not give everyone that same calm?",
-                    "3 / 4"
+                    "1 / 3"
             },
             {
-                    "CH. IV · THE BELIEF",
+                    "CH. II · THE BELIEF",
                     "Stay hungry. Stay foolish.",
                     "Cloy was crafted quietly — no noise, no accounts, no tracking. Just honest, simple craft built for the little moments that deserve clarity so people can focus on what actually matters.",
-                    "4 / 4"
+                    "2 / 3"
+            },
+            {
+                    "CH. III · CONTRIBUTE",
+                    "Build Cloy with me",
+                    "Have an idea, spotted a bug, or want to contribute code or design? Reach out anytime — every thoughtful suggestion helps make Cloy better for everyone.",
+                    "3 / 3"
             }
     };
+    private static final String CONTACT_EMAIL = "nagaabisheik.r@gmail.com";
+    private static final String GITHUB_URL = "https://github.com/rknaga31/CLOY";
 
     private StarSkyView skyView;
     private View[] cards = new View[CHAPTERS.length];
@@ -461,6 +460,31 @@ public class DeveloperNoteActivity extends AppCompatActivity {
                 card.addView(eyebrow);
                 card.addView(title);
                 card.addView(body);
+
+                // Chapter 3: Email & GitHub buttons for feedback / contributors
+                if (i == CHAPTERS.length - 1) {
+                    LinearLayout actionRow = new LinearLayout(DeveloperNoteActivity.this);
+                    actionRow.setOrientation(LinearLayout.HORIZONTAL);
+                    actionRow.setGravity(Gravity.CENTER);
+                    LinearLayout.LayoutParams arp = new LinearLayout.LayoutParams(
+                            ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+                    arp.bottomMargin = dp(12);
+                    actionRow.setLayoutParams(arp);
+
+                    TextView btnMail = makeChapterBtn("Email", true);
+                    btnMail.setOnClickListener(v -> openEmail());
+                    TextView btnGh = makeChapterBtn("GitHub", false);
+                    btnGh.setOnClickListener(v -> openGitHub());
+
+                    LinearLayout.LayoutParams ml = new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f);
+                    ml.rightMargin = dp(6);
+                    LinearLayout.LayoutParams gl = new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f);
+                    gl.leftMargin = dp(6);
+                    actionRow.addView(btnMail, ml);
+                    actionRow.addView(btnGh, gl);
+                    card.addView(actionRow);
+                }
+
                 card.addView(foot);
 
                 card.setOnClickListener(v -> {
@@ -478,6 +502,48 @@ public class DeveloperNoteActivity extends AppCompatActivity {
             }
 
             return deck;
+        }
+    }
+
+    private TextView makeChapterBtn(String label, boolean primary) {
+        TextView tv = new TextView(this);
+        tv.setText(label);
+        tv.setGravity(Gravity.CENTER);
+        tv.setTextSize(TypedValue.COMPLEX_UNIT_SP, 12f);
+        tv.setTypeface(null, Typeface.BOLD);
+        tv.setPadding(dp(12), dp(9), dp(12), dp(9));
+        GradientDrawable gd = new GradientDrawable();
+        gd.setCornerRadius(dp(999));
+        if (primary) {
+            gd.setColor(accentColor);
+            tv.setTextColor(Color.parseColor("#06101F"));
+        } else {
+            gd.setColor(Color.argb(38, 255, 255, 255));
+            gd.setStroke(dp(1), Color.argb(85, 255, 255, 255));
+            tv.setTextColor(Color.WHITE);
+        }
+        tv.setBackground(gd);
+        tv.setClickable(true);
+        tv.setFocusable(true);
+        return tv;
+    }
+
+    private void openEmail() {
+        try {
+            Intent mail = new Intent(Intent.ACTION_SENDTO);
+            mail.setData(Uri.parse("mailto:" + CONTACT_EMAIL));
+            mail.putExtra(Intent.EXTRA_SUBJECT, "CLOY Feedback / Contribute");
+            startActivity(Intent.createChooser(mail, "Email developer"));
+        } catch (Exception e) {
+            Toast.makeText(this, "Mail: " + CONTACT_EMAIL, Toast.LENGTH_LONG).show();
+        }
+    }
+
+    private void openGitHub() {
+        try {
+            startActivity(new Intent(Intent.ACTION_VIEW, Uri.parse(GITHUB_URL)));
+        } catch (Exception e) {
+            Toast.makeText(this, GITHUB_URL, Toast.LENGTH_LONG).show();
         }
     }
 

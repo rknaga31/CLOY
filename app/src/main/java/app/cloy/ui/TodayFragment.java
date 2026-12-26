@@ -325,6 +325,7 @@ public class TodayFragment extends Fragment {
             heroEmptyActions.setVisibility(View.VISIBLE);
             tvScheduleHeading.setText("Today's Schedule");
             tvClassCount.setText("");
+            maybeShowStartGuide(true, isHolidayToday);
             return;
         }
 
@@ -501,48 +502,48 @@ public class TodayFragment extends Fragment {
             cardWidgetTip.setVisibility(View.GONE);
         }
 
-        // One-time 3-tap Spotlight Tour right after first timetable save (only on real working Today view)
-        if (!prefs.isTourSeen() && getView() != null && getActivity() != null) {
-            View root = getView();
-            final boolean isHol = isHolidayToday;
-            root.post(() -> {
-                if (!isAdded() || getActivity() == null) return;
-                View qrBtn = root.findViewById(R.id.btnTodayQr);
-                View muteBtn = root.findViewById(R.id.btnMuteToday);
-                View heroCard = root.findViewById(R.id.cardHero);
-                View firstCard = todayListContainer.getChildCount() > 0 ? todayListContainer.getChildAt(0) : heroCard;
-                View calTab = getActivity().findViewById(R.id.nav_calendar);
-                View setTab = getActivity().findViewById(R.id.nav_settings);
+        // One-time Step 1 → Step 2 → Step 3 start guide for both Student & Faculty
+        maybeShowStartGuide(false, isHolidayToday);
+    }
 
-                String cardStepTitle = isHol ? "Tap any class to edit" : "Hold any class to skip today";
-                String cardStepBody = isHol
-                        ? "Tap any class card to edit times or set its room — plus add the CLOY Home Widget!"
-                        : (prefs.isFaculty()
-                                ? "Long-press a class card to skip it for today only — stays saved for next week."
-                                : "Long-press any class to skip today only — plus add the CLOY Home Widget!");
+    private void maybeShowStartGuide(boolean isEmpty, boolean isHol) {
+        if (!isAdded() || getView() == null || getActivity() == null) return;
+        Prefs prefs = new Prefs(requireContext());
+        if (prefs.isTourSeen()) return;
+        View root = getView();
+        root.post(() -> {
+            if (!isAdded() || getActivity() == null || prefs.isTourSeen()) return;
+            View qrBtn = root.findViewById(R.id.btnTodayQr);
+            View shareBtn = root.findViewById(R.id.btnShareApp);
+            View heroCard = root.findViewById(R.id.cardHero);
+            View ttTab = getActivity().findViewById(R.id.nav_timetable);
+            View firstCard = (!isEmpty && todayListContainer.getChildCount() > 0)
+                    ? todayListContainer.getChildAt(0) : ttTab;
+            View setTab = getActivity().findViewById(R.id.nav_settings);
 
-                List<SpotlightTour.Step> steps = new ArrayList<>();
-                if (prefs.isFaculty()) {
-                    View muteTarget = (muteBtn != null && muteBtn.isShown()) ? muteBtn : heroCard;
-                    steps.add(new SpotlightTour.Step(muteTarget,
-                            "Mute today in 1 tap",
-                            "Tap 'No class?' to pause today's alerts silently without deleting anything."));
-                    steps.add(new SpotlightTour.Step(firstCard, cardStepTitle, cardStepBody));
-                    steps.add(new SpotlightTour.Step(setTab,
-                            "Reminders & privacy",
-                            "Test your room alerts here. Works without internet and keeps your schedule private."));
-                } else {
-                    steps.add(new SpotlightTour.Step(qrBtn,
-                            "Share via QR",
-                            "Friends scan once to get your full timetable — works 100% offline."));
-                    steps.add(new SpotlightTour.Step(calTab,
-                            "76-day Day Order synced",
-                            "DO 1–5, holidays & exams are already built in — no checking SIS daily."));
-                    steps.add(new SpotlightTour.Step(firstCard, cardStepTitle, cardStepBody));
-                }
-                SpotlightTour.show(getActivity(), steps);
-            });
-        }
+            View shareTarget = (qrBtn != null && qrBtn.isShown()) ? qrBtn
+                    : (shareBtn != null && shareBtn.isShown() ? shareBtn : heroCard);
+            View editTarget = (firstCard != null && firstCard.isShown()) ? firstCard : heroCard;
+
+            prefs.setTourSeen(true);
+            List<SpotlightTour.Step> steps = new ArrayList<>();
+            steps.add(new SpotlightTour.Step(shareTarget,
+                    "Step 1 · Share",
+                    prefs.isFaculty()
+                            ? "Tap here anytime to back up or share your timetable offline via QR."
+                            : "Tap here to share your timetable with friends offline via QR."));
+            steps.add(new SpotlightTour.Step(editTarget,
+                    "Step 2 · Edit",
+                    isEmpty
+                            ? "Once you add classes, tap any class here to edit its room or time — or manage it in Timetable."
+                            : (isHol
+                                    ? "Tap any class card to edit its time or room number anytime."
+                                    : "Tap a class card to edit its room or time, or hold to skip just today.")));
+            steps.add(new SpotlightTour.Step(setTab,
+                    "Step 3 · Reminders & Note",
+                    "Manage reminders, theme, Account, Log out, and the Developer's Note here."));
+            SpotlightTour.show(getActivity(), steps);
+        });
     }
 
     private boolean isAggressiveBatteryOem() {
