@@ -43,13 +43,14 @@
             android:fontFeatureSettings="tnum" />
     </LinearLayout>
 
-    <!-- Razor 1dp vertical hairline -->
-    <View
+    <!-- Razor 1dp vertical hairline (ImageView required: View is blocked in RemoteViews) -->
+    <ImageView
         android:id="@+id/widgetDivider"
         android:layout_width="1dp"
         android:layout_height="52dp"
         android:layout_marginEnd="16dp"
-        android:background="@color/cloy_border_strong" />
+        android:background="@color/cloy_border_strong"
+        android:contentDescription="@null" />
 
     <!-- D1 Swiss Split Right: tracked eyebrow / Course code / time & section -->
     <LinearLayout

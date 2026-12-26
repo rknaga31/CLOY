@@ -39,11 +39,14 @@ public final class NotificationHelper {
     }
 
     public static boolean canPostNotifications(Context ctx) {
+        if (!NotificationManagerCompat.from(ctx).areNotificationsEnabled()) {
+            return false;
+        }
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
             return ContextCompat.checkSelfPermission(ctx, android.Manifest.permission.POST_NOTIFICATIONS)
                     == PackageManager.PERMISSION_GRANTED;
         }
-        return NotificationManagerCompat.from(ctx).areNotificationsEnabled();
+        return true;
     }
 
     /**

@@ -2,7 +2,7 @@
 
 # CLOY
 
-**A simple, 100% offline timetable, widget & class reminder app for students and faculty.**
+**A simple, 100% offline timetable, home widget & class reminder app for students and faculty.**
 
 <br />
 
@@ -14,17 +14,44 @@
 
 **[Direct Download: `CLOY-v2.5.apk`](https://github.com/rknaga31/CLOY/releases/latest)** · Android 8.0+ · ~44.6 MB · **Free & No Login**
 
+<br />
+
+<img src="docs/images/cloy-hero.png" alt="CLOY App Preview — Today, Timetable & Calendar" width="100%" />
+
 </div>
 
 ---
 
-## Why Use CLOY? *(Students)*
+## For Students
 
-- **Share via QR** — One scan shares your full timetable with classmates (works offline).
-- **76-day Day Order synced** — Even Sem 2026–27 (`DO 1–5`), holidays, exams & events built in.
-- **Clean class alerts + Home Widget** — Shows your course code and room right before class starts.
-- **Snap once, no cropping** — Upload your SIS Portal + colored Excel sheet. CLOY reads 50-min periods automatically.
-- **Zero internet needed** — Works in every corridor, basement & Airplane Mode.
+<img src="docs/images/cloy-student-flow.png" alt="CLOY For Students — SIS + Excel mapping & Offline QR Share" width="100%" />
+
+- **Upload SIS + Excel** — Your SIS Portal sets the exact registered periods; your colored Excel sheet fills in the room numbers automatically.
+- **Clear Missing-Room Alerts** — If any venue is missing, CLOY highlights **Set venue** so you can update every slot of that course in one tap.
+- **Share via Offline QR** — Friends scan once to get the full timetable (or paste a share code) — zero internet needed.
+- **76-Day Day Order Synced** — Even Sem 2026–27 (`DO 1–5`), holidays, exams & fee deadline reminders are built in.
+- **Edit or Skip Anytime** — Tap any class to edit or **long-press to skip just today** without deleting it from your weekly schedule.
+
+---
+
+## For Faculty
+
+<img src="docs/images/cloy-faculty-flow.png" alt="CLOY For Faculty — Single-sheet import, 1-tap mute & offline privacy" width="100%" />
+
+- **Single-Sheet Import** — Upload just **1 timetable screenshot**. CLOY reads course code, section/class (`PG1`, `25S07`), and exact room (`8501-A`, `DSP Lab 325`).
+- **1-Tap "No class?" Mute** — Pause today's alerts silently without deleting your weekly timetable.
+- **Offline QR Backup** — Save or restore your schedule on a new phone anytime with no internet.
+- **Day Order Calendar Built In** — Instantly see `DO 1–5`, holidays, and exam weeks without checking circulars.
+
+---
+
+## Home Widget & Smart Room Alerts
+
+<img src="docs/images/cloy-widget-notif.png" alt="CLOY Home Screen Widget and Room Alert Notification" width="100%" />
+
+- **Home Screen Widget (4×2)** — Long-press your home screen → **Widgets → CLOY** to keep your ongoing or next room always visible.
+- **Clean Room Alert Notifications** — Shows your room number, course code, and timing before class starts, even with the screen locked.
+- **Two Calm Themes** — Switch anytime between **Aurora Calm** and **Sunset Coral**, in **Light** or **Dark** mode.
 
 ---
 
@@ -32,18 +59,17 @@
 
 - **No `INTERNET` permission** — CLOY literally cannot send your timetable or data anywhere.
 - **No login, passwords, or API keys** — Never asks for your college portal password or phone number.
-- **Optional `CAMERA` permission (QR scan only)** — Only requested if you tap **Scan with Camera**; never used on launch. *(You can also pick a QR screenshot with zero camera access.)*
+- **Optional `CAMERA` permission (QR scan only)** — Only requested if you tap **Snap QR Photo**; never used on launch. *(You can also pick a QR screenshot with zero camera access.)*
 - **No contacts, SMS, mic, or location** — Cloud backup is disabled (`allowBackup="false"`).
 - **On-device scanning** — Uses bundled Google ML Kit OCR + offline ZXing QR directly on your phone.
 - **Virus checked** — Scanned with **Microsoft Windows Defender** (`0 threats found`).
 - **Open source** — Anyone can inspect or build the complete source code in this repository.
 
 > **Install note:** Because CLOY is shared directly on GitHub (not the Play Store), Android may show a normal *"Unknown developer / More details → Install anyway"* prompt. You can verify your download anytime using the checksum below.
-> **Camera note (for Faculty & Staff):** `CAMERA` is **optional** and requested only if someone taps **Snap QR Photo** to scan a timetable QR — never on launch. You can also import a QR screenshot with zero camera access.
 
 ```text
 SHA-256 (CLOY-v2.5.apk):
-27DF33C07EC23A8F02444456623F514AB36078CE39FE2D9C7622FFF7F66AF4EC
+C9B01A6B2F0007282547A9A6A4253EF903434D491094280ABA9D6479FDCE4A37
 ```
 
 ---
