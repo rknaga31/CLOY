@@ -8,7 +8,9 @@ import android.os.Bundle;
 import android.util.TypedValue;
 import android.view.Gravity;
 import android.view.MotionEvent;
+import android.view.VelocityTracker;
 import android.view.View;
+import android.view.ViewConfiguration;
 import android.view.ViewGroup;
 import android.view.animation.DecelerateInterpolator;
 import android.widget.FrameLayout;
@@ -139,6 +141,7 @@ public class DeveloperNoteActivity extends AppCompatActivity {
         topBar.addView(headerTitle);
         topBar.addView(brand);
         content.addView(topBar);
+        CloyWordmarkEasterEgg.attach(this, brand, skyView);
 
         // Center Horizontal Peek Carousel (NO Next / Back buttons!)
         FrameLayout centerWrap = new FrameLayout(this);
@@ -156,7 +159,7 @@ public class DeveloperNoteActivity extends AppCompatActivity {
                 ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT, Gravity.CENTER));
 
         PeekCarouselLayout peekStage = new PeekCarouselLayout();
-        FrameLayout deck = peekStage.buildDeck(sunset);
+        SwipeDeckLayout deck = peekStage.buildDeck(sunset);
         carouselHolder.addView(deck);
 
         // Constellation dots
@@ -242,19 +245,23 @@ public class DeveloperNoteActivity extends AppCompatActivity {
             float scale = 1f - abs * 0.11f;
             float alpha = Math.max(0.32f, 1f - abs * 0.45f);
             float rot = Math.max(-5f, Math.min(5f, dist * 3.8f));
+            float z = dp(Math.max(0, Math.round(10f - abs * 6f)));
 
             if (animate) {
                 card.animate().cancel();
+                card.setTranslationZ(z);
                 card.animate()
                         .x(targetX)
                         .scaleX(scale)
                         .scaleY(scale)
                         .rotation(rot)
                         .alpha(alpha)
-                        .setDuration(380L)
+                        .setDuration(340L)
                         .setInterpolator(new DecelerateInterpolator(1.6f))
                         .start();
             } else {
+                card.animate().cancel();
+                card.setTranslationZ(z);
                 card.setX(targetX);
                 card.setScaleX(scale);
                 card.setScaleY(scale);
@@ -274,15 +281,115 @@ public class DeveloperNoteActivity extends AppCompatActivity {
         }
     }
 
-    private final class PeekCarouselLayout {
+    private final class SwipeDeckLayout extends FrameLayout {
+        private final int touchSlop;
         private float downX = 0f;
+        private float downY = 0f;
         private float lastDx = 0f;
         private boolean dragging = false;
+        private VelocityTracker vt;
 
-        FrameLayout buildDeck(boolean sunset) {
-            FrameLayout deck = new FrameLayout(DeveloperNoteActivity.this);
-            deck.setClipChildren(false);
-            deck.setClipToPadding(false);
+        SwipeDeckLayout() {
+            super(DeveloperNoteActivity.this);
+            setClipChildren(false);
+            setClipToPadding(false);
+            touchSlop = ViewConfiguration.get(getContext()).getScaledTouchSlop();
+        }
+
+        @Override
+        public boolean onInterceptTouchEvent(MotionEvent ev) {
+            switch (ev.getActionMasked()) {
+                case MotionEvent.ACTION_DOWN:
+                    downX = ev.getX();
+                    downY = ev.getY();
+                    lastDx = 0f;
+                    dragging = false;
+                    if (vt == null) vt = VelocityTracker.obtain();
+                    else vt.clear();
+                    vt.addMovement(ev);
+                    return false;
+                case MotionEvent.ACTION_MOVE:
+                    if (vt != null) vt.addMovement(ev);
+                    float dx = ev.getX() - downX;
+                    float dy = ev.getY() - downY;
+                    if (Math.abs(dx) > touchSlop && Math.abs(dx) > Math.abs(dy)) {
+                        dragging = true;
+                        lastDx = dx;
+                        if (getParent() != null) getParent().requestDisallowInterceptTouchEvent(true);
+                        return true;
+                    }
+                    return false;
+                case MotionEvent.ACTION_UP:
+                case MotionEvent.ACTION_CANCEL:
+                    dragging = false;
+                    recycleVelocity();
+                    return false;
+            }
+            return false;
+        }
+
+        @Override
+        public boolean onTouchEvent(MotionEvent ev) {
+            if (vt == null) vt = VelocityTracker.obtain();
+            vt.addMovement(ev);
+            switch (ev.getActionMasked()) {
+                case MotionEvent.ACTION_DOWN:
+                    downX = ev.getX();
+                    downY = ev.getY();
+                    lastDx = 0f;
+                    dragging = false;
+                    return true;
+                case MotionEvent.ACTION_MOVE:
+                    float dx = ev.getX() - downX;
+                    float dy = ev.getY() - downY;
+                    if (!dragging && Math.abs(dx) > touchSlop && Math.abs(dx) > Math.abs(dy)) {
+                        dragging = true;
+                        if (getParent() != null) getParent().requestDisallowInterceptTouchEvent(true);
+                    }
+                    if (dragging) {
+                        lastDx = dx;
+                        applyCarouselTransforms(dx, false);
+                    }
+                    return true;
+                case MotionEvent.ACTION_UP:
+                case MotionEvent.ACTION_CANCEL:
+                    if (dragging) {
+                        vt.computeCurrentVelocity(1000);
+                        float vx = vt.getXVelocity();
+                        int thresh = Math.max(dp(44), Math.round(cardW * 0.2f));
+                        if ((lastDx < -thresh || vx < -450f) && currentIdx < CHAPTERS.length - 1) {
+                            currentIdx++;
+                            skyView.spawnComet(skyView.getWidth() * 0.25f, skyView.getHeight() * 0.22f);
+                        } else if ((lastDx > thresh || vx > 450f) && currentIdx > 0) {
+                            currentIdx--;
+                            skyView.spawnComet(skyView.getWidth() * 0.25f, skyView.getHeight() * 0.22f);
+                        }
+                        animateCarouselTo(0f);
+                    }
+                    dragging = false;
+                    recycleVelocity();
+                    return true;
+            }
+            return super.onTouchEvent(ev);
+        }
+
+        private void recycleVelocity() {
+            if (vt != null) {
+                vt.recycle();
+                vt = null;
+            }
+        }
+
+        @Override
+        protected void onDetachedFromWindow() {
+            recycleVelocity();
+            super.onDetachedFromWindow();
+        }
+    }
+
+    private final class PeekCarouselLayout {
+        SwipeDeckLayout buildDeck(boolean sunset) {
+            SwipeDeckLayout deck = new SwipeDeckLayout();
             deck.setLayoutParams(new LinearLayout.LayoutParams(
                     ViewGroup.LayoutParams.MATCH_PARENT, dp(296)));
 
@@ -369,42 +476,6 @@ public class DeveloperNoteActivity extends AppCompatActivity {
                 cards[i] = card;
                 deck.addView(card, clp);
             }
-
-            deck.setOnTouchListener((v, ev) -> {
-                switch (ev.getActionMasked()) {
-                    case MotionEvent.ACTION_DOWN:
-                        downX = ev.getX();
-                        lastDx = 0f;
-                        dragging = false;
-                        return false;
-                    case MotionEvent.ACTION_MOVE:
-                        float dx = ev.getX() - downX;
-                        if (Math.abs(dx) > dp(8)) {
-                            dragging = true;
-                            lastDx = dx;
-                            applyCarouselTransforms(dx, false);
-                            return true;
-                        }
-                        return false;
-                    case MotionEvent.ACTION_UP:
-                    case MotionEvent.ACTION_CANCEL:
-                        if (dragging) {
-                            int thresh = dp(42);
-                            if (lastDx < -thresh && currentIdx < CHAPTERS.length - 1) {
-                                currentIdx++;
-                                skyView.spawnComet(skyView.getWidth() * 0.25f, skyView.getHeight() * 0.22f);
-                            } else if (lastDx > thresh && currentIdx > 0) {
-                                currentIdx--;
-                                skyView.spawnComet(skyView.getWidth() * 0.25f, skyView.getHeight() * 0.22f);
-                            }
-                            animateCarouselTo(0f);
-                            dragging = false;
-                            return true;
-                        }
-                        return false;
-                }
-                return false;
-            });
 
             return deck;
         }

@@ -200,290 +200,242 @@
             </LinearLayout>
         </LinearLayout>
 
-        <!-- ACCOUNT -->
-        <TextView
-            android:layout_width="wrap_content"
-            android:layout_height="wrap_content"
-            android:text="ACCOUNT"
-            android:textColor="@color/cloy_text_tertiary"
-            android:textSize="11sp"
-            android:textStyle="bold"
-            android:letterSpacing="0.08"
-            android:layout_marginStart="4dp"
-            android:layout_marginBottom="7dp" />
-
+        <!-- CLEAN FOLDER ROWS: Account, Timetable, CLOY -->
         <LinearLayout
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:background="@drawable/bg_card"
             android:orientation="vertical"
-            android:layout_marginBottom="18dp">
+            android:layout_marginBottom="16dp">
 
             <LinearLayout
-                android:id="@+id/rowName"
+                android:id="@+id/rowAccountFolder"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 android:background="@drawable/bg_row_ripple"
                 android:orientation="horizontal"
                 android:gravity="center_vertical"
                 android:paddingHorizontal="14dp"
-                android:paddingVertical="12dp"
+                android:paddingVertical="14dp"
                 android:clickable="true"
                 android:focusable="true">
-                <FrameLayout android:layout_width="34dp" android:layout_height="34dp" android:background="@drawable/bg_settings_icon" android:layout_marginEnd="12dp">
-                    <ImageView android:layout_width="18dp" android:layout_height="18dp" android:layout_gravity="center" android:src="@drawable/ic_person" android:contentDescription="@null" />
+                <FrameLayout
+                    android:layout_width="36dp"
+                    android:layout_height="36dp"
+                    android:background="@drawable/bg_settings_icon"
+                    android:layout_marginEnd="12dp">
+                    <ImageView
+                        android:layout_width="18dp"
+                        android:layout_height="18dp"
+                        android:layout_gravity="center"
+                        android:src="@drawable/ic_person"
+                        android:contentDescription="@null" />
                 </FrameLayout>
-                <LinearLayout android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1" android:orientation="vertical">
-                    <TextView android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="Your name" android:textColor="@color/cloy_text" android:textSize="14sp" android:textStyle="bold" />
-                    <TextView android:id="@+id/tvPrefName" android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="Not set" android:textColor="@color/cloy_text_secondary" android:textSize="11.5sp" android:layout_marginTop="1dp" />
+                <LinearLayout
+                    android:layout_width="0dp"
+                    android:layout_height="wrap_content"
+                    android:layout_weight="1"
+                    android:orientation="vertical">
+                    <TextView
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:text="Account"
+                        android:textColor="@color/cloy_text"
+                        android:textSize="14.5sp"
+                        android:textStyle="bold" />
+                    <TextView
+                        android:id="@+id/tvAccountSummary"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:text="Name, greeting, profile &amp; reminders"
+                        android:textColor="@color/cloy_text_secondary"
+                        android:textSize="11.5sp"
+                        android:layout_marginTop="1dp" />
                 </LinearLayout>
-                <ImageView android:layout_width="16dp" android:layout_height="16dp" android:src="@drawable/ic_chevron_right" android:contentDescription="Edit" />
+                <ImageView
+                    android:layout_width="16dp"
+                    android:layout_height="16dp"
+                    android:src="@drawable/ic_chevron_right"
+                    android:contentDescription="Open account" />
             </LinearLayout>
 
-            <View android:layout_width="match_parent" android:layout_height="1dp" android:layout_marginStart="60dp" android:layout_marginEnd="14dp" android:background="@color/cloy_border" />
+            <View
+                android:layout_width="match_parent"
+                android:layout_height="1dp"
+                android:layout_marginStart="62dp"
+                android:layout_marginEnd="14dp"
+                android:background="@color/cloy_border" />
 
             <LinearLayout
-                android:id="@+id/rowGreetingStyle"
+                android:id="@+id/rowTimetableFolder"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 android:background="@drawable/bg_row_ripple"
                 android:orientation="horizontal"
                 android:gravity="center_vertical"
                 android:paddingHorizontal="14dp"
-                android:paddingVertical="12dp"
+                android:paddingVertical="14dp"
                 android:clickable="true"
                 android:focusable="true">
-                <FrameLayout android:layout_width="34dp" android:layout_height="34dp" android:background="@drawable/bg_settings_icon" android:layout_marginEnd="12dp">
-                    <ImageView android:layout_width="18dp" android:layout_height="18dp" android:layout_gravity="center" android:src="@drawable/ic_info_circle" android:tint="@color/cloy_accent" android:contentDescription="@null" />
+                <FrameLayout
+                    android:layout_width="36dp"
+                    android:layout_height="36dp"
+                    android:background="@drawable/bg_settings_icon"
+                    android:layout_marginEnd="12dp">
+                    <ImageView
+                        android:layout_width="18dp"
+                        android:layout_height="18dp"
+                        android:layout_gravity="center"
+                        android:src="@drawable/ic_upload"
+                        android:tint="@color/cloy_accent"
+                        android:contentDescription="@null" />
                 </FrameLayout>
-                <LinearLayout android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1" android:orientation="vertical">
-                    <TextView android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="Greeting style" android:textColor="@color/cloy_text" android:textSize="14sp" android:textStyle="bold" />
-                    <TextView android:id="@+id/tvPrefGreeting" android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="Time-based (auto)" android:textColor="@color/cloy_text_secondary" android:textSize="11.5sp" android:layout_marginTop="1dp" />
+                <LinearLayout
+                    android:layout_width="0dp"
+                    android:layout_height="wrap_content"
+                    android:layout_weight="1"
+                    android:orientation="vertical">
+                    <TextView
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:text="Timetable"
+                        android:textColor="@color/cloy_text"
+                        android:textSize="14.5sp"
+                        android:textStyle="bold" />
+                    <TextView
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:text="Re-upload or clear timetable"
+                        android:textColor="@color/cloy_text_secondary"
+                        android:textSize="11.5sp"
+                        android:layout_marginTop="1dp" />
                 </LinearLayout>
-                <ImageView android:layout_width="16dp" android:layout_height="16dp" android:src="@drawable/ic_chevron_right" android:contentDescription="Edit" />
+                <ImageView
+                    android:layout_width="16dp"
+                    android:layout_height="16dp"
+                    android:src="@drawable/ic_chevron_right"
+                    android:contentDescription="Open timetable options" />
             </LinearLayout>
 
-            <View android:layout_width="match_parent" android:layout_height="1dp" android:layout_marginStart="60dp" android:layout_marginEnd="14dp" android:background="@color/cloy_border" />
+            <View
+                android:layout_width="match_parent"
+                android:layout_height="1dp"
+                android:layout_marginStart="62dp"
+                android:layout_marginEnd="14dp"
+                android:background="@color/cloy_border" />
 
             <LinearLayout
-                android:id="@+id/rowRole"
+                android:id="@+id/rowCloyFolder"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 android:background="@drawable/bg_row_ripple"
                 android:orientation="horizontal"
                 android:gravity="center_vertical"
                 android:paddingHorizontal="14dp"
-                android:paddingVertical="12dp"
+                android:paddingVertical="14dp"
                 android:clickable="true"
                 android:focusable="true">
-                <FrameLayout android:layout_width="34dp" android:layout_height="34dp" android:background="@drawable/bg_settings_icon" android:layout_marginEnd="12dp">
-                    <ImageView android:layout_width="18dp" android:layout_height="18dp" android:layout_gravity="center" android:src="@drawable/ic_nav_calendar" android:tint="@color/cloy_accent" android:contentDescription="@null" />
+                <FrameLayout
+                    android:layout_width="36dp"
+                    android:layout_height="36dp"
+                    android:background="@drawable/bg_settings_icon"
+                    android:layout_marginEnd="12dp">
+                    <ImageView
+                        android:layout_width="18dp"
+                        android:layout_height="18dp"
+                        android:layout_gravity="center"
+                        android:src="@drawable/ic_info_circle"
+                        android:tint="@color/cloy_accent"
+                        android:contentDescription="@null" />
                 </FrameLayout>
-                <LinearLayout android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1" android:orientation="vertical">
-                    <TextView android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="Profile" android:textColor="@color/cloy_text" android:textSize="14sp" android:textStyle="bold" />
-                    <TextView android:id="@+id/tvPrefRole" android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="Student" android:textColor="@color/cloy_text_secondary" android:textSize="11.5sp" android:layout_marginTop="1dp" />
+                <LinearLayout
+                    android:layout_width="0dp"
+                    android:layout_height="wrap_content"
+                    android:layout_weight="1"
+                    android:orientation="vertical">
+                    <TextView
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:text="CLOY"
+                        android:textColor="@color/cloy_text"
+                        android:textSize="14.5sp"
+                        android:textStyle="bold" />
+                    <TextView
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:text="Features, share &amp; feedback"
+                        android:textColor="@color/cloy_text_secondary"
+                        android:textSize="11.5sp"
+                        android:layout_marginTop="1dp" />
                 </LinearLayout>
-                <ImageView android:layout_width="16dp" android:layout_height="16dp" android:src="@drawable/ic_chevron_right" android:contentDescription="Edit" />
-            </LinearLayout>
-
-            <View android:layout_width="match_parent" android:layout_height="1dp" android:layout_marginStart="60dp" android:layout_marginEnd="14dp" android:background="@color/cloy_border" />
-
-            <LinearLayout
-                android:id="@+id/rowRemindersFolder"
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:background="@drawable/bg_row_ripple"
-                android:orientation="horizontal"
-                android:gravity="center_vertical"
-                android:paddingHorizontal="14dp"
-                android:paddingVertical="12dp"
-                android:clickable="true"
-                android:focusable="true">
-                <FrameLayout android:layout_width="34dp" android:layout_height="34dp" android:background="@drawable/bg_settings_icon" android:layout_marginEnd="12dp">
-                    <ImageView android:layout_width="18dp" android:layout_height="18dp" android:layout_gravity="center" android:src="@drawable/ic_notif_bell" android:tint="@color/cloy_accent" android:contentDescription="@null" />
-                </FrameLayout>
-                <LinearLayout android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1" android:orientation="vertical">
-                    <TextView android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="Reminders" android:textColor="@color/cloy_text" android:textSize="14sp" android:textStyle="bold" />
-                    <TextView android:id="@+id/tvRemindersSummary" android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="On · 10 min before" android:textColor="@color/cloy_text_secondary" android:textSize="11.5sp" android:layout_marginTop="1dp" />
-                </LinearLayout>
-                <ImageView android:layout_width="16dp" android:layout_height="16dp" android:src="@drawable/ic_chevron_right" android:contentDescription="Open reminders" />
+                <ImageView
+                    android:layout_width="16dp"
+                    android:layout_height="16dp"
+                    android:src="@drawable/ic_chevron_right"
+                    android:contentDescription="Open CLOY options" />
             </LinearLayout>
         </LinearLayout>
 
-        <!-- TIMETABLE -->
-        <TextView
-            android:layout_width="wrap_content"
-            android:layout_height="wrap_content"
-            android:text="TIMETABLE"
-            android:textColor="@color/cloy_text_tertiary"
-            android:textSize="11sp"
-            android:textStyle="bold"
-            android:letterSpacing="0.08"
-            android:layout_marginStart="4dp"
-            android:layout_marginBottom="7dp" />
-
+        <!-- DEVELOPER'S NOTE (separate priority card above the quote & signature) -->
         <LinearLayout
+            android:id="@+id/rowDeveloperNote"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:background="@drawable/bg_card"
-            android:orientation="vertical"
-            android:layout_marginBottom="18dp">
-
+            android:orientation="horizontal"
+            android:gravity="center_vertical"
+            android:paddingHorizontal="14dp"
+            android:paddingVertical="14dp"
+            android:layout_marginBottom="10dp"
+            android:clickable="true"
+            android:focusable="true">
+            <FrameLayout
+                android:layout_width="36dp"
+                android:layout_height="36dp"
+                android:background="@drawable/bg_settings_icon"
+                android:layout_marginEnd="12dp">
+                <TextView
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:layout_gravity="center"
+                    android:text="✦"
+                    android:textColor="@color/cloy_accent"
+                    android:textSize="16sp"
+                    android:textStyle="bold" />
+            </FrameLayout>
             <LinearLayout
-                android:id="@+id/rowReupload"
-                android:layout_width="match_parent"
+                android:layout_width="0dp"
                 android:layout_height="wrap_content"
-                android:background="@drawable/bg_row_ripple"
-                android:orientation="horizontal"
-                android:gravity="center_vertical"
-                android:paddingHorizontal="14dp"
-                android:paddingVertical="12dp"
-                android:clickable="true"
-                android:focusable="true">
-                <FrameLayout android:layout_width="34dp" android:layout_height="34dp" android:background="@drawable/bg_settings_icon" android:layout_marginEnd="12dp">
-                    <ImageView android:layout_width="18dp" android:layout_height="18dp" android:layout_gravity="center" android:src="@drawable/ic_upload" android:tint="@color/cloy_accent" android:contentDescription="@null" />
-                </FrameLayout>
-                <TextView android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1" android:text="Re-upload timetable" android:textColor="@color/cloy_text" android:textSize="14sp" android:textStyle="bold" />
-                <ImageView android:layout_width="16dp" android:layout_height="16dp" android:src="@drawable/ic_chevron_right" android:contentDescription="Re-upload" />
+                android:layout_weight="1"
+                android:orientation="vertical">
+                <TextView
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:text="Developer's Note"
+                    android:textColor="@color/cloy_text"
+                    android:textSize="14.5sp"
+                    android:textStyle="bold" />
+                <TextView
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:text="The story behind Cloy"
+                    android:textColor="@color/cloy_text_secondary"
+                    android:textSize="11.5sp"
+                    android:layout_marginTop="1dp" />
             </LinearLayout>
-
-            <View android:layout_width="match_parent" android:layout_height="1dp" android:layout_marginStart="60dp" android:layout_marginEnd="14dp" android:background="@color/cloy_border" />
-
-            <LinearLayout
-                android:id="@+id/rowClearData"
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:background="@drawable/bg_row_ripple"
-                android:orientation="horizontal"
-                android:gravity="center_vertical"
-                android:paddingHorizontal="14dp"
-                android:paddingVertical="12dp"
-                android:clickable="true"
-                android:focusable="true">
-                <FrameLayout android:layout_width="34dp" android:layout_height="34dp" android:background="@drawable/bg_settings_icon" android:layout_marginEnd="12dp">
-                    <ImageView android:layout_width="18dp" android:layout_height="18dp" android:layout_gravity="center" android:src="@drawable/ic_trash" android:contentDescription="@null" />
-                </FrameLayout>
-                <TextView android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1" android:text="Clear timetable" android:textColor="@color/cloy_err_text" android:textSize="14sp" android:textStyle="bold" />
-                <ImageView android:layout_width="16dp" android:layout_height="16dp" android:src="@drawable/ic_chevron_right" android:contentDescription="Clear" />
-            </LinearLayout>
+            <ImageView
+                android:layout_width="16dp"
+                android:layout_height="16dp"
+                android:src="@drawable/ic_chevron_right"
+                android:contentDescription="Developer's Note" />
         </LinearLayout>
 
-        <!-- CLOY (Features, Share & Feedback — 100% left-aligned!) -->
-        <TextView
-            android:layout_width="wrap_content"
-            android:layout_height="wrap_content"
-            android:text="CLOY"
-            android:textColor="@color/cloy_text_tertiary"
-            android:textSize="11sp"
-            android:textStyle="bold"
-            android:letterSpacing="0.08"
-            android:layout_marginStart="4dp"
-            android:layout_marginBottom="7dp" />
-
-        <LinearLayout
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:background="@drawable/bg_card"
-            android:orientation="vertical"
-            android:layout_marginBottom="20dp">
-
-            <LinearLayout
-                android:id="@+id/rowFeatures"
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:background="@drawable/bg_row_ripple"
-                android:orientation="horizontal"
-                android:gravity="center_vertical"
-                android:paddingHorizontal="14dp"
-                android:paddingVertical="12dp"
-                android:clickable="true"
-                android:focusable="true">
-                <FrameLayout android:layout_width="34dp" android:layout_height="34dp" android:background="@drawable/bg_settings_icon" android:layout_marginEnd="12dp">
-                    <ImageView android:layout_width="18dp" android:layout_height="18dp" android:layout_gravity="center" android:src="@drawable/ic_info_circle" android:tint="@color/cloy_accent" android:contentDescription="@null" />
-                </FrameLayout>
-                <LinearLayout android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1" android:orientation="vertical">
-                    <TextView android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="Features" android:textColor="@color/cloy_text" android:textSize="14sp" android:textStyle="bold" />
-                    <TextView android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="Quick guide" android:textColor="@color/cloy_text_secondary" android:textSize="11.5sp" android:layout_marginTop="1dp" />
-                </LinearLayout>
-                <ImageView android:layout_width="16dp" android:layout_height="16dp" android:src="@drawable/ic_chevron_right" android:contentDescription="Features" />
-            </LinearLayout>
-
-            <View android:layout_width="match_parent" android:layout_height="1dp" android:layout_marginStart="60dp" android:layout_marginEnd="14dp" android:background="@color/cloy_border" />
-
-            <LinearLayout
-                android:id="@+id/rowShareApp"
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:background="@drawable/bg_row_ripple"
-                android:orientation="horizontal"
-                android:gravity="center_vertical"
-                android:paddingHorizontal="14dp"
-                android:paddingVertical="12dp"
-                android:clickable="true"
-                android:focusable="true">
-                <FrameLayout android:layout_width="34dp" android:layout_height="34dp" android:background="@drawable/bg_settings_icon" android:layout_marginEnd="12dp">
-                    <ImageView android:layout_width="18dp" android:layout_height="18dp" android:layout_gravity="center" android:src="@drawable/ic_share_nodes" android:tint="@color/cloy_accent" android:contentDescription="@null" />
-                </FrameLayout>
-                <LinearLayout android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1" android:orientation="vertical">
-                    <TextView android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="Share CLOY" android:textColor="@color/cloy_text" android:textSize="14sp" android:textStyle="bold" />
-                    <TextView android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="Send link to friends" android:textColor="@color/cloy_text_secondary" android:textSize="11.5sp" android:layout_marginTop="1dp" />
-                </LinearLayout>
-                <ImageView android:layout_width="16dp" android:layout_height="16dp" android:src="@drawable/ic_chevron_right" android:contentDescription="Share" />
-            </LinearLayout>
-
-            <View android:layout_width="match_parent" android:layout_height="1dp" android:layout_marginStart="60dp" android:layout_marginEnd="14dp" android:background="@color/cloy_border" />
-
-            <LinearLayout
-                android:id="@+id/rowDeveloperNote"
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:background="@drawable/bg_row_ripple"
-                android:orientation="horizontal"
-                android:gravity="center_vertical"
-                android:paddingHorizontal="14dp"
-                android:paddingVertical="12dp"
-                android:clickable="true"
-                android:focusable="true">
-                <FrameLayout android:layout_width="34dp" android:layout_height="34dp" android:background="@drawable/bg_settings_icon" android:layout_marginEnd="12dp">
-                    <TextView android:layout_width="wrap_content" android:layout_height="wrap_content" android:layout_gravity="center" android:text="✦" android:textColor="@color/cloy_accent" android:textSize="15sp" android:textStyle="bold" />
-                </FrameLayout>
-                <LinearLayout android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1" android:orientation="vertical">
-                    <TextView android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="Developer's Note" android:textColor="@color/cloy_text" android:textSize="14sp" android:textStyle="bold" />
-                    <TextView android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="The story behind Cloy" android:textColor="@color/cloy_text_secondary" android:textSize="11.5sp" android:layout_marginTop="1dp" />
-                </LinearLayout>
-                <ImageView android:layout_width="16dp" android:layout_height="16dp" android:src="@drawable/ic_chevron_right" android:contentDescription="Developer's Note" />
-            </LinearLayout>
-
-            <View android:layout_width="match_parent" android:layout_height="1dp" android:layout_marginStart="60dp" android:layout_marginEnd="14dp" android:background="@color/cloy_border" />
-
-            <LinearLayout
-                android:id="@+id/rowFeedback"
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:background="@drawable/bg_row_ripple"
-                android:orientation="horizontal"
-                android:gravity="center_vertical"
-                android:paddingHorizontal="14dp"
-                android:paddingVertical="12dp"
-                android:clickable="true"
-                android:focusable="true">
-                <FrameLayout android:layout_width="34dp" android:layout_height="34dp" android:background="@drawable/bg_settings_icon" android:layout_marginEnd="12dp">
-                    <ImageView android:layout_width="18dp" android:layout_height="18dp" android:layout_gravity="center" android:src="@drawable/ic_mail" android:contentDescription="@null" />
-                </FrameLayout>
-                <LinearLayout android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1" android:orientation="vertical">
-                    <TextView android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="Feedback" android:textColor="@color/cloy_text" android:textSize="14sp" android:textStyle="bold" />
-                    <TextView android:id="@+id/tvFeedbackEmail" android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="nagaabisheik.r@gmail.com" android:textColor="@color/cloy_accent" android:textSize="11.5sp" android:textStyle="bold" android:layout_marginTop="1dp" />
-                </LinearLayout>
-                <ImageView android:layout_width="16dp" android:layout_height="16dp" android:src="@drawable/ic_chevron_right" android:contentDescription="Email" />
-            </LinearLayout>
-        </LinearLayout>
-
-        <!-- F1 Floating Glass + Drifting Orbs Steve Jobs Footer (Tap for E1 Stars & Comets!) -->
+        <!-- F1 Floating Glass + Drifting Orbs Steve Jobs Quote & Gravity Drop Signature -->
         <FrameLayout
             android:id="@+id/f1FooterStage"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:layout_marginTop="4dp"
+            android:layout_marginTop="2dp"
             android:clipChildren="false"
             android:clipToPadding="false"
             android:paddingVertical="12dp"

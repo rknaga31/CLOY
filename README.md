@@ -7,12 +7,12 @@
 <br />
 
 <a href="https://github.com/rknaga31/CLOY/releases/latest">
-  <img src="https://img.shields.io/badge/DOWNLOAD_CLOY_v2.6_(APK)-1E3A5F?style=for-the-badge&logo=android&logoColor=white" alt="Download CLOY v2.6 APK" height="44" />
+  <img src="https://img.shields.io/badge/DOWNLOAD_CLOY_v3.0_(APK)-1E3A5F?style=for-the-badge&logo=android&logoColor=white" alt="Download CLOY v3.0 APK" height="44" />
 </a>
 
 <br />
 
-**[Direct Download: `CLOY-v2.6.apk`](https://github.com/rknaga31/CLOY/releases/latest)** · Android 8.0+ · ~44.7 MB · **Free & No Login**
+**[Direct Download: `CLOY-v3.0.apk`](https://github.com/rknaga31/CLOY/releases/latest)** · Android 8.0+ · ~44.7 MB · **Free & No Login**
 
 <br />
 
@@ -52,7 +52,21 @@
 - **Home Screen Widget (4×2)** — Long-press your home screen → **Widgets → CLOY** to keep your ongoing or next room always visible.
 - **Clean Room Alert Notifications** — Shows your room number, course code, and timing before class starts, even with the screen locked.
 - **Two Calm Themes** — Switch anytime between **Aurora Calm** and **Sunset Coral**, in **Light** or **Dark** mode.
-- **Developer's Note & Interactive Signature** — Open **Settings → Developer's Note** for the starry-sky story behind CLOY (horizontal swipe/peek carousel) and tap **Designed by R. Naga Abisheik** for a playful Gravity Drop & Bounce surprise.
+- **Developer's Note & Interactive Signature** — Open **Settings → Developer's Note** for the starry-sky story behind CLOY (swipeable peek carousel) and tap **Designed by R. Naga Abisheik** for a playful Gravity Drop & Bounce surprise.
+
+---
+
+## Hidden Space *(Secret Break & Games)*
+
+Tap the cursive **`Cloy`** wordmark in the top-right corner of any tab:
+- **1 tap** → soft stars & sparkles drift across the screen.
+- **3 quick taps** → unlocks the **Quiet Corner**, 100% offline:
+  - **Zen Pond Ripples** — tap or glide slowly for calm water rings.
+  - **Firefly Drift** — dreamy twilight meadow where glowing fireflies orbit your touch.
+  - **Bubble Burst** — giant shapes filled with glossy bubbles that shatter with shockwaves & pop sound.
+  - **Tic-Tac-Toe** — play solo (*vs Friendly Bot*) or pass-and-play (*With Friend*) on one phone.
+  - **Lazy Snake** — gentle wrap-around classic with swipe & D-pad controls.
+  - **Did you know?** — **100 unique Student truths** and **100 separate Faculty truths**, automatically matched to your profile.
 
 ---
 
@@ -69,15 +83,15 @@
 > **Install note:** Because CLOY is shared directly on GitHub (not the Play Store), Android may show a normal *"Unknown developer / More details → Install anyway"* prompt. You can verify your download anytime using the checksum below.
 
 ```text
-SHA-256 (CLOY-v2.6.apk):
-DEBEF9589A69247C30598BFDFEB0C26EFDEC70B390BAB3B367E3A49E11FE40C2
+SHA-256 (CLOY-v3.0.apk):
+3DC5BAA5575699E214A1DDF461BC9BD1596C7DFA84A979EAEF94E570A91C27A5
 ```
 
 ---
 
 ## Easy 3-Step Setup
 
-1. Tap the **Download** button above on your Android phone and open `CLOY-v2.6.apk`.
+1. Tap the **Download** button above on your Android phone and open `CLOY-v3.0.apk`.
 2. Choose **Student** or **Faculty**, then upload your screenshot *(or scan a friend's QR code)*.
 3. Tap **Allow Notifications**.
    - *Tip:* Add the **CLOY Home Screen Widget** to see your current or next class at a glance.
@@ -86,6 +100,6 @@ DEBEF9589A69247C30598BFDFEB0C26EFDEC70B390BAB3B367E3A49E11FE40C2
 ---
 
 <p align="center">
-  <b>CLOY v2.6</b> · Designed by <b>R NAGA ABISHEIK</b><br />
+  <b>CLOY v3.0</b> · Designed by <b>R NAGA ABISHEIK</b><br />
   Bugs or suggestions: <a href="mailto:nagaabisheik.r@gmail.com">nagaabisheik.r@gmail.com</a>
 </p>

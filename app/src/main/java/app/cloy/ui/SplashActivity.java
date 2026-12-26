@@ -18,10 +18,11 @@ import androidx.appcompat.app.AppCompatActivity;
 
 import app.cloy.R;
 import app.cloy.data.Prefs;
+import app.cloy.devnote.GravitySignatureView;
 
 @SuppressLint("CustomSplashScreen")
 public class SplashActivity extends AppCompatActivity {
-    private static final long SPLASH_MS = 1350L;
+    private static final long SPLASH_MS = 2500L;
 
     private final Handler handler = new Handler(Looper.getMainLooper());
     private ValueAnimator colorShiftAnim;
@@ -44,6 +45,18 @@ public class SplashActivity extends AppCompatActivity {
         if (sigRow != null) {
             sigRow.setAlpha(0f);
             sigRow.animate().alpha(1f).setStartDelay(160L).setDuration(300L).start();
+            if (sigRow instanceof GravitySignatureView) {
+                GravitySignatureView sig = (GravitySignatureView) sigRow;
+                sig.setOnDropListener(() -> {
+                    if (navigateRunnable != null) handler.removeCallbacks(navigateRunnable);
+                });
+                sig.setOnCompleteListener(() -> {
+                    if (!isFinishing() && !isDestroyed() && navigateRunnable != null) {
+                        handler.removeCallbacks(navigateRunnable);
+                        handler.postDelayed(navigateRunnable, 650L);
+                    }
+                });
+            }
         }
 
         navigateRunnable = () -> {

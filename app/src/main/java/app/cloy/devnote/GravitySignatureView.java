@@ -8,6 +8,7 @@ import android.graphics.Color;
 import android.graphics.LinearGradient;
 import android.graphics.Shader;
 import android.graphics.Typeface;
+import android.os.SystemClock;
 import android.util.AttributeSet;
 import android.util.TypedValue;
 import android.view.Gravity;
@@ -36,6 +37,8 @@ public class GravitySignatureView extends LinearLayout {
     private static final String PREF_NAME = "cloy_devnote_prefs";
     private static final String KEY_DROPS = "sig_drop_count";
     private static final String KEY_JOKE_IDX = "sig_joke_idx";
+    private static final long DROP_HOLD_MS = 3200L;
+    private static final long MAX_DROP_MS = 1400L;
 
     private static final String[] JOKES = new String[]{
             "Yes, I checked all 76 Day Orders by hand.",
@@ -62,8 +65,11 @@ public class GravitySignatureView extends LinearLayout {
     private ValueAnimator physicsAnim;
     private boolean darkSkyMode = false;
     private boolean busy = false;
+    private boolean landed = false;
     private float textSizeSp = 22f;
     private Runnable onDropListener;
+    private Runnable onCompleteListener;
+    private Runnable autoRewindRunnable;
 
     public GravitySignatureView(Context context) {
         this(context, null);
@@ -96,6 +102,10 @@ public class GravitySignatureView extends LinearLayout {
 
     public void setOnDropListener(Runnable listener) {
         this.onDropListener = listener;
+    }
+
+    public void setOnCompleteListener(Runnable listener) {
+        this.onCompleteListener = listener;
     }
 
     private void build() {
@@ -226,14 +236,24 @@ public class GravitySignatureView extends LinearLayout {
     }
 
     public void triggerDrop() {
-        if (busy || letterViews.isEmpty()) return;
+        if (letterViews.isEmpty()) return;
+        if (busy) {
+            // Allow tapping again once landed to rewind early if user finished reading.
+            if (landed) {
+                cancelAutoRewind();
+                rewindHome();
+            }
+            return;
+        }
         busy = true;
+        landed = false;
+        cancelAutoRewind();
         if (onDropListener != null) onDropListener.run();
 
         jokeTv.setText(nextJokeLine());
         jokeTv.animate().cancel();
         jokeTv.setAlpha(0f);
-        jokeTv.animate().alpha(1f).setStartDelay(170L).setDuration(260L).start();
+        jokeTv.animate().alpha(1f).setStartDelay(180L).setDuration(260L).start();
 
         int n = letterViews.size();
         float d = getResources().getDisplayMetrics().density;
@@ -253,45 +273,64 @@ public class GravitySignatureView extends LinearLayout {
             vr[i] = (rng.nextFloat() - 0.5f) * 14f;
         }
 
-        final int[] frames = new int[]{0};
+        final long startMs = SystemClock.uptimeMillis();
+        final long[] lastMs = new long[]{startMs};
         if (physicsAnim != null) physicsAnim.cancel();
         physicsAnim = ValueAnimator.ofFloat(0f, 1f);
-        physicsAnim.setDuration(2000L);
+        physicsAnim.setDuration(MAX_DROP_MS + 400L);
         physicsAnim.addUpdateListener(va -> {
-            frames[0]++;
-            if (frames[0] <= 108) {
-                for (int i = 0; i < n; i++) {
-                    if (!rest[i]) {
-                        vy[i] += 0.42f * d;
-                        x[i] += vx[i];
-                        y[i] += vy[i];
-                        rot[i] += vr[i];
-                        if (y[i] >= floor) {
-                            y[i] = floor;
-                            vy[i] *= -0.44f;
-                            vx[i] *= 0.72f;
-                            vr[i] *= 0.65f;
-                            if (Math.abs(vy[i]) < 0.65f * d) {
-                                vy[i] = 0f;
-                                rest[i] = true;
-                            }
+            long now = SystemClock.uptimeMillis();
+            float dtMs = Math.max(4f, Math.min(36f, now - lastMs[0]));
+            lastMs[0] = now;
+            float dtScale = dtMs / 16.6667f;
+            long elapsed = now - startMs;
+
+            boolean allRest = true;
+            for (int i = 0; i < n; i++) {
+                if (!rest[i]) {
+                    allRest = false;
+                    vy[i] += 0.42f * d * dtScale;
+                    x[i] += vx[i] * dtScale;
+                    y[i] += vy[i] * dtScale;
+                    rot[i] += vr[i] * dtScale;
+                    if (y[i] >= floor) {
+                        y[i] = floor;
+                        vy[i] *= -0.44f;
+                        vx[i] *= 0.72f;
+                        vr[i] *= 0.65f;
+                        if (Math.abs(vy[i]) < 0.65f * d) {
+                            vy[i] = 0f;
+                            rest[i] = true;
                         }
                     }
-                    TextView tv = letterViews.get(i);
-                    tv.setTranslationX(x[i]);
-                    tv.setTranslationY(y[i]);
-                    tv.setRotation(rot[i]);
                 }
-            } else {
+                TextView tv = letterViews.get(i);
+                tv.setTranslationX(x[i]);
+                tv.setTranslationY(y[i]);
+                tv.setRotation(rot[i]);
+            }
+
+            if (allRest || elapsed >= MAX_DROP_MS) {
                 va.cancel();
-                rewindHome();
+                landed = true;
+                autoRewindRunnable = this::rewindHome;
+                postDelayed(autoRewindRunnable, DROP_HOLD_MS);
             }
         });
         physicsAnim.start();
     }
 
+    private void cancelAutoRewind() {
+        if (autoRewindRunnable != null) {
+            removeCallbacks(autoRewindRunnable);
+            autoRewindRunnable = null;
+        }
+    }
+
     private void rewindHome() {
-        jokeTv.animate().alpha(0f).setDuration(220L).start();
+        landed = false;
+        cancelAutoRewind();
+        jokeTv.animate().alpha(0f).setDuration(240L).start();
         OvershootInterpolator spring = new OvershootInterpolator(1.35f);
         int n = letterViews.size();
         for (int i = 0; i < n; i++) {
@@ -305,7 +344,10 @@ public class GravitySignatureView extends LinearLayout {
                     .setInterpolator(spring)
                     .start();
         }
-        postDelayed(() -> busy = false, n * 18L + 600L);
+        postDelayed(() -> {
+            busy = false;
+            if (onCompleteListener != null) onCompleteListener.run();
+        }, n * 18L + 600L);
     }
 
     private String nextJokeLine() {
@@ -331,6 +373,7 @@ public class GravitySignatureView extends LinearLayout {
 
     @Override
     protected void onDetachedFromWindow() {
+        cancelAutoRewind();
         if (physicsAnim != null) {
             physicsAnim.cancel();
             physicsAnim = null;

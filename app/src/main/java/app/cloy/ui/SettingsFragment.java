@@ -5,8 +5,12 @@ import android.animation.ObjectAnimator;
 import android.animation.ValueAnimator;
 import android.content.Intent;
 import android.graphics.Color;
+import android.graphics.Paint;
+import android.graphics.Typeface;
 import android.graphics.drawable.GradientDrawable;
 import android.os.Bundle;
+import android.util.TypedValue;
+import android.view.Gravity;
 import android.view.LayoutInflater;
 import android.view.View;
 import android.view.ViewGroup;
@@ -14,18 +18,21 @@ import android.view.animation.AccelerateDecelerateInterpolator;
 import android.view.animation.OvershootInterpolator;
 import android.widget.EditText;
 import android.widget.FrameLayout;
+import android.widget.ImageView;
+import android.widget.LinearLayout;
 import android.widget.TextView;
 import android.widget.Toast;
-
-import java.util.ArrayList;
-import java.util.List;
 
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
 import androidx.core.content.ContextCompat;
 import androidx.fragment.app.Fragment;
 
+import com.google.android.material.bottomsheet.BottomSheetDialog;
 import com.google.android.material.dialog.MaterialAlertDialogBuilder;
+
+import java.util.ArrayList;
+import java.util.List;
 
 import app.cloy.CloyApp;
 import app.cloy.R;
@@ -37,7 +44,7 @@ import app.cloy.widget.CloyWidgetProvider;
 
 public class SettingsFragment extends Fragment {
     private Prefs prefs;
-    private TextView tvPrefName, tvPrefGreeting, tvPrefRole, tvRemindersSummary;
+    private TextView tvAccountSummary;
     private View pillAurora, pillSunset;
     private TextView tvPillAurora, tvPillSunset, pillLight, pillDark;
     private View f1OrbA, f1OrbB, f1OrbC, f1GlassCard;
@@ -51,10 +58,7 @@ public class SettingsFragment extends Fragment {
         View v = inflater.inflate(R.layout.fragment_settings, container, false);
         prefs = new Prefs(requireContext());
 
-        tvPrefName = v.findViewById(R.id.tvPrefName);
-        tvPrefGreeting = v.findViewById(R.id.tvPrefGreeting);
-        tvPrefRole = v.findViewById(R.id.tvPrefRole);
-        tvRemindersSummary = v.findViewById(R.id.tvRemindersSummary);
+        tvAccountSummary = v.findViewById(R.id.tvAccountSummary);
 
         pillAurora = v.findViewById(R.id.pillAurora);
         pillSunset = v.findViewById(R.id.pillSunset);
@@ -63,16 +67,18 @@ public class SettingsFragment extends Fragment {
         pillLight = v.findViewById(R.id.pillLight);
         pillDark = v.findViewById(R.id.pillDark);
 
-        TextView tvFeedbackEmail = v.findViewById(R.id.tvFeedbackEmail);
-        tvFeedbackEmail.setPaintFlags(tvFeedbackEmail.getPaintFlags() | android.graphics.Paint.UNDERLINE_TEXT_FLAG);
-
         f1OrbA = v.findViewById(R.id.f1OrbA);
         f1OrbB = v.findViewById(R.id.f1OrbB);
         f1OrbC = v.findViewById(R.id.f1OrbC);
         f1GlassCard = v.findViewById(R.id.f1GlassCard);
         tvQuoteAuthor = v.findViewById(R.id.tvQuoteAuthor);
+
+        v.findViewById(R.id.rowAccountFolder).setOnClickListener(x -> showAccountSheet());
+        v.findViewById(R.id.rowTimetableFolder).setOnClickListener(x -> showTimetableSheet());
+        v.findViewById(R.id.rowCloyFolder).setOnClickListener(x -> showCloySheet());
         v.findViewById(R.id.rowDeveloperNote).setOnClickListener(x ->
                 startActivity(new Intent(requireContext(), app.cloy.devnote.DeveloperNoteActivity.class)));
+
         f1GlassCard.setOnClickListener(card -> {
             // Tactile bubble bounce + full E1 Cosmic Stars & Comets from random sides!
             card.animate().cancel();
@@ -92,31 +98,6 @@ public class SettingsFragment extends Fragment {
         pillSunset.setOnClickListener(x -> switchPalette("sunset"));
         pillLight.setOnClickListener(x -> switchMode("light"));
         pillDark.setOnClickListener(x -> switchMode("dark"));
-
-        v.findViewById(R.id.rowRemindersFolder).setOnClickListener(x ->
-                startActivity(new Intent(requireContext(), RemindersActivity.class)));
-        v.findViewById(R.id.rowFeatures).setOnClickListener(x -> UiDialogs.showQuickGuideSheet(requireContext()));
-        v.findViewById(R.id.rowReupload).setOnClickListener(x ->
-                startActivity(new Intent(requireContext(), ImportActivity.class)));
-        v.findViewById(R.id.rowShareApp).setOnClickListener(x -> UiDialogs.shareApp(requireContext()));
-        v.findViewById(R.id.rowFeedback).setOnClickListener(x -> UiDialogs.openFeedbackEmail(requireContext()));
-
-        v.findViewById(R.id.rowName).setOnClickListener(x -> showNameDialog());
-        v.findViewById(R.id.rowGreetingStyle).setOnClickListener(x -> showGreetingDialog());
-        v.findViewById(R.id.rowRole).setOnClickListener(x -> showRoleDialog());
-
-        v.findViewById(R.id.rowClearData).setOnClickListener(x ->
-                new MaterialAlertDialogBuilder(requireContext(), R.style.Theme_CLOY_Dialog)
-                        .setTitle("Clear timetable?")
-                        .setMessage("Removes all saved classes and cancels scheduled reminders.")
-                        .setNegativeButton("Cancel", null)
-                        .setPositiveButton("Clear", (d, w) -> {
-                            CloyDbHelper.get(requireContext()).clearAllClasses();
-                            AlarmScheduler.cancelAll(requireContext());
-                            CloyWidgetProvider.updateAll(requireContext());
-                            Toast.makeText(requireContext(), "Timetable cleared", Toast.LENGTH_SHORT).show();
-                        })
-                        .show());
 
         return v;
     }
@@ -148,22 +129,9 @@ public class SettingsFragment extends Fragment {
     private void refresh() {
         if (!isAdded()) return;
         String name = prefs.getUserName();
-        tvPrefName.setText(name.isEmpty() ? "Not set (uses time greeting)" : name);
-
-        String style = prefs.getGreetingStyle();
-        String styleLabel = "Time-based (auto)";
-        if ("hey".equals(style)) styleLabel = "Hey + Name";
-        else if ("hi".equals(style)) styleLabel = "Hi + Name";
-        else if ("plain".equals(style)) styleLabel = "Name only";
-        tvPrefGreeting.setText(styleLabel + " · \"" + GreetingUtil.formatGreeting(name, style) + "\"");
-
-        tvPrefRole.setText(prefs.isFaculty() ? "Faculty (single sheet)" : "Student (2–3 sheets)");
-
-        if (prefs.isRemindersEnabled()) {
-            tvRemindersSummary.setText("On · " + prefs.getReminderMinutes() + " min before");
-        } else {
-            tvRemindersSummary.setText("Off · Tap to manage");
-        }
+        String role = prefs.isFaculty() ? "Faculty" : "Student";
+        String rem = prefs.isRemindersEnabled() ? "Alerts on" : "Alerts off";
+        tvAccountSummary.setText(name.isEmpty() ? role + " · " + rem : name + " · " + role + " · " + rem);
 
         // Theme pills
         boolean isSunset = prefs.isSunset();
@@ -177,6 +145,258 @@ public class SettingsFragment extends Fragment {
 
         // Live F1 Floating Glass + Orbs palette sync
         applyF1Palette(isSunset);
+    }
+
+    private LinearLayout createFolderSheet(BottomSheetDialog dialog, String title) {
+        LinearLayout root = new LinearLayout(requireContext());
+        root.setOrientation(LinearLayout.VERTICAL);
+        root.setBackgroundResource(R.drawable.bg_quick_guide_sheet);
+        root.setPadding(dp(18), dp(10), dp(18), dp(24));
+
+        View handle = new View(requireContext());
+        LinearLayout.LayoutParams hlp = new LinearLayout.LayoutParams(dp(36), dp(4));
+        hlp.gravity = Gravity.CENTER_HORIZONTAL;
+        hlp.bottomMargin = dp(14);
+        handle.setLayoutParams(hlp);
+        handle.setBackgroundColor(ContextCompat.getColor(requireContext(), R.color.cloy_border_strong));
+        root.addView(handle);
+
+        TextView tvTitle = new TextView(requireContext());
+        tvTitle.setText(title);
+        tvTitle.setTextColor(ContextCompat.getColor(requireContext(), R.color.cloy_text));
+        tvTitle.setTextSize(TypedValue.COMPLEX_UNIT_SP, 19f);
+        tvTitle.setTypeface(null, Typeface.BOLD);
+        LinearLayout.LayoutParams tlp = new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+        tlp.bottomMargin = dp(12);
+        tlp.leftMargin = dp(4);
+        tvTitle.setLayoutParams(tlp);
+        root.addView(tvTitle);
+
+        dialog.setContentView(root);
+        return root;
+    }
+
+    private LinearLayout createCardGroup() {
+        LinearLayout card = new LinearLayout(requireContext());
+        card.setOrientation(LinearLayout.VERTICAL);
+        card.setBackgroundResource(R.drawable.bg_card);
+        return card;
+    }
+
+    private void addSectionLabel(LinearLayout parent, String text, int topMarginDp) {
+        TextView lbl = new TextView(requireContext());
+        lbl.setText(text);
+        lbl.setTextColor(ContextCompat.getColor(requireContext(), R.color.cloy_text_tertiary));
+        lbl.setTextSize(TypedValue.COMPLEX_UNIT_SP, 10.5f);
+        lbl.setTypeface(null, Typeface.BOLD);
+        lbl.setLetterSpacing(0.10f);
+        LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+        lp.leftMargin = dp(4);
+        lp.topMargin = dp(topMarginDp);
+        lp.bottomMargin = dp(6);
+        lbl.setLayoutParams(lp);
+        parent.addView(lbl);
+    }
+
+    private void addDivider(LinearLayout card) {
+        View div = new View(requireContext());
+        LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, dp(1));
+        lp.leftMargin = dp(60);
+        lp.rightMargin = dp(14);
+        div.setLayoutParams(lp);
+        div.setBackgroundColor(ContextCompat.getColor(requireContext(), R.color.cloy_border));
+        card.addView(div);
+    }
+
+    private void addSheetRow(LinearLayout card, int iconRes, boolean tintAccent,
+                             String title, String subtitle, boolean destructive,
+                             boolean underlineSub, Runnable onClick) {
+        LinearLayout row = new LinearLayout(requireContext());
+        row.setOrientation(LinearLayout.HORIZONTAL);
+        row.setGravity(Gravity.CENTER_VERTICAL);
+        row.setBackgroundResource(R.drawable.bg_row_ripple);
+        row.setPadding(dp(14), dp(12), dp(14), dp(12));
+        row.setClickable(true);
+        row.setFocusable(true);
+        row.setOnClickListener(v -> onClick.run());
+
+        FrameLayout iconBox = new FrameLayout(requireContext());
+        iconBox.setBackgroundResource(R.drawable.bg_settings_icon);
+        LinearLayout.LayoutParams ilp = new LinearLayout.LayoutParams(dp(34), dp(34));
+        ilp.rightMargin = dp(12);
+        iconBox.setLayoutParams(ilp);
+
+        ImageView iv = new ImageView(requireContext());
+        iv.setImageResource(iconRes);
+        if (tintAccent) iv.setColorFilter(CloyTheme.accentColor(requireContext()));
+        FrameLayout.LayoutParams ivlp = new FrameLayout.LayoutParams(dp(18), dp(18), Gravity.CENTER);
+        iconBox.addView(iv, ivlp);
+        row.addView(iconBox);
+
+        LinearLayout texts = new LinearLayout(requireContext());
+        texts.setOrientation(LinearLayout.VERTICAL);
+        texts.setLayoutParams(new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
+
+        TextView tvTitle = new TextView(requireContext());
+        tvTitle.setText(title);
+        tvTitle.setTextColor(ContextCompat.getColor(requireContext(),
+                destructive ? R.color.cloy_err_text : R.color.cloy_text));
+        tvTitle.setTextSize(TypedValue.COMPLEX_UNIT_SP, 14f);
+        tvTitle.setTypeface(null, Typeface.BOLD);
+        texts.addView(tvTitle);
+
+        if (subtitle != null && !subtitle.isEmpty()) {
+            TextView tvSub = new TextView(requireContext());
+            tvSub.setText(subtitle);
+            tvSub.setTextColor(underlineSub
+                    ? CloyTheme.accentColor(requireContext())
+                    : ContextCompat.getColor(requireContext(), R.color.cloy_text_secondary));
+            tvSub.setTextSize(TypedValue.COMPLEX_UNIT_SP, 11.5f);
+            if (underlineSub) {
+                tvSub.setTypeface(null, Typeface.BOLD);
+                tvSub.setPaintFlags(tvSub.getPaintFlags() | Paint.UNDERLINE_TEXT_FLAG);
+            }
+            LinearLayout.LayoutParams slp = new LinearLayout.LayoutParams(
+                    ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+            slp.topMargin = dp(1);
+            tvSub.setLayoutParams(slp);
+            texts.addView(tvSub);
+        }
+        row.addView(texts);
+
+        ImageView chev = new ImageView(requireContext());
+        chev.setImageResource(R.drawable.ic_chevron_right);
+        row.addView(chev, new LinearLayout.LayoutParams(dp(16), dp(16)));
+
+        card.addView(row);
+    }
+
+    private void showAccountSheet() {
+        BottomSheetDialog dialog = new BottomSheetDialog(requireContext());
+        LinearLayout content = createFolderSheet(dialog, "Account");
+
+        String name = prefs.getUserName();
+        String style = prefs.getGreetingStyle();
+        String styleLabel = "Time-based (auto)";
+        if ("hey".equals(style)) styleLabel = "Hey + Name";
+        else if ("hi".equals(style)) styleLabel = "Hi + Name";
+        else if ("plain".equals(style)) styleLabel = "Name only";
+        String remText = prefs.isRemindersEnabled()
+                ? "On · " + prefs.getReminderMinutes() + " min before"
+                : "Off · Tap to manage";
+
+        addSectionLabel(content, "ACCOUNT", 0);
+        LinearLayout accountCard = createCardGroup();
+        addSheetRow(accountCard, R.drawable.ic_person, false,
+                "Your name",
+                name.isEmpty() ? "Not set (uses time greeting)" : name,
+                false, false, () -> {
+                    dialog.dismiss();
+                    showNameDialog();
+                });
+        addDivider(accountCard);
+        addSheetRow(accountCard, R.drawable.ic_info_circle, true,
+                "Greeting style",
+                styleLabel + " · \"" + GreetingUtil.formatGreeting(name, style) + "\"",
+                false, false, () -> {
+                    dialog.dismiss();
+                    showGreetingDialog();
+                });
+        addDivider(accountCard);
+        addSheetRow(accountCard, R.drawable.ic_nav_calendar, true,
+                "Profile",
+                prefs.isFaculty() ? "Faculty (single sheet)" : "Student (2–3 sheets)",
+                false, false, () -> {
+                    dialog.dismiss();
+                    showRoleDialog();
+                });
+        content.addView(accountCard);
+
+        addSectionLabel(content, "REMINDERS", 14);
+        LinearLayout remCard = createCardGroup();
+        addSheetRow(remCard, R.drawable.ic_notif_bell, true,
+                "Reminders",
+                remText,
+                false, false, () -> {
+                    dialog.dismiss();
+                    startActivity(new Intent(requireContext(), RemindersActivity.class));
+                });
+        content.addView(remCard);
+
+        dialog.show();
+    }
+
+    private void showTimetableSheet() {
+        BottomSheetDialog dialog = new BottomSheetDialog(requireContext());
+        LinearLayout content = createFolderSheet(dialog, "Timetable");
+
+        LinearLayout card = createCardGroup();
+        addSheetRow(card, R.drawable.ic_upload, true,
+                "Re-upload timetable",
+                "Import updated screenshots",
+                false, false, () -> {
+                    dialog.dismiss();
+                    startActivity(new Intent(requireContext(), ImportActivity.class));
+                });
+        addDivider(card);
+        addSheetRow(card, R.drawable.ic_trash, false,
+                "Clear timetable",
+                "Remove all saved classes & alerts",
+                true, false, () -> {
+                    dialog.dismiss();
+                    confirmClearTimetable();
+                });
+        content.addView(card);
+        dialog.show();
+    }
+
+    private void showCloySheet() {
+        BottomSheetDialog dialog = new BottomSheetDialog(requireContext());
+        LinearLayout content = createFolderSheet(dialog, "CLOY");
+
+        LinearLayout card = createCardGroup();
+        addSheetRow(card, R.drawable.ic_info_circle, true,
+                "Features",
+                "Quick guide",
+                false, false, () -> {
+                    dialog.dismiss();
+                    UiDialogs.showQuickGuideSheet(requireContext());
+                });
+        addDivider(card);
+        addSheetRow(card, R.drawable.ic_share_nodes, true,
+                "Share CLOY",
+                "Send link to friends",
+                false, false, () -> {
+                    dialog.dismiss();
+                    UiDialogs.shareApp(requireContext());
+                });
+        addDivider(card);
+        addSheetRow(card, R.drawable.ic_mail, false,
+                "Feedback",
+                "nagaabisheik.r@gmail.com",
+                false, true, () -> {
+                    dialog.dismiss();
+                    UiDialogs.openFeedbackEmail(requireContext());
+                });
+        content.addView(card);
+        dialog.show();
+    }
+
+    private void confirmClearTimetable() {
+        new MaterialAlertDialogBuilder(requireContext(), R.style.Theme_CLOY_Dialog)
+                .setTitle("Clear timetable?")
+                .setMessage("Removes all saved classes and cancels scheduled reminders.")
+                .setNegativeButton("Cancel", null)
+                .setPositiveButton("Clear", (d, w) -> {
+                    CloyDbHelper.get(requireContext()).clearAllClasses();
+                    AlarmScheduler.cancelAll(requireContext());
+                    CloyWidgetProvider.updateAll(requireContext());
+                    Toast.makeText(requireContext(), "Timetable cleared", Toast.LENGTH_SHORT).show();
+                })
+                .show();
     }
 
     private void applyF1Palette(boolean isSunset) {
@@ -290,5 +510,9 @@ public class SettingsFragment extends Fragment {
                     refresh();
                 })
                 .show();
+    }
+
+    private int dp(int v) {
+        return UiDialogs.dp(requireContext(), v);
     }
 }

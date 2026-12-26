@@ -1,8 +1,8 @@
 {
-  "latestVersionCode": 22,
-  "latestVersionName": "2.6",
+  "latestVersionCode": 23,
+  "latestVersionName": "3.0",
   "downloadUrl": "https://github.com/rknaga31/CLOY/releases/latest",
-  "releaseNotes": "CLOY v2.6: Added interactive starry-sky Developer's Note with horizontal peek carousel, Gravity Drop & Bounce \"Designed by R. Naga Abisheik\" signature with hidden comedy notes & Easter eggs, plus all v2.5 fixes (working notifications & home widget, grouped lab edits, holiday overrides, calm cursive splash, seamless edge-to-edge bars, and Student SIS-to-Excel venue mapping).",
+  "releaseNotes": "CLOY v3.0 — 100% offline timetable, home widget, room reminders & a hidden Quiet Corner (tap Cloy 3 times for Zen Pond, Firefly Drift, Bubble Burst, Tic-Tac-Toe, Lazy Snake & 100 separate Student/Faculty Did You Know cards).",
   "announcement": {
     "id": 0,
     "active": false,

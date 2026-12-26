@@ -53,6 +53,7 @@ public class MainActivity extends AppCompatActivity {
         super.onCreate(savedInstanceState);
         setContentView(R.layout.activity_main);
         cosmicOverlay = findViewById(R.id.cosmicBurstOverlay);
+        app.cloy.devnote.CloyWordmarkEasterEgg.attach(this, findViewById(R.id.tvMainBrandLogo), cosmicOverlay);
         bgOrb1 = findViewById(R.id.bgOrb1);
         bgOrb2 = findViewById(R.id.bgOrb2);
         bgOrb3 = findViewById(R.id.bgOrb3);
