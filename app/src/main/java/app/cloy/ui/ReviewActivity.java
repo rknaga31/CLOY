@@ -39,6 +39,7 @@ public class ReviewActivity extends AppCompatActivity {
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
         setContentView(R.layout.activity_review);
+        CloyTheme.applyWindowBackground(this, findViewById(android.R.id.content));
 
         Object extra = getIntent().getSerializableExtra("entries");
         if (extra instanceof List<?>) {

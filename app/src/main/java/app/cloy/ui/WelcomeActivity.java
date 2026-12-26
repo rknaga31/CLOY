@@ -79,6 +79,10 @@ public class WelcomeActivity extends AppCompatActivity {
         }
 
         setContentView(R.layout.activity_welcome);
+        CloyTheme.applyWindowBackground(this, findViewById(android.R.id.content));
+
+        TextView tvLogo = findViewById(R.id.tvWelcomeLogo);
+        CloyTheme.applyWordmarkGradient(this, tvLogo);
 
         etName = findViewById(R.id.etName);
         tvPreview = findViewById(R.id.tvGreetingPreview);

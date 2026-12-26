@@ -1,19 +1,35 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <!-- Calm charcoal dark palette -->
-    <color name="cloy_bg">#0F141B</color>
-    <color name="cloy_surface">#171E28</color>
-    <color name="cloy_surface_muted">#1E2733</color>
-    <color name="cloy_border">#263140</color>
-    <color name="cloy_border_strong">#374558</color>
+    <!-- A1 Aurora Calm (Dark) -->
+    <color name="cloy_bg">#0B1020</color>
+    <color name="cloy_bg_mid">#0D1B2A</color>
+    <color name="cloy_bg_end">#091E1C</color>
+    <color name="cloy_surface">#141C2E</color>
+    <color name="cloy_surface_solid">#141C2E</color>
+    <color name="cloy_surface_muted">#1B2640</color>
+    <color name="cloy_border">#23304A</color>
+    <color name="cloy_border_strong">#334668</color>
 
-    <color name="cloy_text">#F1F5F9</color>
-    <color name="cloy_text_secondary">#9AA6B5</color>
-    <color name="cloy_text_tertiary">#6D7A8A</color>
+    <color name="cloy_text">#F8FAFC</color>
+    <color name="cloy_text_secondary">#B6C2D4</color>
+    <color name="cloy_text_tertiary">#7C8CA4</color>
 
-    <color name="cloy_accent">#4F7CAC</color>
-    <color name="cloy_accent_soft">#1B2A3C</color>
+    <color name="cloy_accent">#818CF8</color>
+    <color name="cloy_accent_mid">#38BDF8</color>
+    <color name="cloy_accent_end">#2DD4BF</color>
+    <color name="cloy_accent_soft">#29818CF8</color>
     <color name="cloy_accent_text">#FFFFFF</color>
+    <color name="cloy_ripple">#407DD3FC</color>
+
+    <!-- Sunset Coral (Dark) -->
+    <color name="sunset_bg_start">#1A0F18</color>
+    <color name="sunset_bg_mid">#1E1226</color>
+    <color name="sunset_bg_end">#161028</color>
+    <color name="sunset_accent">#F472B6</color>
+    <color name="sunset_accent_start">#F97316</color>
+    <color name="sunset_accent_end">#A78BFA</color>
+    <color name="sunset_accent_soft">#2BF472B6</color>
+    <color name="sunset_ripple">#40F472B6</color>
 
     <color name="cloy_ok_bg">#102A1C</color>
     <color name="cloy_ok_text">#6EE7B7</color>
@@ -26,26 +42,25 @@
     <color name="cloy_err_text">#FCA5A5</color>
     <color name="cloy_err_bg">#2D1515</color>
 
-    <color name="do_1">#6096CA</color>
-    <color name="do_2">#4DB39C</color>
-    <color name="do_3">#D6A151</color>
-    <color name="do_4">#907FD1</color>
-    <color name="do_5">#CC7A91</color>
+    <color name="do_1">#818CF8</color>
+    <color name="do_2">#2DD4BF</color>
+    <color name="do_3">#FBBF24</color>
+    <color name="do_4">#A78BFA</color>
+    <color name="do_5">#F472B6</color>
     <color name="do_holiday">#334155</color>
 
-    <color name="cloy_sig_accent">#93C5FD</color>
+    <color name="cloy_sig_accent">#7DD3FC</color>
     <color name="cloy_sheen_highlight">#FFFFFF</color>
 
-    <!-- Event tints (calm dark mode) -->
     <color name="ev_holiday_bg">#102A1C</color>
     <color name="ev_holiday_text">#6EE7B7</color>
-    <color name="ev_holiday_dot">#4DB39C</color>
+    <color name="ev_holiday_dot">#2DD4BF</color>
     <color name="ev_exam_bg">#321616</color>
     <color name="ev_exam_text">#FCA5A5</color>
     <color name="ev_exam_dot">#F87171</color>
-    <color name="ev_event_bg">#16243A</color>
-    <color name="ev_event_text">#93C5FD</color>
-    <color name="ev_event_dot">#60A5FA</color>
+    <color name="ev_event_bg">#192244</color>
+    <color name="ev_event_text">#C7D2FE</color>
+    <color name="ev_event_dot">#818CF8</color>
     <color name="ev_deadline_bg">#2D220D</color>
     <color name="ev_deadline_text">#FCD34D</color>
     <color name="ev_deadline_dot">#FBBF24</color>
@@ -55,10 +70,10 @@
 
     <color name="ic_launcher_bg">#FFFFFF</color>
 
-    <color name="notif_text">#F1F5F9</color>
+    <color name="notif_text">#F8FAFC</color>
     <color name="notif_text_muted">#94A3B8</color>
-    <color name="notif_venue_bg">#3B6B9A</color>
+    <color name="notif_venue_bg">#4F46E5</color>
     <color name="notif_venue_text">#FFFFFF</color>
-    <color name="notif_chip_bg">#1E2B3B</color>
-    <color name="notif_chip_text">#93C5FD</color>
+    <color name="notif_chip_bg">#1B2640</color>
+    <color name="notif_chip_text">#C7D2FE</color>
 </resources>

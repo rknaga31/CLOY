@@ -90,6 +90,7 @@ public class ImportActivity extends AppCompatActivity {
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
         setContentView(R.layout.activity_import);
+        CloyTheme.applyWindowBackground(this, findViewById(android.R.id.content));
 
         prefs = new Prefs(this);
         fromWelcome = getIntent().getBooleanExtra("from_welcome", false);

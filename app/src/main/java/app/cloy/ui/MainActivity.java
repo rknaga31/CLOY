@@ -26,6 +26,7 @@ public class MainActivity extends AppCompatActivity {
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
         setContentView(R.layout.activity_main);
+        applyAtmosphere();
 
         BottomNavigationView nav = findViewById(R.id.bottomNav);
         nav.setOnItemSelectedListener(item -> {
@@ -48,6 +49,10 @@ public class MainActivity extends AppCompatActivity {
 
         requestNotifPermissionIfNeeded();
         AlarmScheduler.rescheduleAll(this);
+    }
+
+    public void applyAtmosphere() {
+        CloyTheme.applyWindowBackground(this, findViewById(R.id.mainRoot));
     }
 
     private void switchFragment(Fragment f) {

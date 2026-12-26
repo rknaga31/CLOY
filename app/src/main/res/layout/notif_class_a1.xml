@@ -4,7 +4,8 @@
     android:layout_height="wrap_content"
     android:orientation="horizontal"
     android:gravity="center_vertical"
-    android:paddingHorizontal="14dp"
+    android:paddingStart="14dp"
+    android:paddingEnd="8dp"
     android:paddingVertical="11dp">
 
     <!-- D1 Swiss Split Left: bare architectural ROOM + number (zero map pin, zero pill) -->
@@ -45,40 +46,23 @@
         android:layout_marginEnd="14dp"
         android:background="@color/cloy_border_strong" />
 
-    <!-- D1 Swiss Split Right: Course code + micro T3 mark / timing (+ Faculty section) -->
+    <!-- D1 Swiss Split Right: Course code + timing (+ Faculty section) -->
     <LinearLayout
         android:layout_width="0dp"
         android:layout_height="wrap_content"
         android:layout_weight="1"
         android:orientation="vertical">
 
-        <LinearLayout
+        <TextView
+            android:id="@+id/tvNotifCode"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:orientation="horizontal"
-            android:gravity="center_vertical">
-
-            <TextView
-                android:id="@+id/tvNotifCode"
-                android:layout_width="0dp"
-                android:layout_height="wrap_content"
-                android:layout_weight="1"
-                android:maxLines="1"
-                android:ellipsize="end"
-                android:text="CSE207"
-                android:textColor="@color/notif_text"
-                android:textSize="14.5sp"
-                android:textStyle="bold" />
-
-            <ImageView
-                android:id="@+id/imgNotifT3"
-                android:layout_width="18dp"
-                android:layout_height="18dp"
-                android:layout_marginStart="8dp"
-                android:scaleType="fitCenter"
-                android:src="@drawable/ic_launcher_foreground"
-                android:contentDescription="@null" />
-        </LinearLayout>
+            android:maxLines="1"
+            android:ellipsize="end"
+            android:text="CSE207"
+            android:textColor="@color/notif_text"
+            android:textSize="14.5sp"
+            android:textStyle="bold" />
 
         <TextView
             android:id="@+id/tvNotifTime"
@@ -92,4 +76,17 @@
             android:textSize="11.5sp"
             android:fontFeatureSettings="tnum" />
     </LinearLayout>
+
+    <!-- Pure vertical rotated cursive Cloy stamp (zero icon) -->
+    <TextView
+        android:id="@+id/tvNotifStamp"
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:layout_marginStart="4dp"
+        android:rotation="-90"
+        android:fontFamily="cursive"
+        android:text="Cloy"
+        android:textColor="@color/cloy_accent"
+        android:textSize="12sp"
+        android:textStyle="bold" />
 </LinearLayout>

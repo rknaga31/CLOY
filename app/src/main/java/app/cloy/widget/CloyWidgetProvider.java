@@ -17,6 +17,7 @@ import app.cloy.data.CampusEvents;
 import app.cloy.data.ClassEntry;
 import app.cloy.data.CloyDbHelper;
 import app.cloy.data.Prefs;
+import app.cloy.ui.CloyTheme;
 import app.cloy.ui.MainActivity;
 import app.cloy.util.TimeUtil;
 
@@ -47,6 +48,9 @@ public class CloyWidgetProvider extends AppWidgetProvider {
 
     private static void updateOne(Context ctx, AppWidgetManager mgr, int widgetId) {
         RemoteViews rv = new RemoteViews(ctx.getPackageName(), R.layout.widget_cloy);
+        int acc = CloyTheme.accentColor(ctx);
+        rv.setTextColor(R.id.tvWidgetStatus, acc);
+        rv.setTextColor(R.id.tvWidgetStamp, acc);
 
         Intent openIntent = new Intent(ctx, MainActivity.class);
         openIntent.setFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_CLEAR_TOP);

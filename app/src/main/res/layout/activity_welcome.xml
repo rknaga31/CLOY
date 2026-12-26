@@ -4,46 +4,50 @@
     android:layout_width="match_parent"
     android:layout_height="match_parent"
     android:fillViewport="true"
-    android:background="@color/cloy_bg">
+    android:background="@drawable/bg_aurora_window">
 
     <LinearLayout
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
         android:orientation="vertical"
         android:paddingHorizontal="24dp"
-        android:paddingTop="40dp"
-        android:paddingBottom="22dp">
+        android:paddingTop="48dp"
+        android:paddingBottom="24dp">
 
-        <!-- Clean cursive Cloy wordmark alone (no boxed icon) -->
+        <!-- Centered Instagram-style cursive Cloy wordmark -->
         <TextView
+            android:id="@+id/tvWelcomeLogo"
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
-            android:layout_marginBottom="30dp"
+            android:layout_gravity="center_horizontal"
+            android:layout_marginBottom="18dp"
             android:fontFamily="cursive"
             android:text="Cloy"
             android:textColor="@color/cloy_text"
-            android:textSize="36sp"
+            android:textSize="54sp"
             android:textStyle="bold" />
 
-        <!-- Headline -->
+        <!-- Centered Headline -->
         <TextView
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
+            android:gravity="center"
             android:text="@string/welcome_title"
             android:textColor="@color/cloy_text"
-            android:textSize="28sp"
+            android:textSize="24sp"
             android:textStyle="bold"
             android:lineSpacingExtra="2dp"
-            android:layout_marginBottom="10dp" />
+            android:layout_marginBottom="6dp" />
 
         <TextView
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
+            android:gravity="center"
             android:text="@string/welcome_sub"
             android:textColor="@color/cloy_text_secondary"
-            android:textSize="14sp"
+            android:textSize="13.5sp"
             android:lineSpacingExtra="3dp"
-            android:layout_marginBottom="28dp" />
+            android:layout_marginBottom="26dp" />
 
         <!-- Optional Name Field -->
         <LinearLayout

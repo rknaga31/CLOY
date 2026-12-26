@@ -14,6 +14,7 @@ import androidx.core.app.NotificationManagerCompat;
 import androidx.core.content.ContextCompat;
 
 import app.cloy.R;
+import app.cloy.ui.CloyTheme;
 import app.cloy.ui.MainActivity;
 
 public final class NotificationHelper {
@@ -75,6 +76,7 @@ public final class NotificationHelper {
         rv.setTextViewText(R.id.tvNotifVenue, safeVenue);
         rv.setTextViewText(R.id.tvNotifCode, safeCode);
         rv.setTextViewText(R.id.tvNotifTime, detailLine);
+        rv.setTextColor(R.id.tvNotifStamp, CloyTheme.accentColor(ctx));
 
         String fallbackText = (safeVenue.equals("—") ? "Venue not set" : "Room " + safeVenue)
                 + (detailLine.isEmpty() ? "" : " · " + detailLine);

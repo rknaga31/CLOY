@@ -26,6 +26,7 @@ public class RemindersActivity extends AppCompatActivity {
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
         setContentView(R.layout.activity_reminders);
+        CloyTheme.applyWindowBackground(this, findViewById(android.R.id.content));
 
         prefs = new Prefs(this);
         tvPrefLead = findViewById(R.id.tvPrefLead);

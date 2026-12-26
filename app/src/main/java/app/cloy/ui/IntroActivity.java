@@ -19,6 +19,7 @@ public class IntroActivity extends AppCompatActivity {
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
         setContentView(R.layout.activity_intro);
+        CloyTheme.applyWindowBackground(this, findViewById(android.R.id.content));
 
         TextView tvEmail = findViewById(R.id.tvIntroEmail);
         tvEmail.setPaintFlags(tvEmail.getPaintFlags() | Paint.UNDERLINE_TEXT_FLAG);

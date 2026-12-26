@@ -3,7 +3,7 @@
     android:layout_width="match_parent"
     android:layout_height="match_parent"
     android:fillViewport="true"
-    android:background="@color/cloy_bg">
+    android:background="@android:color/transparent">
 
     <LinearLayout
         android:layout_width="match_parent"
@@ -314,21 +314,23 @@
                     android:background="@drawable/bg_pill_accent"
                     android:orientation="horizontal"
                     android:gravity="center_vertical"
-                    android:paddingHorizontal="10dp"
+                    android:paddingHorizontal="11dp"
                     android:paddingVertical="5dp">
-                    <ImageView
-                        android:layout_width="14dp"
-                        android:layout_height="14dp"
-                        android:src="@drawable/ic_pin"
-                        android:contentDescription="Room" />
+                    <TextView
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:text="ROOM  "
+                        android:textColor="#D9FFFFFF"
+                        android:textSize="9.5sp"
+                        android:textStyle="bold"
+                        android:letterSpacing="0.14" />
                     <TextView
                         android:id="@+id/tvHeroRoom"
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
-                        android:layout_marginStart="5dp"
-                        android:text="Room 11507"
-                        android:textColor="@color/cloy_accent"
-                        android:textSize="12.5sp"
+                        android:text="11507"
+                        android:textColor="#FFFFFF"
+                        android:textSize="13.5sp"
                         android:textStyle="bold"
                         android:fontFeatureSettings="tnum" />
                 </LinearLayout>

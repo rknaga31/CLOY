@@ -1,6 +1,7 @@
 package app.cloy.ui;
 
 import android.content.Intent;
+import android.graphics.drawable.GradientDrawable;
 import android.os.Bundle;
 import android.view.LayoutInflater;
 import android.view.View;
@@ -12,6 +13,7 @@ import android.widget.Toast;
 
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
+import androidx.core.content.ContextCompat;
 import androidx.fragment.app.Fragment;
 
 import com.google.android.material.dialog.MaterialAlertDialogBuilder;
@@ -26,7 +28,9 @@ import app.cloy.widget.CloyWidgetProvider;
 
 public class SettingsFragment extends Fragment {
     private Prefs prefs;
-    private TextView tvPrefName, tvPrefGreeting, tvPrefRole, tvRemindersSummary, tvPrefTheme;
+    private TextView tvPrefName, tvPrefGreeting, tvPrefRole, tvRemindersSummary;
+    private View pillAurora, pillSunset;
+    private TextView tvPillAurora, tvPillSunset, pillLight, pillDark;
 
     @Nullable
     @Override
@@ -39,10 +43,21 @@ public class SettingsFragment extends Fragment {
         tvPrefGreeting = v.findViewById(R.id.tvPrefGreeting);
         tvPrefRole = v.findViewById(R.id.tvPrefRole);
         tvRemindersSummary = v.findViewById(R.id.tvRemindersSummary);
-        tvPrefTheme = v.findViewById(R.id.tvPrefTheme);
+
+        pillAurora = v.findViewById(R.id.pillAurora);
+        pillSunset = v.findViewById(R.id.pillSunset);
+        tvPillAurora = v.findViewById(R.id.tvPillAurora);
+        tvPillSunset = v.findViewById(R.id.tvPillSunset);
+        pillLight = v.findViewById(R.id.pillLight);
+        pillDark = v.findViewById(R.id.pillDark);
 
         TextView tvFeedbackEmail = v.findViewById(R.id.tvFeedbackEmail);
         tvFeedbackEmail.setPaintFlags(tvFeedbackEmail.getPaintFlags() | android.graphics.Paint.UNDERLINE_TEXT_FLAG);
+
+        pillAurora.setOnClickListener(x -> switchPalette("aurora"));
+        pillSunset.setOnClickListener(x -> switchPalette("sunset"));
+        pillLight.setOnClickListener(x -> switchMode("light"));
+        pillDark.setOnClickListener(x -> switchMode("dark"));
 
         v.findViewById(R.id.rowRemindersFolder).setOnClickListener(x ->
                 startActivity(new Intent(requireContext(), RemindersActivity.class)));
@@ -55,7 +70,6 @@ public class SettingsFragment extends Fragment {
         v.findViewById(R.id.rowName).setOnClickListener(x -> showNameDialog());
         v.findViewById(R.id.rowGreetingStyle).setOnClickListener(x -> showGreetingDialog());
         v.findViewById(R.id.rowRole).setOnClickListener(x -> showRoleDialog());
-        v.findViewById(R.id.rowTheme).setOnClickListener(x -> showThemeDialog());
 
         v.findViewById(R.id.rowClearData).setOnClickListener(x ->
                 new MaterialAlertDialogBuilder(requireContext(), R.style.Theme_CLOY_Dialog)
@@ -79,6 +93,24 @@ public class SettingsFragment extends Fragment {
         refresh();
     }
 
+    private void switchPalette(String palette) {
+        if (palette.equals(prefs.getPalette())) return;
+        prefs.setPalette(palette);
+        CloyWidgetProvider.updateAll(requireContext());
+        if (getActivity() instanceof MainActivity) {
+            ((MainActivity) getActivity()).applyAtmosphere();
+        }
+        refresh();
+    }
+
+    private void switchMode(String mode) {
+        if (mode.equals(prefs.getThemeMode())) return;
+        prefs.setThemeMode(mode);
+        CloyApp.applyTheme(mode);
+        CloyWidgetProvider.updateAll(requireContext());
+        refresh();
+    }
+
     private void refresh() {
         if (!isAdded()) return;
         String name = prefs.getUserName();
@@ -99,8 +131,28 @@ public class SettingsFragment extends Fragment {
             tvRemindersSummary.setText("Off · Tap to manage");
         }
 
-        String theme = prefs.getThemeMode();
-        tvPrefTheme.setText("dark".equals(theme) ? "Dark" : ("system".equals(theme) ? "Follow system" : "Light"));
+        // Theme pills
+        boolean isSunset = prefs.isSunset();
+        styleActivePill(pillAurora, tvPillAurora, !isSunset);
+        styleActivePill(pillSunset, tvPillSunset, isSunset);
+
+        // Mode pills
+        boolean isDark = "dark".equals(prefs.getThemeMode());
+        styleActivePill(pillLight, pillLight, !isDark);
+        styleActivePill(pillDark, pillDark, isDark);
+    }
+
+    private void styleActivePill(View container, TextView label, boolean active) {
+        if (active) {
+            GradientDrawable gd = new GradientDrawable();
+            gd.setCornerRadius(UiDialogs.dp(requireContext(), 999));
+            gd.setColor(ContextCompat.getColor(requireContext(), R.color.cloy_surface_solid));
+            container.setBackground(gd);
+            label.setTextColor(ContextCompat.getColor(requireContext(), R.color.cloy_text));
+        } else {
+            container.setBackground(null);
+            label.setTextColor(ContextCompat.getColor(requireContext(), R.color.cloy_text_secondary));
+        }
     }
 
     private void showNameDialog() {
@@ -145,19 +197,6 @@ public class SettingsFragment extends Fragment {
                 .setItems(labels, (d, which) -> {
                     prefs.setRole(which == 1 ? "faculty" : "student");
                     CloyWidgetProvider.updateAll(requireContext());
-                    refresh();
-                })
-                .show();
-    }
-
-    private void showThemeDialog() {
-        String[] labels = {"Light", "Dark", "Follow system"};
-        String[] values = {"light", "dark", "system"};
-        new MaterialAlertDialogBuilder(requireContext(), R.style.Theme_CLOY_Dialog)
-                .setTitle("Theme")
-                .setItems(labels, (d, which) -> {
-                    prefs.setThemeMode(values[which]);
-                    CloyApp.applyTheme(values[which]);
                     refresh();
                 })
                 .show();

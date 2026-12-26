@@ -18,6 +18,7 @@ public class Prefs {
     private static final String KEY_FEE_ALERT = "fee_alert_enabled";
     private static final String KEY_MUTED_DATE = "muted_date_iso";
     private static final String KEY_THEME = "theme_mode"; // system, light, dark
+    private static final String KEY_PALETTE = "ui_palette"; // aurora, sunset
     private static final String KEY_MIGRATED_50MIN = "migrated_50min_v24";
     private static final String KEY_SKIP_DATE = "skip_classes_date_iso";
     private static final String KEY_SKIP_KEYS = "skip_classes_keys";
@@ -68,6 +69,10 @@ public class Prefs {
 
     public String getThemeMode() { return sp.getString(KEY_THEME, "light"); }
     public void setThemeMode(String mode) { sp.edit().putString(KEY_THEME, mode).apply(); }
+
+    public String getPalette() { return sp.getString(KEY_PALETTE, "aurora"); }
+    public void setPalette(String palette) { sp.edit().putString(KEY_PALETTE, palette).apply(); }
+    public boolean isSunset() { return "sunset".equals(getPalette()); }
 
     public boolean isMigrated50Min() { return sp.getBoolean(KEY_MIGRATED_50MIN, false); }
     public void setMigrated50Min(boolean v) { sp.edit().putBoolean(KEY_MIGRATED_50MIN, v).apply(); }

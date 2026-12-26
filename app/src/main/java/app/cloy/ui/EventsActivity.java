@@ -27,6 +27,7 @@ public class EventsActivity extends AppCompatActivity {
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
         setContentView(R.layout.activity_events);
+        CloyTheme.applyWindowBackground(this, findViewById(android.R.id.content));
 
         findViewById(R.id.btnBack).setOnClickListener(v -> finish());
 

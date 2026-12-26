@@ -6,7 +6,8 @@
     android:background="@drawable/bg_widget"
     android:orientation="horizontal"
     android:gravity="center_vertical"
-    android:paddingHorizontal="18dp"
+    android:paddingStart="18dp"
+    android:paddingEnd="10dp"
     android:paddingVertical="14dp">
 
     <!-- D1 Swiss Split Left: bare bold Room (hidden gracefully on holiday/empty/done) -->
@@ -50,40 +51,24 @@
         android:layout_marginEnd="16dp"
         android:background="@color/cloy_border_strong" />
 
-    <!-- D1 Swiss Split Right: tracked eyebrow + micro T3 / Course code / time & section -->
+    <!-- D1 Swiss Split Right: tracked eyebrow / Course code / time & section -->
     <LinearLayout
         android:layout_width="0dp"
         android:layout_height="wrap_content"
         android:layout_weight="1"
         android:orientation="vertical">
 
-        <LinearLayout
+        <TextView
+            android:id="@+id/tvWidgetStatus"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:orientation="horizontal"
-            android:gravity="center_vertical">
-
-            <TextView
-                android:id="@+id/tvWidgetStatus"
-                android:layout_width="0dp"
-                android:layout_height="wrap_content"
-                android:layout_weight="1"
-                android:maxLines="1"
-                android:ellipsize="end"
-                android:letterSpacing="0.12"
-                android:text="DO 2 · UP NEXT"
-                android:textColor="@color/notif_text_muted"
-                android:textSize="9.5sp"
-                android:textStyle="bold" />
-
-            <ImageView
-                android:layout_width="18dp"
-                android:layout_height="18dp"
-                android:layout_marginStart="8dp"
-                android:scaleType="fitCenter"
-                android:src="@drawable/ic_launcher_foreground"
-                android:contentDescription="@null" />
-        </LinearLayout>
+            android:maxLines="1"
+            android:ellipsize="end"
+            android:letterSpacing="0.12"
+            android:text="DO 2 · UP NEXT"
+            android:textColor="@color/cloy_accent"
+            android:textSize="9.5sp"
+            android:textStyle="bold" />
 
         <TextView
             android:id="@+id/tvWidgetTitle"
@@ -109,5 +94,18 @@
             android:textSize="11.5sp"
             android:fontFeatureSettings="tnum" />
     </LinearLayout>
+
+    <!-- Pure vertical rotated cursive Cloy stamp (zero icon) -->
+    <TextView
+        android:id="@+id/tvWidgetStamp"
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:layout_marginStart="4dp"
+        android:rotation="-90"
+        android:fontFamily="cursive"
+        android:text="Cloy"
+        android:textColor="@color/cloy_accent"
+        android:textSize="13sp"
+        android:textStyle="bold" />
 
 </LinearLayout>

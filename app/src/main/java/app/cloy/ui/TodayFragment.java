@@ -47,7 +47,7 @@ import app.cloy.widget.CloyWidgetProvider;
 public class TodayFragment extends Fragment {
     private TextView tvGreeting, tvTodayDate, badgeDayOrder;
     private View dotDayOrder, heroStripe, dotHeadsUp;
-    private LinearLayout pillDayOrderWrap, stripHeadsUp, stripExamPause, stripOemBattery, daySwitchRow;
+    private LinearLayout pillDayOrderWrap, stripHeadsUp, stripExamPause, stripOemBattery, daySwitchRow, cardHero;
     private TextView tvHeadsUp, btnExamPauseToggle, btnTabToday, btnTabNextDay, btnMuteToday;
     private TextView tvHeroLabel, tvHeroTitle, tvHeroRoom, tvHeroSub, tvScheduleHeading, tvClassCount;
     private LinearLayout heroRoomChip, heroEmptyActions, todayListContainer, cardWidgetTip;
@@ -117,6 +117,7 @@ public class TodayFragment extends Fragment {
         btnTabToday = v.findViewById(R.id.btnTabToday);
         btnTabNextDay = v.findViewById(R.id.btnTabNextDay);
         heroStripe = v.findViewById(R.id.heroStripe);
+        cardHero = v.findViewById(R.id.cardHero);
         tvHeroLabel = v.findViewById(R.id.tvHeroLabel);
         tvHeroTitle = v.findViewById(R.id.tvHeroTitle);
         tvHeroRoom = v.findViewById(R.id.tvHeroRoom);
@@ -279,6 +280,7 @@ public class TodayFragment extends Fragment {
         todayListContainer.removeAllViews();
         progressHero.setVisibility(View.GONE);
         btnMuteToday.setVisibility(View.GONE);
+        resetCalmHeroCard();
 
         CampusEvents.SoonEvent soon = CampusEvents.nextWithinDays(todayIso, 7);
         boolean suppressHeadsUp = (soon != null && soon.daysAway == 0 && soon.event.type == CampusEvents.Type.HOLIDAY);
@@ -455,10 +457,6 @@ public class TodayFragment extends Fragment {
                     R.color.cloy_accent);
             progressHero.setVisibility(View.VISIBLE);
             progressHero.setProgress(pct);
-            progressHero.setProgressTintList(ColorStateList.valueOf(
-                    ContextCompat.getColor(requireContext(), R.color.cloy_accent)));
-            progressHero.setProgressBackgroundTintList(ColorStateList.valueOf(
-                    ContextCompat.getColor(requireContext(), R.color.cloy_surface_muted)));
         } else if (upcoming != null) {
             setStripeColor(ContextCompat.getColor(requireContext(), R.color.cloy_accent));
             showHeroClass("UP NEXT · " + TimeUtil.formatCountdown(upcoming.startMin - nowMin).toUpperCase(),
@@ -576,16 +574,35 @@ public class TodayFragment extends Fragment {
     }
 
     private void showHeroClass(String label, ClassEntry e, String timeInfo, int labelColorRes) {
+        // Apply glowing Aurora / Sunset gradient hero card with crisp white text
+        cardHero.setBackgroundResource(CloyTheme.heroBgRes(requireContext()));
+        heroStripe.setVisibility(View.GONE);
         tvHeroLabel.setText(label);
-        tvHeroLabel.setTextColor(ContextCompat.getColor(requireContext(), labelColorRes));
+        tvHeroLabel.setTextColor(0xE6FFFFFF);
         tvHeroTitle.setText(e.getDisplayTitle());
+        tvHeroTitle.setTextColor(0xFFFFFFFF);
         heroRoomChip.setVisibility(View.VISIBLE);
+        GradientDrawable chipBg = new GradientDrawable();
+        chipBg.setCornerRadius(UiDialogs.dp(requireContext(), 10));
+        chipBg.setColor(0x33FFFFFF);
+        heroRoomChip.setBackground(chipBg);
         tvHeroRoom.setText(e.isMissingRoom() ? "Set venue" : e.room);
+        tvHeroRoom.setTextColor(0xFFFFFFFF);
         boolean isFaculty = new Prefs(requireContext()).isFaculty();
         String sub = (isFaculty && e.faculty != null && !e.faculty.trim().isEmpty())
                 ? timeInfo + " · " + e.faculty.trim()
                 : timeInfo;
         tvHeroSub.setText(sub);
+        tvHeroSub.setTextColor(0xE6FFFFFF);
+        progressHero.setProgressTintList(ColorStateList.valueOf(0xFFFFFFFF));
+        progressHero.setProgressBackgroundTintList(ColorStateList.valueOf(0x47FFFFFF));
+    }
+
+    private void resetCalmHeroCard() {
+        cardHero.setBackgroundResource(R.drawable.bg_card);
+        heroStripe.setVisibility(View.VISIBLE);
+        tvHeroTitle.setTextColor(ContextCompat.getColor(requireContext(), R.color.cloy_text));
+        tvHeroSub.setTextColor(ContextCompat.getColor(requireContext(), R.color.cloy_text_secondary));
     }
 
     private void renderClassList(List<ClassEntry> list, int nowMin, boolean dimPast,
