@@ -20,58 +20,13 @@
         android:textSize="68sp"
         android:textStyle="bold" />
 
-    <!-- Clean, clearly visible signature with subtle flanking hairlines -->
-    <LinearLayout
+    <!-- Artistic DESIGNED BY R. Naga Abisheik Gravity Drop signature -->
+    <app.cloy.devnote.GravitySignatureView
         android:id="@+id/sigRow"
-        android:layout_width="wrap_content"
+        android:layout_width="match_parent"
         android:layout_height="wrap_content"
         android:layout_gravity="bottom|center_horizontal"
         android:layout_marginBottom="56dp"
-        android:gravity="center_vertical"
-        android:orientation="horizontal"
-        android:paddingHorizontal="16dp">
-
-        <View
-            android:layout_width="22dp"
-            android:layout_height="1dp"
-            android:layout_marginEnd="10dp"
-            android:background="@color/cloy_border_strong" />
-
-        <TextView
-            android:id="@+id/tvSigText"
-            android:layout_width="wrap_content"
-            android:layout_height="wrap_content"
-            android:includeFontPadding="false"
-            android:text="by "
-            android:textColor="@color/cloy_text_secondary"
-            android:textSize="12sp" />
-
-        <TextView
-            android:id="@+id/tvSigName"
-            android:layout_width="wrap_content"
-            android:layout_height="wrap_content"
-            android:fontFamily="cursive"
-            android:includeFontPadding="false"
-            android:text="r. naga abisheik"
-            android:textColor="@color/cloy_text"
-            android:textSize="17sp"
-            android:textStyle="bold" />
-
-        <TextView
-            android:layout_width="wrap_content"
-            android:layout_height="wrap_content"
-            android:fontFamily="cursive"
-            android:includeFontPadding="false"
-            android:text="."
-            android:textColor="@color/cloy_accent"
-            android:textSize="19sp"
-            android:textStyle="bold" />
-
-        <View
-            android:layout_width="22dp"
-            android:layout_height="1dp"
-            android:layout_marginStart="10dp"
-            android:background="@color/cloy_border_strong" />
-    </LinearLayout>
+        android:paddingHorizontal="16dp" />
 
 </FrameLayout>

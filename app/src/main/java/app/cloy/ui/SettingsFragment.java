@@ -41,7 +41,7 @@ public class SettingsFragment extends Fragment {
     private View pillAurora, pillSunset;
     private TextView tvPillAurora, tvPillSunset, pillLight, pillDark;
     private View f1OrbA, f1OrbB, f1OrbC, f1GlassCard;
-    private TextView tvQuoteAuthor, tvBuilderPill;
+    private TextView tvQuoteAuthor;
     private final List<Animator> orbAnimators = new ArrayList<>();
 
     @Nullable
@@ -71,7 +71,8 @@ public class SettingsFragment extends Fragment {
         f1OrbC = v.findViewById(R.id.f1OrbC);
         f1GlassCard = v.findViewById(R.id.f1GlassCard);
         tvQuoteAuthor = v.findViewById(R.id.tvQuoteAuthor);
-        tvBuilderPill = v.findViewById(R.id.tvBuilderPill);
+        v.findViewById(R.id.rowDeveloperNote).setOnClickListener(x ->
+                startActivity(new Intent(requireContext(), app.cloy.devnote.DeveloperNoteActivity.class)));
         f1GlassCard.setOnClickListener(card -> {
             // Tactile bubble bounce + full E1 Cosmic Stars & Comets from random sides!
             card.animate().cancel();
@@ -187,10 +188,6 @@ public class SettingsFragment extends Fragment {
         f1OrbB.setBackground(makeRadialOrb(cB, UiDialogs.dp(requireContext(), 63)));
         f1OrbC.setBackground(makeRadialOrb(cC, UiDialogs.dp(requireContext(), 48)));
         tvQuoteAuthor.setTextColor(CloyTheme.accentColor(requireContext()));
-        GradientDrawable pillBg = CloyTheme.makeSoftPill(requireContext(), 999);
-        pillBg.setStroke(UiDialogs.dp(requireContext(), 1),
-                ContextCompat.getColor(requireContext(), R.color.cloy_glass_stroke));
-        tvBuilderPill.setBackground(pillBg);
     }
 
     private GradientDrawable makeRadialOrb(int centerColor, float radiusPx) {
