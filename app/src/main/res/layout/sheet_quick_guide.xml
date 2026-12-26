@@ -2,75 +2,78 @@
 <LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
     android:layout_width="match_parent"
     android:layout_height="wrap_content"
-    android:background="@drawable/bg_sheet_top"
+    android:background="@drawable/bg_quick_guide_sheet"
     android:orientation="vertical"
-    android:paddingHorizontal="24dp"
+    android:paddingHorizontal="20dp"
     android:paddingTop="10dp"
-    android:paddingBottom="24dp">
+    android:paddingBottom="22dp">
 
     <View
         android:layout_width="36dp"
         android:layout_height="4dp"
         android:layout_gravity="center_horizontal"
-        android:layout_marginBottom="18dp"
-        android:background="@color/cloy_border" />
+        android:layout_marginBottom="16dp"
+        android:background="@color/cloy_border_strong" />
 
-    <!-- G3 Minimal Vertical Timeline Header -->
+    <!-- Q1 Header: Plain-English title + role pill -->
     <LinearLayout
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
         android:orientation="horizontal"
         android:gravity="center_vertical"
-        android:layout_marginBottom="18dp">
-        <LinearLayout
+        android:paddingHorizontal="4dp"
+        android:layout_marginBottom="14dp">
+
+        <TextView
             android:layout_width="0dp"
             android:layout_height="wrap_content"
             android:layout_weight="1"
-            android:orientation="horizontal"
-            android:gravity="bottom">
-            <TextView
-                android:layout_width="wrap_content"
-                android:layout_height="wrap_content"
-                android:text="QUICK "
-                android:letterSpacing="0.14"
-                android:textColor="@color/cloy_text_tertiary"
-                android:textSize="13sp" />
-            <TextView
-                android:layout_width="wrap_content"
-                android:layout_height="wrap_content"
-                android:text="GUIDE"
-                android:letterSpacing="0.14"
-                android:textColor="@color/cloy_text"
-                android:textSize="13sp"
-                android:textStyle="bold" />
-        </LinearLayout>
+            android:text="What CLOY does"
+            android:textColor="@color/cloy_text"
+            android:textSize="17sp"
+            android:textStyle="bold" />
+
         <TextView
             android:id="@+id/tvQuickGuideRole"
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
             android:background="@drawable/bg_pill_accent"
-            android:paddingHorizontal="9dp"
-            android:paddingVertical="3dp"
+            android:paddingHorizontal="10dp"
+            android:paddingVertical="4dp"
             android:text="Student"
             android:textColor="@color/cloy_accent"
-            android:textSize="10.5sp"
+            android:textSize="11sp"
             android:textStyle="bold" />
     </LinearLayout>
 
-    <!-- Role-aware vertical timeline rows populated dynamically in UiDialogs -->
-    <LinearLayout
-        android:id="@+id/guideTimelineContainer"
+    <!-- Q1 Tap-to-Expand Accordion Card with I4 Glow Orbs -->
+    <ScrollView
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
-        android:orientation="vertical"
-        android:layout_marginBottom="18dp" />
+        android:overScrollMode="never"
+        android:scrollbars="none"
+        android:layout_marginBottom="16dp">
 
-    <com.google.android.material.button.MaterialButton
+        <LinearLayout
+            android:id="@+id/guideTimelineContainer"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:background="@drawable/bg_card"
+            android:orientation="vertical"
+            android:clipToOutline="true" />
+    </ScrollView>
+
+    <TextView
         android:id="@+id/btnQuickGuideGotIt"
         android:layout_width="match_parent"
         android:layout_height="46dp"
+        android:gravity="center"
         android:text="Got it"
+        android:textColor="#FFFFFF"
         android:textSize="14sp"
-        android:textStyle="bold" />
+        android:textStyle="bold"
+        android:clickable="true"
+        android:focusable="true"
+        android:foreground="@drawable/bg_row_ripple" />
 
 </LinearLayout>

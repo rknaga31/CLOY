@@ -5,15 +5,23 @@ import android.content.ClipData;
 import android.content.ClipboardManager;
 import android.content.Context;
 import android.content.Intent;
+import android.content.res.ColorStateList;
 import android.graphics.Bitmap;
+import android.graphics.Color;
 import android.graphics.Typeface;
 import android.graphics.drawable.GradientDrawable;
+import android.graphics.drawable.LayerDrawable;
 import android.net.Uri;
+import android.transition.ChangeBounds;
+import android.transition.Fade;
+import android.transition.TransitionManager;
+import android.transition.TransitionSet;
 import android.view.Gravity;
 import android.view.LayoutInflater;
 import android.view.View;
 import android.widget.ArrayAdapter;
 import android.widget.EditText;
+import android.widget.FrameLayout;
 import android.widget.ImageView;
 import android.widget.LinearLayout;
 import android.widget.Spinner;
@@ -339,104 +347,203 @@ public final class UiDialogs {
         }
     }
 
-    /** G3 Minimal Vertical Timeline Quick Guide — role-aware for Student vs Faculty. */
+    /** Q1 Tap-to-Expand Quick Guide with I4 Glow Orbs — role-aware for Student vs Faculty. */
     public static void showQuickGuideSheet(Context ctx) {
         BottomSheetDialog dialog = new BottomSheetDialog(ctx);
         View sheet = LayoutInflater.from(ctx).inflate(R.layout.sheet_quick_guide, null);
 
         boolean isFaculty = new Prefs(ctx).isFaculty();
-        TextView roleChip = sheet.findViewById(R.id.tvQuickGuideRole);
-        roleChip.setText(isFaculty ? "Faculty" : "Student");
-
-        LinearLayout container = sheet.findViewById(R.id.guideTimelineContainer);
-        String[][] items = isFaculty ? new String[][]{
-                {"Zero Day Order confusion", "76-day Even Sem calendar & DO 1–5 synced automatically."},
-                {"100% offline & private", "No internet permission, no accounts, no cloud servers."},
-                {"Checked & on-device", "Your schedule never leaves your phone — zero tracking."},
-                {"Section & room alerts", "Class code, section chip, and exact room before every period."},
-                {"76 days verified", "Every working day, holiday & exam date double-checked."},
-                {"Edit anytime", "Re-upload a sheet or tweak any period in seconds."}
-        } : new String[][]{
-                {"Share via QR", "One scan shares the full timetable with classmates — offline."},
-                {"Three in one", "Replaces SIS screenshots, Excel room sheets & DO tables."},
-                {"Right room, early", "Clean alert shows your course & venue before class starts."},
-                {"Zero internet", "Works in every corridor, basement & flight mode."},
-                {"Edit anytime", "Re-upload updated screenshots or adjust any slot fast."},
-                {"76 days verified", "Full Even Sem Day Order calendar synced with zero guesswork."}
-        };
-
-        int accent = ContextCompat.getColor(ctx, R.color.cloy_accent);
-        int lineCol = ContextCompat.getColor(ctx, R.color.cloy_border_strong);
+        boolean sunset = CloyTheme.isSunset(ctx);
+        int accent = CloyTheme.accentColor(ctx);
+        int accentSoft = CloyTheme.accentSoftColor(ctx);
+        int borderCol = ContextCompat.getColor(ctx, R.color.cloy_border);
         int textPrimary = ContextCompat.getColor(ctx, R.color.cloy_text);
         int textSecondary = ContextCompat.getColor(ctx, R.color.cloy_text_secondary);
+        int textTertiary = ContextCompat.getColor(ctx, R.color.cloy_text_tertiary);
+
+        TextView roleChip = sheet.findViewById(R.id.tvQuickGuideRole);
+        roleChip.setText(isFaculty ? "Faculty" : "Student");
+        roleChip.setBackground(CloyTheme.makeSoftPill(ctx, 999));
+        roleChip.setTextColor(accent);
+
+        LinearLayout container = sheet.findViewById(R.id.guideTimelineContainer);
+
+        final int[] icons = isFaculty ? new int[]{
+                R.drawable.ic_qg_qr,
+                R.drawable.ic_qg_calendar,
+                R.drawable.ic_qg_bell,
+                R.drawable.ic_qg_shield,
+                R.drawable.ic_qg_edit,
+                R.drawable.ic_qg_widget
+        } : new int[]{
+                R.drawable.ic_qg_qr,
+                R.drawable.ic_qg_merge,
+                R.drawable.ic_qg_bell,
+                R.drawable.ic_qg_offline,
+                R.drawable.ic_qg_calendar,
+                R.drawable.ic_qg_edit
+        };
+
+        final String[][] items = isFaculty ? new String[][]{
+                {"Back up with QR", "Screenshot your QR code to keep a backup, or restore your timetable on a new phone offline."},
+                {"Day Order calendar built in", "Today automatically knows if it is DO 1–5, a holiday, or exam week — no checking circulars."},
+                {"Room alert before class", "Shows your room, course code, section, and time 10 minutes before class starts."},
+                {"100% offline & private", "Your timetable stays only on your phone. No internet, no logins, no tracking."},
+                {"Skip today or edit anytime", "Cancel just today’s class without deleting it from your weekly timetable, or re-upload anytime."},
+                {"Home Screen Widget", "Long-press your home screen → Widgets → CLOY to keep your next room always visible."}
+        } : new String[][]{
+                {"Share with friends by QR", "Let classmates scan your QR code to copy your full schedule in one second — no internet needed."},
+                {"All timetables in one app", "Combines your SIS Portal periods, Excel room numbers, and the Day Order calendar inside one clean screen."},
+                {"Class & room reminders", "Sends a clean notification showing your exact room number before class starts, even with the screen locked."},
+                {"Works with no internet", "Everything runs offline directly on your phone — zero mobile data or Wi-Fi required."},
+                {"76-day semester calendar", "Every working day (21 Dec 2026 → 23 Apr 2027), holiday, and exam week is already synced accurately."},
+                {"Edit or skip any class", "Fix a room number once to update every slot, long-press a class to skip today, or re-upload anytime."}
+        };
+
+        final int[] openIndex = new int[]{0};
+        final FrameLayout[] orbFrames = new FrameLayout[items.length];
+        final ImageView[] orbIcons = new ImageView[items.length];
+        final TextView[] detailViews = new TextView[items.length];
+        final ImageView[] chevrons = new ImageView[items.length];
+
+        final int[] gradCols = sunset
+                ? new int[]{Color.parseColor("#F97316"), Color.parseColor("#DB2777"), Color.parseColor("#7C3AED")}
+                : new int[]{Color.parseColor("#4F46E5"), Color.parseColor("#0284C7"), Color.parseColor("#0D9488")};
+
+        Runnable applyState = () -> {
+            for (int i = 0; i < items.length; i++) {
+                boolean isOpen = (i == openIndex[0]);
+
+                if (isOpen) {
+                    // I4 active Glow Orb: outer soft ring + inner Aurora/Sunset gradient circle
+                    GradientDrawable halo = new GradientDrawable();
+                    halo.setShape(GradientDrawable.OVAL);
+                    halo.setColor(accentSoft);
+
+                    GradientDrawable inner = new GradientDrawable(GradientDrawable.Orientation.TL_BR, gradCols);
+                    inner.setShape(GradientDrawable.OVAL);
+
+                    LayerDrawable layered = new LayerDrawable(new GradientDrawable[]{halo, inner});
+                    int inset = dp(ctx, 4);
+                    layered.setLayerInset(1, inset, inset, inset, inset);
+                    orbFrames[i].setBackground(layered);
+                    orbFrames[i].animate().scaleX(1.06f).scaleY(1.06f).setDuration(180).start();
+                    orbIcons[i].setImageTintList(ColorStateList.valueOf(Color.WHITE));
+
+                    detailViews[i].setVisibility(View.VISIBLE);
+                    chevrons[i].animate().rotation(90f).setDuration(180).start();
+                    chevrons[i].setImageTintList(ColorStateList.valueOf(accent));
+                } else {
+                    // I4 resting Glow Orb: soft tinted circle with subtle border
+                    GradientDrawable resting = new GradientDrawable();
+                    resting.setShape(GradientDrawable.OVAL);
+                    resting.setColor(accentSoft);
+                    resting.setStroke(dp(ctx, 1), borderCol);
+
+                    LayerDrawable layered = new LayerDrawable(new GradientDrawable[]{resting});
+                    int inset = dp(ctx, 4);
+                    layered.setLayerInset(0, inset, inset, inset, inset);
+                    orbFrames[i].setBackground(layered);
+                    orbFrames[i].animate().scaleX(1f).scaleY(1f).setDuration(180).start();
+                    orbIcons[i].setImageTintList(ColorStateList.valueOf(accent));
+
+                    detailViews[i].setVisibility(View.GONE);
+                    chevrons[i].animate().rotation(0f).setDuration(180).start();
+                    chevrons[i].setImageTintList(ColorStateList.valueOf(textTertiary));
+                }
+            }
+        };
 
         for (int i = 0; i < items.length; i++) {
-            boolean isFirst = (i == 0);
-            boolean isLast = (i == items.length - 1);
-
-            LinearLayout row = new LinearLayout(ctx);
-            row.setOrientation(LinearLayout.HORIZONTAL);
-
-            // Timeline rail (dot + delicate vertical line)
-            LinearLayout rail = new LinearLayout(ctx);
-            rail.setOrientation(LinearLayout.VERTICAL);
-            rail.setGravity(Gravity.CENTER_HORIZONTAL);
-            rail.setLayoutParams(new LinearLayout.LayoutParams(
-                    dp(ctx, 18), LinearLayout.LayoutParams.MATCH_PARENT));
-
-            View dot = new View(ctx);
-            int dsz = dp(ctx, isFirst ? 9 : 7);
-            LinearLayout.LayoutParams dlp = new LinearLayout.LayoutParams(dsz, dsz);
-            dlp.topMargin = dp(ctx, 4);
-            dot.setLayoutParams(dlp);
-            GradientDrawable dg = new GradientDrawable();
-            dg.setShape(GradientDrawable.OVAL);
-            dg.setColor(isFirst ? accent : lineCol);
-            dot.setBackground(dg);
-            rail.addView(dot);
-
-            if (!isLast) {
-                View line = new View(ctx);
-                LinearLayout.LayoutParams llp = new LinearLayout.LayoutParams(
-                        dp(ctx, 1), 0, 1f);
-                llp.topMargin = dp(ctx, 3);
-                line.setLayoutParams(llp);
-                line.setBackgroundColor(lineCol);
-                rail.addView(line);
+            final int idx = i;
+            if (i > 0) {
+                View divider = new View(ctx);
+                LinearLayout.LayoutParams dlp = new LinearLayout.LayoutParams(
+                        LinearLayout.LayoutParams.MATCH_PARENT, dp(ctx, 1));
+                dlp.leftMargin = dp(ctx, 64);
+                divider.setLayoutParams(dlp);
+                divider.setBackgroundColor(borderCol);
+                container.addView(divider);
             }
 
-            // Text column
-            LinearLayout textCol = new LinearLayout(ctx);
-            textCol.setOrientation(LinearLayout.VERTICAL);
-            LinearLayout.LayoutParams tlp = new LinearLayout.LayoutParams(
-                    0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f);
-            tlp.leftMargin = dp(ctx, 12);
-            tlp.bottomMargin = isLast ? dp(ctx, 2) : dp(ctx, 14);
-            textCol.setLayoutParams(tlp);
+            LinearLayout itemWrap = new LinearLayout(ctx);
+            itemWrap.setOrientation(LinearLayout.VERTICAL);
+            itemWrap.setBackgroundResource(R.drawable.bg_row_ripple);
+            itemWrap.setClickable(true);
+            itemWrap.setFocusable(true);
+
+            LinearLayout header = new LinearLayout(ctx);
+            header.setOrientation(LinearLayout.HORIZONTAL);
+            header.setGravity(Gravity.CENTER_VERTICAL);
+            header.setPadding(dp(ctx, 12), dp(ctx, 10), dp(ctx, 14), dp(ctx, 10));
+
+            FrameLayout orb = new FrameLayout(ctx);
+            int orbOuter = dp(ctx, 42);
+            orb.setLayoutParams(new LinearLayout.LayoutParams(orbOuter, orbOuter));
+
+            ImageView icon = new ImageView(ctx);
+            int iconSize = dp(ctx, 18);
+            FrameLayout.LayoutParams ilp = new FrameLayout.LayoutParams(iconSize, iconSize, Gravity.CENTER);
+            icon.setLayoutParams(ilp);
+            icon.setImageResource(icons[i]);
+            orb.addView(icon);
 
             TextView title = new TextView(ctx);
+            LinearLayout.LayoutParams tlp = new LinearLayout.LayoutParams(
+                    0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f);
+            tlp.leftMargin = dp(ctx, 10);
+            tlp.rightMargin = dp(ctx, 8);
+            title.setLayoutParams(tlp);
             title.setText(items[i][0]);
             title.setTextSize(13.5f);
             title.setTypeface(null, Typeface.BOLD);
-            title.setTextColor(isFirst ? accent : textPrimary);
+            title.setTextColor(textPrimary);
 
-            TextView sub = new TextView(ctx);
-            sub.setText(items[i][1]);
-            sub.setTextSize(12f);
-            sub.setLineSpacing(dp(ctx, 1), 1f);
-            sub.setTextColor(textSecondary);
-            sub.setPadding(0, dp(ctx, 2), 0, 0);
+            ImageView chevron = new ImageView(ctx);
+            chevron.setLayoutParams(new LinearLayout.LayoutParams(dp(ctx, 16), dp(ctx, 16)));
+            chevron.setImageResource(R.drawable.ic_chevron_right);
 
-            textCol.addView(title);
-            textCol.addView(sub);
+            header.addView(orb);
+            header.addView(title);
+            header.addView(chevron);
 
-            row.addView(rail);
-            row.addView(textCol);
-            container.addView(row);
+            TextView detail = new TextView(ctx);
+            detail.setText(items[i][1]);
+            detail.setTextSize(12.2f);
+            detail.setLineSpacing(dp(ctx, 2), 1f);
+            detail.setTextColor(textSecondary);
+            detail.setPadding(dp(ctx, 64), 0, dp(ctx, 16), dp(ctx, 13));
+
+            itemWrap.addView(header);
+            itemWrap.addView(detail);
+
+            orbFrames[i] = orb;
+            orbIcons[i] = icon;
+            detailViews[i] = detail;
+            chevrons[i] = chevron;
+
+            itemWrap.setOnClickListener(v -> {
+                TransitionSet ts = new TransitionSet()
+                        .addTransition(new ChangeBounds())
+                        .addTransition(new Fade())
+                        .setDuration(190);
+                TransitionManager.beginDelayedTransition(container, ts);
+                openIndex[0] = (openIndex[0] == idx) ? -1 : idx;
+                applyState.run();
+            });
+
+            container.addView(itemWrap);
         }
 
-        sheet.findViewById(R.id.btnQuickGuideGotIt).setOnClickListener(v -> dialog.dismiss());
+        applyState.run();
+
+        View gotIt = sheet.findViewById(R.id.btnQuickGuideGotIt);
+        gotIt.setBackground(CloyTheme.makeAccentGradientButton(ctx, 14));
+        gotIt.setOnClickListener(v -> dialog.dismiss());
+
         dialog.setContentView(sheet);
+        View parent = (View) sheet.getParent();
+        if (parent != null) parent.setBackgroundColor(Color.TRANSPARENT);
         dialog.show();
     }
 
