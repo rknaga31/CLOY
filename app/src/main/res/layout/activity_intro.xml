@@ -13,15 +13,16 @@
         android:paddingTop="32dp"
         android:paddingBottom="24dp">
 
-        <!-- Clean cursive Cloy wordmark alone (no boxed icon, no "Shown once" pill) -->
+        <!-- Clean shining cursive Cloy wordmark alone -->
         <TextView
+            android:id="@+id/tvIntroLogo"
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
             android:layout_marginBottom="24dp"
             android:fontFamily="cursive"
             android:text="Cloy"
             android:textColor="@color/cloy_text"
-            android:textSize="32sp"
+            android:textSize="36sp"
             android:textStyle="bold" />
 
         <TextView

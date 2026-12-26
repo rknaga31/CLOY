@@ -14,14 +14,31 @@
         android:paddingHorizontal="18dp"
         android:paddingTop="20dp"
         android:paddingBottom="12dp">
-        <TextView
+        <LinearLayout
             android:layout_width="0dp"
             android:layout_height="wrap_content"
             android:layout_weight="1"
-            android:text="Timetable"
-            android:textColor="@color/cloy_text"
-            android:textSize="22sp"
-            android:textStyle="bold" />
+            android:orientation="horizontal"
+            android:gravity="center_vertical">
+            <TextView
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:text="Timetable"
+                android:textColor="@color/cloy_text"
+                android:textSize="22sp"
+                android:textStyle="bold" />
+            <TextView
+                android:id="@+id/tvTimetableLogo"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_marginStart="8dp"
+                android:fontFamily="cursive"
+                android:paddingHorizontal="2dp"
+                android:text="Cloy"
+                android:textColor="@color/cloy_accent"
+                android:textSize="21sp"
+                android:textStyle="bold" />
+        </LinearLayout>
         <ImageView
             android:id="@+id/btnShareCode"
             android:layout_width="38dp"

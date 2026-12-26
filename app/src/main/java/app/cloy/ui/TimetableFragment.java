@@ -81,6 +81,7 @@ public class TimetableFragment extends Fragment {
     public View onCreateView(@NonNull LayoutInflater inflater, @Nullable ViewGroup container,
                              @Nullable Bundle savedInstanceState) {
         View v = inflater.inflate(R.layout.fragment_timetable, container, false);
+        CloyTheme.startWordmarkShine(requireContext(), v.findViewById(R.id.tvTimetableLogo));
         dayTabRow = v.findViewById(R.id.dayTabRow);
         timetableList = v.findViewById(R.id.timetableList);
         missingBanner = v.findViewById(R.id.ttMissingBanner);

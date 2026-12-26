@@ -1,11 +1,14 @@
 package app.cloy.ui;
 
+import android.animation.ValueAnimator;
 import android.content.Context;
 import android.graphics.Color;
 import android.graphics.LinearGradient;
+import android.graphics.Matrix;
 import android.graphics.Shader;
 import android.graphics.drawable.GradientDrawable;
 import android.view.View;
+import android.view.animation.LinearInterpolator;
 import android.widget.TextView;
 
 import androidx.core.content.ContextCompat;
@@ -72,6 +75,64 @@ public final class CloyTheme {
             Shader s = new LinearGradient(0, 0, w, 0, cols, null, Shader.TileMode.CLAMP);
             tv.getPaint().setShader(s);
             tv.invalidate();
+        });
+    }
+
+    /**
+     * Live shining colorful Aurora/Sunset gradient sweep across cursive Cloy wordmarks.
+     * Auto-cancels safely when detached from window (zero memory leaks, zero libraries).
+     */
+    public static void startWordmarkShine(Context ctx, TextView tv) {
+        if (tv == null) return;
+        tv.post(() -> {
+            float w = Math.max(64f, tv.getWidth());
+            boolean sunset = isSunset(ctx);
+            int[] cols = sunset
+                    ? new int[]{
+                            Color.parseColor("#EA580C"),
+                            Color.parseColor("#F97316"),
+                            Color.parseColor("#DB2777"),
+                            Color.WHITE,
+                            Color.parseColor("#7C3AED"),
+                            Color.parseColor("#DB2777"),
+                            Color.parseColor("#EA580C")}
+                    : new int[]{
+                            Color.parseColor("#312E81"),
+                            Color.parseColor("#4F46E5"),
+                            Color.parseColor("#0284C7"),
+                            Color.WHITE,
+                            Color.parseColor("#0D9488"),
+                            Color.parseColor("#4F46E5"),
+                            Color.parseColor("#312E81")};
+            float gradW = w * 2.4f;
+            LinearGradient shader = new LinearGradient(
+                    0f, 0f, gradW, 0f, cols,
+                    new float[]{0f, 0.22f, 0.38f, 0.50f, 0.62f, 0.78f, 1f},
+                    Shader.TileMode.CLAMP);
+            Matrix matrix = new Matrix();
+            tv.getPaint().setShader(shader);
+
+            ValueAnimator anim = ValueAnimator.ofFloat(-gradW * 0.6f, 0f);
+            anim.setDuration(2800L);
+            anim.setRepeatMode(ValueAnimator.REVERSE);
+            anim.setRepeatCount(ValueAnimator.INFINITE);
+            anim.setInterpolator(new LinearInterpolator());
+            anim.addUpdateListener(va -> {
+                matrix.setTranslate((float) va.getAnimatedValue(), 0f);
+                shader.setLocalMatrix(matrix);
+                tv.invalidate();
+            });
+            anim.start();
+
+            tv.addOnAttachStateChangeListener(new View.OnAttachStateChangeListener() {
+                @Override
+                public void onViewAttachedToWindow(View v) {}
+                @Override
+                public void onViewDetachedFromWindow(View v) {
+                    anim.cancel();
+                    tv.removeOnAttachStateChangeListener(this);
+                }
+            });
         });
     }
 }

@@ -55,6 +55,7 @@ public class SplashActivity extends AppCompatActivity {
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
         setContentView(R.layout.activity_splash);
+        CloyTheme.applyWindowBackground(this, findViewById(android.R.id.content));
 
         View wordmarkRow = findViewById(R.id.wordmarkRow);
         TextView[] letters = new TextView[]{
@@ -142,30 +143,46 @@ public class SplashActivity extends AppCompatActivity {
         int totalH = wordmarkRow.getHeight();
         if (totalW <= 0) return;
 
-        int baseColor = ContextCompat.getColor(this, R.color.cloy_text);
-        int rawHighlight = ContextCompat.getColor(this, R.color.cloy_sheen_highlight);
-        // Subtle glint blended cleanly into the wordmark color so it reads on both light & dark themes
-        int glintColor = ColorUtils.blendARGB(baseColor, rawHighlight, 0.78f);
+        boolean sunset = CloyTheme.isSunset(this);
+        int[] cols = sunset
+                ? new int[]{
+                        Color.parseColor("#EA580C"),
+                        Color.parseColor("#F97316"),
+                        Color.parseColor("#DB2777"),
+                        Color.WHITE,
+                        Color.parseColor("#7C3AED"),
+                        Color.parseColor("#DB2777"),
+                        Color.parseColor("#EA580C")}
+                : new int[]{
+                        Color.parseColor("#312E81"),
+                        Color.parseColor("#4F46E5"),
+                        Color.parseColor("#0284C7"),
+                        Color.WHITE,
+                        Color.parseColor("#0D9488"),
+                        Color.parseColor("#4F46E5"),
+                        Color.parseColor("#312E81")};
 
-        float sheenWidth = Math.max(totalW * 0.42f, 64f);
-        float tilt = totalH * 0.25f;
-        // Create one gradient + matrix per letter so each keeps its own offset during draw
+        float gradW = Math.max(totalW * 2.2f, 220f);
+        float tilt = totalH * 0.18f;
+        // One gradient + matrix per letter keeps true cursive spacing while shining together
         LinearGradient[] gradients = new LinearGradient[letters.length];
         Matrix[] matrices = new Matrix[letters.length];
         for (int i = 0; i < letters.length; i++) {
             gradients[i] = new LinearGradient(
-                    0f, 0f, sheenWidth, tilt,
-                    new int[]{baseColor, glintColor, baseColor},
-                    new float[]{0f, 0.5f, 1f},
-                    Shader.TileMode.CLAMP
-            );
+                    0f, 0f, gradW, tilt, cols,
+                    new float[]{0f, 0.22f, 0.38f, 0.50f, 0.62f, 0.78f, 1f},
+                    Shader.TileMode.CLAMP);
             matrices[i] = new Matrix();
+            letters[i].getPaint().setShader(gradients[i]);
+            matrices[i].setTranslate(-letters[i].getLeft() - gradW * 0.25f, 0f);
+            gradients[i].setLocalMatrix(matrices[i]);
+            letters[i].invalidate();
         }
 
-        ValueAnimator sheen = ValueAnimator.ofFloat(-sheenWidth, totalW + sheenWidth * 0.4f);
-        sheen.setStartDelay(SHEEN_START_MS);
-        sheen.setDuration(SHEEN_ANIM_MS);
-        sheen.setInterpolator(new PathInterpolator(0.4f, 0f, 0.2f, 1f));
+        ValueAnimator sheen = ValueAnimator.ofFloat(-gradW * 0.62f, totalW * 0.15f);
+        sheen.setStartDelay(120L);
+        sheen.setDuration(1100L);
+        sheen.setInterpolator(new PathInterpolator(0.35f, 0f, 0.25f, 1f));
         sheen.addUpdateListener(anim -> {
             float x = (float) anim.getAnimatedValue();
             for (int i = 0; i < letters.length; i++) {
@@ -173,17 +190,7 @@ public class SplashActivity extends AppCompatActivity {
                 matrices[i].reset();
                 matrices[i].setTranslate(x - tv.getLeft(), 0f);
                 gradients[i].setLocalMatrix(matrices[i]);
-                tv.getPaint().setShader(gradients[i]);
                 tv.invalidate();
-            }
-        });
-        sheen.addListener(new AnimatorListenerAdapter() {
-            @Override
-            public void onAnimationEnd(Animator animation) {
-                for (TextView tv : letters) {
-                    tv.getPaint().setShader(null);
-                    tv.invalidate();
-                }
             }
         });
         runningAnimators.add(sheen);

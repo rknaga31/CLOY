@@ -13,14 +13,33 @@
         android:paddingTop="20dp"
         android:paddingBottom="102dp">
 
-        <TextView
+        <LinearLayout
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:text="Calendar"
-            android:textColor="@color/cloy_text"
-            android:textSize="22sp"
-            android:textStyle="bold"
-            android:layout_marginBottom="14dp" />
+            android:orientation="horizontal"
+            android:gravity="center_vertical"
+            android:layout_marginBottom="14dp">
+
+            <TextView
+                android:layout_width="0dp"
+                android:layout_height="wrap_content"
+                android:layout_weight="1"
+                android:text="Calendar"
+                android:textColor="@color/cloy_text"
+                android:textSize="22sp"
+                android:textStyle="bold" />
+
+            <TextView
+                android:id="@+id/tvCalendarLogo"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:fontFamily="cursive"
+                android:paddingHorizontal="2dp"
+                android:text="Cloy"
+                android:textColor="@color/cloy_accent"
+                android:textSize="23sp"
+                android:textStyle="bold" />
+        </LinearLayout>
 
         <!-- C2 Clean Monochrome D1-D5 Month Grid -->
         <LinearLayout

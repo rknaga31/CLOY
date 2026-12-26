@@ -44,6 +44,7 @@ public class CalendarFragment extends Fragment {
     public View onCreateView(@NonNull LayoutInflater inflater, @Nullable ViewGroup container,
                              @Nullable Bundle savedInstanceState) {
         View v = inflater.inflate(R.layout.fragment_calendar, container, false);
+        CloyTheme.startWordmarkShine(requireContext(), v.findViewById(R.id.tvCalendarLogo));
         tvMonthTitle = v.findViewById(R.id.tvMonthTitle);
         tvSelectedDate = v.findViewById(R.id.tvSelectedDate);
         tvSelectedStatus = v.findViewById(R.id.tvSelectedStatus);

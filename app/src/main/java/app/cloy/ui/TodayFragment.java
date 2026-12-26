@@ -89,6 +89,7 @@ public class TodayFragment extends Fragment {
                              @Nullable Bundle savedInstanceState) {
         View v = inflater.inflate(R.layout.fragment_today, container, false);
         tvGreeting = v.findViewById(R.id.tvGreeting);
+        CloyTheme.startWordmarkShine(requireContext(), v.findViewById(R.id.tvTodayLogo));
         tvTodayDate = v.findViewById(R.id.tvTodayDate);
         badgeDayOrder = v.findViewById(R.id.badgeDayOrder);
         dotDayOrder = v.findViewById(R.id.dotDayOrder);
