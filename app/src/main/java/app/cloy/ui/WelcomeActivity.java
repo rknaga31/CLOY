@@ -170,6 +170,7 @@ public class WelcomeActivity extends AppCompatActivity {
         AlarmScheduler.rescheduleAll(this);
         CloyWidgetProvider.updateAll(this);
         Toast.makeText(this, "Imported " + entries.size() + " classes offline", Toast.LENGTH_SHORT).show();
+        CosmicBurstView.queueCelebration();
         startActivity(new Intent(this, MainActivity.class));
         finish();
     }

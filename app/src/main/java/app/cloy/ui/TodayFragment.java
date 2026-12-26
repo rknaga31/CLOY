@@ -148,6 +148,9 @@ public class TodayFragment extends Fragment {
                         AlarmScheduler.rescheduleAll(requireContext());
                         CloyWidgetProvider.updateAll(requireContext());
                         Toast.makeText(requireContext(), "Imported " + entries.size() + " classes offline", Toast.LENGTH_SHORT).show();
+                        if (getActivity() instanceof MainActivity) {
+                            ((MainActivity) getActivity()).burstReward();
+                        }
                         refresh();
                     });
                 }
@@ -243,6 +246,9 @@ public class TodayFragment extends Fragment {
                 AlarmScheduler.rescheduleAll(requireContext());
                 CloyWidgetProvider.updateAll(requireContext());
                 Toast.makeText(requireContext(), "Imported " + entries.size() + " classes via QR", Toast.LENGTH_SHORT).show();
+                if (getActivity() instanceof MainActivity) {
+                    ((MainActivity) getActivity()).burstReward();
+                }
                 refresh();
             });
         } catch (Exception e) {
@@ -382,6 +388,11 @@ public class TodayFragment extends Fragment {
         if (isHolidayToday) {
             styleDoPill("Holiday", R.color.ev_holiday_bg, R.color.ev_holiday_text, R.color.ev_holiday_dot);
             setStripeColor(ContextCompat.getColor(requireContext(), R.color.ev_holiday_dot));
+            cardHero.setOnClickListener(hc -> {
+                if (getActivity() instanceof MainActivity) {
+                    ((MainActivity) getActivity()).burstMiniFrom(hc);
+                }
+            });
             List<CampusEvents.CampusEvent> evs = CampusEvents.forDate(todayIso);
             String holTitle = (!evs.isEmpty() && evs.get(0).type == CampusEvents.Type.HOLIDAY)
                     ? evs.get(0).title : "No classes today";
@@ -470,6 +481,11 @@ public class TodayFragment extends Fragment {
             tvHeroLabel.setTextColor(ContextCompat.getColor(requireContext(), R.color.cloy_text_tertiary));
             tvHeroTitle.setText(todayClasses.isEmpty() ? "Free day today" : "Classes finished for today");
             heroRoomChip.setVisibility(View.GONE);
+            cardHero.setOnClickListener(hc -> {
+                if (getActivity() instanceof MainActivity) {
+                    ((MainActivity) getActivity()).burstMiniFrom(hc);
+                }
+            });
             tvHeroSub.setText(nextDay != null
                     ? "Next: " + TimeUtil.formatFriendlyDate(nextDay.dateIso) + " (Day Order " + nextDay.dayOrder + ")"
                     : "Enjoy the rest of your day.");
@@ -599,6 +615,8 @@ public class TodayFragment extends Fragment {
     }
 
     private void resetCalmHeroCard() {
+        cardHero.setOnClickListener(null);
+        cardHero.setClickable(false);
         cardHero.setBackgroundResource(R.drawable.bg_card);
         heroStripe.setVisibility(View.VISIBLE);
         tvHeroTitle.setTextColor(ContextCompat.getColor(requireContext(), R.color.cloy_text));

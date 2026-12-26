@@ -186,6 +186,7 @@ public class ImportActivity extends AppCompatActivity {
             AlarmScheduler.rescheduleAll(this);
             CloyWidgetProvider.updateAll(this);
             Toast.makeText(this, "Imported " + entries.size() + " classes offline", Toast.LENGTH_SHORT).show();
+            CosmicBurstView.queueCelebration();
             goToMain();
         });
     }

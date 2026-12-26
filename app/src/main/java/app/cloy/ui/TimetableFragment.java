@@ -103,6 +103,9 @@ public class TimetableFragment extends Fragment {
                                 AlarmScheduler.rescheduleAll(requireContext());
                                 CloyWidgetProvider.updateAll(requireContext());
                                 Toast.makeText(requireContext(), "Imported " + entries.size() + " classes offline", Toast.LENGTH_SHORT).show();
+                                if (getActivity() instanceof MainActivity) {
+                                    ((MainActivity) getActivity()).burstReward();
+                                }
                                 render();
                             });
                         }
@@ -155,6 +158,9 @@ public class TimetableFragment extends Fragment {
                 AlarmScheduler.rescheduleAll(requireContext());
                 CloyWidgetProvider.updateAll(requireContext());
                 Toast.makeText(requireContext(), "Imported " + entries.size() + " classes via QR", Toast.LENGTH_SHORT).show();
+                if (getActivity() instanceof MainActivity) {
+                    ((MainActivity) getActivity()).burstReward();
+                }
                 render();
             });
         } catch (Exception e) {

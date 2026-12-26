@@ -1,15 +1,24 @@
 package app.cloy.ui;
 
+import android.animation.Animator;
+import android.animation.ObjectAnimator;
+import android.animation.ValueAnimator;
 import android.content.Intent;
+import android.graphics.Color;
 import android.graphics.drawable.GradientDrawable;
 import android.os.Bundle;
 import android.view.LayoutInflater;
 import android.view.View;
 import android.view.ViewGroup;
+import android.view.animation.AccelerateDecelerateInterpolator;
+import android.view.animation.OvershootInterpolator;
 import android.widget.EditText;
 import android.widget.FrameLayout;
 import android.widget.TextView;
 import android.widget.Toast;
+
+import java.util.ArrayList;
+import java.util.List;
 
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
@@ -31,6 +40,9 @@ public class SettingsFragment extends Fragment {
     private TextView tvPrefName, tvPrefGreeting, tvPrefRole, tvRemindersSummary;
     private View pillAurora, pillSunset;
     private TextView tvPillAurora, tvPillSunset, pillLight, pillDark;
+    private View f1OrbA, f1OrbB, f1OrbC, f1GlassCard;
+    private TextView tvQuoteAuthor, tvBuilderPill;
+    private final List<Animator> orbAnimators = new ArrayList<>();
 
     @Nullable
     @Override
@@ -53,6 +65,27 @@ public class SettingsFragment extends Fragment {
 
         TextView tvFeedbackEmail = v.findViewById(R.id.tvFeedbackEmail);
         tvFeedbackEmail.setPaintFlags(tvFeedbackEmail.getPaintFlags() | android.graphics.Paint.UNDERLINE_TEXT_FLAG);
+
+        f1OrbA = v.findViewById(R.id.f1OrbA);
+        f1OrbB = v.findViewById(R.id.f1OrbB);
+        f1OrbC = v.findViewById(R.id.f1OrbC);
+        f1GlassCard = v.findViewById(R.id.f1GlassCard);
+        tvQuoteAuthor = v.findViewById(R.id.tvQuoteAuthor);
+        tvBuilderPill = v.findViewById(R.id.tvBuilderPill);
+        f1GlassCard.setOnClickListener(card -> {
+            // Tactile bubble bounce + full E1 Cosmic Stars & Comets from random sides!
+            card.animate().cancel();
+            card.setScaleX(0.94f);
+            card.setScaleY(0.94f);
+            card.animate().scaleX(1f).scaleY(1f)
+                    .setDuration(380)
+                    .setInterpolator(new OvershootInterpolator(2.2f))
+                    .start();
+            if (getActivity() instanceof MainActivity) {
+                ((MainActivity) getActivity()).burstCosmicFrom(card);
+            }
+        });
+        startOrbDrift();
 
         pillAurora.setOnClickListener(x -> switchPalette("aurora"));
         pillSunset.setOnClickListener(x -> switchPalette("sunset"));
@@ -140,6 +173,66 @@ public class SettingsFragment extends Fragment {
         boolean isDark = "dark".equals(prefs.getThemeMode());
         styleActivePill(pillLight, pillLight, !isDark);
         styleActivePill(pillDark, pillDark, isDark);
+
+        // Live F1 Floating Glass + Orbs palette sync
+        applyF1Palette(isSunset);
+    }
+
+    private void applyF1Palette(boolean isSunset) {
+        if (f1OrbA == null) return;
+        int cA = isSunset ? Color.parseColor("#80F97316") : Color.parseColor("#806366F1");
+        int cB = isSunset ? Color.parseColor("#78EC4899") : Color.parseColor("#780EA5E9");
+        int cC = isSunset ? Color.parseColor("#708B5CF6") : Color.parseColor("#7014B8A6");
+        f1OrbA.setBackground(makeRadialOrb(cA, UiDialogs.dp(requireContext(), 66)));
+        f1OrbB.setBackground(makeRadialOrb(cB, UiDialogs.dp(requireContext(), 63)));
+        f1OrbC.setBackground(makeRadialOrb(cC, UiDialogs.dp(requireContext(), 48)));
+        tvQuoteAuthor.setTextColor(CloyTheme.accentColor(requireContext()));
+        GradientDrawable pillBg = CloyTheme.makeSoftPill(requireContext(), 999);
+        pillBg.setStroke(UiDialogs.dp(requireContext(), 1),
+                ContextCompat.getColor(requireContext(), R.color.cloy_glass_stroke));
+        tvBuilderPill.setBackground(pillBg);
+    }
+
+    private GradientDrawable makeRadialOrb(int centerColor, float radiusPx) {
+        GradientDrawable gd = new GradientDrawable();
+        gd.setShape(GradientDrawable.OVAL);
+        gd.setGradientType(GradientDrawable.RADIAL_GRADIENT);
+        gd.setGradientRadius(radiusPx);
+        gd.setColors(new int[]{centerColor, Color.TRANSPARENT});
+        return gd;
+    }
+
+    private void startOrbDrift() {
+        stopOrbDrift();
+        float d1 = UiDialogs.dp(requireContext(), 28);
+        float d2 = UiDialogs.dp(requireContext(), 20);
+        orbAnimators.add(makeDrift(f1OrbA, "translationX", 0f, d1, 6800));
+        orbAnimators.add(makeDrift(f1OrbA, "translationY", 0f, d2, 7600));
+        orbAnimators.add(makeDrift(f1OrbB, "translationX", 0f, -d1, 8200));
+        orbAnimators.add(makeDrift(f1OrbB, "translationY", 0f, -d2, 7200));
+        orbAnimators.add(makeDrift(f1OrbC, "translationX", -d2 * 0.7f, d2 * 0.9f, 6000));
+        orbAnimators.add(makeDrift(f1OrbC, "translationY", d2 * 0.35f, -d2 * 0.65f, 6600));
+        for (Animator a : orbAnimators) a.start();
+    }
+
+    private Animator makeDrift(View target, String prop, float from, float to, long duration) {
+        ObjectAnimator oa = ObjectAnimator.ofFloat(target, prop, from, to);
+        oa.setDuration(duration);
+        oa.setRepeatMode(ValueAnimator.REVERSE);
+        oa.setRepeatCount(ValueAnimator.INFINITE);
+        oa.setInterpolator(new AccelerateDecelerateInterpolator());
+        return oa;
+    }
+
+    private void stopOrbDrift() {
+        for (Animator a : orbAnimators) a.cancel();
+        orbAnimators.clear();
+    }
+
+    @Override
+    public void onDestroyView() {
+        stopOrbDrift();
+        super.onDestroyView();
     }
 
     private void styleActivePill(View container, TextView label, boolean active) {
