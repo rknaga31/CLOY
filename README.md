@@ -147,7 +147,7 @@ DDFAD4732D1F8BD1E0D0174A98564B3222DB5DB8C7421DEF15EC108A9FB5470A
 <br />
 
 **CLOY v4.2** &nbsp;·&nbsp; Designed by **R. Naga Abisheik**  
-<sub><a href="mailto:nagaabisheik.r@gmail.com">nagaabisheik.r@gmail.com</a></sub>
+<sub><a href="LICENSE">MIT Licensed</a></sub>
 
 <br />
 
