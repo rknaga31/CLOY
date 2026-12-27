@@ -38,7 +38,7 @@ import app.cloy.widget.CloyWidgetProvider;
 
 public class TimetableFragment extends Fragment {
     private int selectedDay = 1;
-    private LinearLayout dayTabRow, timetableList, missingBanner;
+    private LinearLayout dayTabRow, timetableList, missingBanner, rowEditSubjectNames;
     private TextView tvTtMissing, tvEmptyTimetable;
     private File pendingScanFile;
     private Uri pendingScanUri;
@@ -83,7 +83,13 @@ public class TimetableFragment extends Fragment {
         View v = inflater.inflate(R.layout.fragment_timetable, container, false);
         dayTabRow = v.findViewById(R.id.dayTabRow);
         timetableList = v.findViewById(R.id.timetableList);
+        rowEditSubjectNames = v.findViewById(R.id.rowEditSubjectNames);
         missingBanner = v.findViewById(R.id.ttMissingBanner);
+        rowEditSubjectNames.setOnClickListener(x ->
+                SubjectNamesSheet.show(requireContext(),
+                        CloyDbHelper.get(requireContext()).getAllClasses(),
+                        false,
+                        this::render));
         tvTtMissing = v.findViewById(R.id.tvTtMissing);
         tvEmptyTimetable = v.findViewById(R.id.tvEmptyTimetable);
 
@@ -225,6 +231,9 @@ public class TimetableFragment extends Fragment {
         }
 
         List<ClassEntry> list = CloyDbHelper.groupConsecutive(db.getClassesForDayOrder(selectedDay));
+        if (rowEditSubjectNames != null) {
+            rowEditSubjectNames.setVisibility(db.getTotalClassCount() > 0 ? View.VISIBLE : View.GONE);
+        }
         timetableList.removeAllViews();
         if (list.isEmpty()) {
             tvEmptyTimetable.setVisibility(View.VISIBLE);

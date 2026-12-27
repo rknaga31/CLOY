@@ -1,8 +1,8 @@
 {
-  "latestVersionCode": 27,
-  "latestVersionName": "3.4",
+  "latestVersionCode": 28,
+  "latestVersionName": "4.0",
   "downloadUrl": "https://github.com/rknaga31/CLOY/releases/latest",
-  "releaseNotes": "CLOY v3.4 — Verified zero INTERNET & ACCESS_NETWORK_STATE permissions in the compiled APK (blocked transitive ML Kit library permissions), plus short & visual README with real proof.",
+  "releaseNotes": "CLOY v4.0 — Easy-to-find Edit subject names row inside Timetable (DBMS/DSA/PQT, max 25 chars), Steve Jobs quote moved cleanly into Developer's Note Chapter II, quote-free Settings Gravity Drop + phone tilt, verified zero INTERNET permission in the compiled APK, and full Faculty Offline Attendance.",
   "announcement": {
     "id": 0,
     "active": false,

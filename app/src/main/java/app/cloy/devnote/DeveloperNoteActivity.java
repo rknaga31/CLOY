@@ -46,7 +46,7 @@ public class DeveloperNoteActivity extends AppCompatActivity {
             {
                     "CH. II · THE BELIEF",
                     "Stay hungry. Stay foolish.",
-                    "Cloy was crafted quietly — no noise, no accounts, no tracking. Just honest, simple craft built for the little moments that deserve clarity so people can focus on what actually matters.",
+                    "“The people who are crazy enough to think they can change the world are the ones who do.”\n\n— Steve Jobs",
                     "2 / 3"
             },
             {

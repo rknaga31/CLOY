@@ -74,8 +74,6 @@ public class SettingsGravityOverlay extends FrameLayout implements SensorEventLi
     private final float density;
 
     private final LinearLayout quoteBox;
-    private final TextView tvQuote;
-    private final TextView tvAuthor;
     private final TextView tvHint;
 
     private SensorManager sensorManager;
@@ -97,7 +95,7 @@ public class SettingsGravityOverlay extends FrameLayout implements SensorEventLi
         setBackgroundColor(0x00000000);
         setOnClickListener(v -> reassemble());
 
-        // Quiet Steve Jobs quote revealed strictly in the clean open space above
+        // Minimal subtle hint shown in open space while cards drop (Steve Jobs quote moved to Developer's Note)
         quoteBox = new LinearLayout(context);
         quoteBox.setOrientation(LinearLayout.VERTICAL);
         quoteBox.setGravity(Gravity.CENTER_HORIZONTAL);
@@ -105,37 +103,16 @@ public class SettingsGravityOverlay extends FrameLayout implements SensorEventLi
         quoteBox.setAlpha(0f);
         quoteBox.setTranslationY(-dp(10));
 
-        tvQuote = new TextView(context);
-        tvQuote.setText("“The people who are crazy enough to think they can change the world are the ones who do.”");
-        tvQuote.setGravity(Gravity.CENTER);
-        tvQuote.setTextSize(TypedValue.COMPLEX_UNIT_SP, 15f);
-        tvQuote.setTypeface(Typeface.create(Typeface.SERIF, Typeface.ITALIC));
-        tvQuote.setLineSpacing(dp(4), 1f);
-        quoteBox.addView(tvQuote);
-
-        tvAuthor = new TextView(context);
-        tvAuthor.setText("— Steve Jobs");
-        tvAuthor.setGravity(Gravity.CENTER);
-        tvAuthor.setTextSize(TypedValue.COMPLEX_UNIT_SP, 12.5f);
-        tvAuthor.setTypeface(null, Typeface.BOLD);
-        LinearLayout.LayoutParams alp = new LinearLayout.LayoutParams(
-                ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT);
-        alp.topMargin = dp(10);
-        quoteBox.addView(tvAuthor, alp);
-
         tvHint = new TextView(context);
         tvHint.setText("Tilt your phone · Tap anywhere to return");
         tvHint.setGravity(Gravity.CENTER);
-        tvHint.setTextSize(TypedValue.COMPLEX_UNIT_SP, 11f);
-        LinearLayout.LayoutParams hlp = new LinearLayout.LayoutParams(
-                ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT);
-        hlp.topMargin = dp(14);
-        quoteBox.addView(tvHint, hlp);
+        tvHint.setTextSize(TypedValue.COMPLEX_UNIT_SP, 12f);
+        quoteBox.addView(tvHint);
 
         LayoutParams qlp = new LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
         qlp.gravity = Gravity.TOP | Gravity.CENTER_HORIZONTAL;
-        qlp.topMargin = dp(86);
+        qlp.topMargin = dp(110);
         addView(quoteBox, qlp);
 
         sensorManager = (SensorManager) context.getSystemService(Context.SENSOR_SERVICE);
@@ -162,9 +139,7 @@ public class SettingsGravityOverlay extends FrameLayout implements SensorEventLi
         }
         if (hostW <= 0 || hostH <= 0) return;
 
-        // Refresh quote colors strictly from the live CLOY theme (zero unreadable washes!)
-        tvQuote.setTextColor(ContextCompat.getColor(getContext(), R.color.cloy_text));
-        tvAuthor.setTextColor(CloyTheme.accentColor(getContext()));
+        // Refresh subtle hint color strictly from the live CLOY theme
         tvHint.setTextColor(ContextCompat.getColor(getContext(), R.color.cloy_text_tertiary));
 
         releaseBitmaps();
