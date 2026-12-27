@@ -21,3 +21,5 @@ Thumbs.db
 *.jks
 *.keystore
 keystore.properties
+
+*.idsig
