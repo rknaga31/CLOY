@@ -85,10 +85,13 @@ public class ReviewActivity extends AppCompatActivity {
                 CloyWidgetProvider.updateAll(this);
                 Toast.makeText(this, "Saved offline · Reminders scheduled", Toast.LENGTH_SHORT).show();
                 CosmicBurstView.queueCelebration();
-                Intent intent = new Intent(this, MainActivity.class);
-                intent.setFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_CLEAR_TASK);
-                startActivity(intent);
-                finish();
+                Runnable goHome = () -> {
+                    Intent intent = new Intent(this, MainActivity.class);
+                    intent.setFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_CLEAR_TASK);
+                    startActivity(intent);
+                    finish();
+                };
+                SubjectNamesSheet.show(this, entries, true, goHome);
             });
         });
 

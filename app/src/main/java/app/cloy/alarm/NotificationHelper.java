@@ -69,24 +69,54 @@ public final class NotificationHelper {
                 PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE
         );
 
-        String safeCode = (courseCode == null || courseCode.trim().isEmpty()) ? "Class" : courseCode.trim();
+        String safeCode = (courseCode == null || courseCode.trim().isEmpty()) ? "" : courseCode.trim();
+        String shortName = safeCode.isEmpty() ? "" : app.cloy.data.SubjectNamesPrefs.get(ctx, safeCode);
         String safeSection = section == null ? "" : section.trim();
         String safeVenue = (venue == null || venue.trim().isEmpty()) ? "—" : venue.trim();
         String safeTime = timeRange == null ? "" : timeRange.trim();
-        String detailLine = safeSection.isEmpty() ? safeTime : (safeTime.isEmpty() ? safeSection : safeTime + " · " + safeSection);
+
+        // Approved D1 Swiss Split (Design A):
+        // - If short name saved: headline = Short Name, detail = CODE · Section · Time
+        // - If skipped (code only): headline = CODE, detail = Time · Section
+        // - If code missing: headline = "Class", detail = Time
+        String headline;
+        StringBuilder detail = new StringBuilder();
+        if (!shortName.isEmpty()) {
+            headline = shortName;
+            if (!safeCode.isEmpty()) detail.append(safeCode);
+            if (!safeSection.isEmpty()) {
+                if (detail.length() > 0) detail.append(" · ");
+                detail.append(safeSection);
+            }
+            if (!safeTime.isEmpty()) {
+                if (detail.length() > 0) detail.append(" · ");
+                detail.append(safeTime);
+            }
+        } else {
+            headline = safeCode.isEmpty() ? "Class" : safeCode;
+            if (!safeTime.isEmpty()) detail.append(safeTime);
+            if (!safeSection.isEmpty()) {
+                if (detail.length() > 0) detail.append(" · ");
+                detail.append(safeSection);
+            }
+        }
+        String detailLine = detail.toString();
 
         RemoteViews rv = new RemoteViews(ctx.getPackageName(), R.layout.notif_class_a1);
         rv.setTextViewText(R.id.tvNotifVenue, safeVenue);
-        rv.setTextViewText(R.id.tvNotifCode, safeCode);
+        rv.setTextViewText(R.id.tvNotifCode, headline);
         rv.setTextViewText(R.id.tvNotifTime, detailLine);
         rv.setTextColor(R.id.tvNotifStamp, CloyTheme.accentColor(ctx));
 
+        String fallbackTitle = (!shortName.isEmpty() || safeSection.isEmpty())
+                ? headline
+                : headline + " · " + safeSection;
         String fallbackText = (safeVenue.equals("—") ? "Venue not set" : "Room " + safeVenue)
                 + (detailLine.isEmpty() ? "" : " · " + detailLine);
         NotificationCompat.Builder b = new NotificationCompat.Builder(ctx, CHANNEL_ID)
                 .setSmallIcon(R.drawable.ic_notif_cloy)
                 .setColor(CloyTheme.accentColor(ctx))
-                .setContentTitle(safeSection.isEmpty() ? safeCode : safeCode + " · " + safeSection)
+                .setContentTitle(fallbackTitle)
                 .setContentText(fallbackText)
                 .setCustomContentView(rv)
                 .setCustomBigContentView(rv)
@@ -101,9 +131,7 @@ public final class NotificationHelper {
         try {
             NotificationManagerCompat.from(ctx).notify(notifId, b.build());
         } catch (Exception e) {
-            showClassNotification(ctx, notifId,
-                    safeSection.isEmpty() ? safeCode : safeCode + " · " + safeSection,
-                    fallbackText, 0);
+            showClassNotification(ctx, notifId, fallbackTitle, fallbackText, 0);
         }
     }
 

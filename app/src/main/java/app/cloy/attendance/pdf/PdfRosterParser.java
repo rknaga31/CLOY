@@ -396,7 +396,7 @@ public final class PdfRosterParser {
                                 ? measuredMaxRegEndX + 2f * sx
                                 : Math.max(regX + page.pageWidth * 0.09f, nameX - 8f * sx);
                     }
-                    tableTopY = row.avgY + row.avgH * 0.7f;
+                    tableTopY = row.avgY + row.avgH * 1.15f;
                     lastHeaderBottomY = tableTopY;
                     break;
                 }
@@ -561,7 +561,10 @@ public final class PdfRosterParser {
 
     private static void finalizeStudent(AttendanceModels.Student s, AttendanceModels.ParsedRoster out) {
         if (s.regNo == null || s.regNo.trim().isEmpty()) return;
-        s.name = s.name == null ? "" : s.name.trim().replaceAll("\\s+", " ");
+        String clean = s.name == null ? "" : s.name.trim().replaceAll("\\s+", " ");
+        // Guard against table header leak on any row (e.g. "Name KALI SHANKAR R" or "Name: ...")
+        clean = clean.replaceFirst("(?i)^(name\\s+of\\s+the\\s+student|name\\s+of\\s+student|student\\s+name|name)\\s*:?\\s+", "");
+        s.name = clean.trim();
         out.students.add(s);
     }
 
@@ -731,7 +734,9 @@ public final class PdfRosterParser {
 
     private static boolean isJunkNameWord(String lw) {
         return lw.equals("total") || lw.equals("att.") || lw.equals("od") || lw.equals("ml")
-                || lw.equals("rh") || lw.equals("eh") || lw.equals("%") || lw.equals("grp:");
+                || lw.equals("rh") || lw.equals("eh") || lw.equals("%") || lw.equals("grp:")
+                || lw.equals("name") || lw.equals("student") || lw.equals("regno")
+                || lw.equals("s.no") || lw.equals("sno");
     }
 
     private static boolean looksLikeNameContinuation(String s) {

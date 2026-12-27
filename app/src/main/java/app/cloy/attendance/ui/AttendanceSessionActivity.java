@@ -512,7 +512,7 @@ public class AttendanceSessionActivity extends AppCompatActivity {
         c2.setTextColor(AttendanceViews.color(this, R.color.cloy_text_tertiary));
         c2.setLayoutParams(new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
         TextView c3 = new TextView(this);
-        c3.setText("MARK");
+        c3.setText("STATUS");
         c3.setTextSize(TypedValue.COMPLEX_UNIT_SP, 10.5f);
         c3.setTypeface(null, Typeface.BOLD);
         c3.setTextColor(AttendanceViews.color(this, R.color.cloy_text_tertiary));
@@ -1021,7 +1021,7 @@ public class AttendanceSessionActivity extends AppCompatActivity {
             tbl.setLayoutParams(tlp);
 
             // Header
-            tbl.addView(tableRow("#", "Register No.", "Name", "Mark", true, null));
+            tbl.addView(tableRow("#", "Register No.", "Name", "Status", true, null));
             for (int i = 0; i < snap.absents.size(); i++) {
                 AttendanceModels.AbsentItem a = snap.absents.get(i);
                 tbl.addView(AttendanceViews.makeHairline(this));

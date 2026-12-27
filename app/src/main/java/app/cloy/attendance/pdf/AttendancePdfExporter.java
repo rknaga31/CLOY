@@ -91,20 +91,37 @@ public final class AttendancePdfExporter {
         paint.setColor(Color.parseColor("#475569"));
         paint.setTypeface(Typeface.create(Typeface.DEFAULT, Typeface.NORMAL));
         paint.setTextSize(10.5f);
-        String nameLine = s.courseName + ((s.batch != null && !s.batch.equals("All batches") && !s.batch.isEmpty())
-                ? "  ·  " + s.batch : "");
-        c.drawText(nameLine, cardL + 20, y + 66, paint);
+        String cleanCourseName = safe(s.courseName, "");
+        String nameLine;
+        if (!cleanCourseName.isEmpty() && !cleanCourseName.equalsIgnoreCase(s.courseCode.trim())) {
+            nameLine = cleanCourseName + ((s.batch != null && !s.batch.equals("All batches") && !s.batch.isEmpty())
+                    ? "  ·  " + s.batch : "");
+        } else {
+            nameLine = (s.batch != null && !s.batch.equals("All batches") && !s.batch.isEmpty())
+                    ? s.batch : "";
+        }
+        if (!nameLine.isEmpty()) {
+            c.drawText(nameLine, cardL + 20, y + 66, paint);
+        }
 
-        // Right meta
+        // Right meta (skip bare "—" when room is unset so it looks clean)
         paint.setTextAlign(Paint.Align.RIGHT);
-        paint.setColor(Color.parseColor("#0F172A"));
-        paint.setTypeface(Typeface.create(Typeface.DEFAULT, Typeface.BOLD));
-        paint.setTextSize(11f);
-        c.drawText(s.room == null || s.room.isEmpty() ? "—" : "Room " + s.room, cardR - 20, y + 40, paint);
-        paint.setColor(Color.parseColor("#475569"));
-        paint.setTypeface(Typeface.create(Typeface.DEFAULT, Typeface.NORMAL));
-        paint.setTextSize(9.5f);
-        c.drawText(s.periodLabel, cardR - 20, y + 55, paint);
+        boolean hasRoom = s.room != null && !s.room.trim().isEmpty();
+        if (hasRoom) {
+            paint.setColor(Color.parseColor("#0F172A"));
+            paint.setTypeface(Typeface.create(Typeface.DEFAULT, Typeface.BOLD));
+            paint.setTextSize(11f);
+            c.drawText("Room " + s.room.trim(), cardR - 20, y + 40, paint);
+            paint.setColor(Color.parseColor("#475569"));
+            paint.setTypeface(Typeface.create(Typeface.DEFAULT, Typeface.NORMAL));
+            paint.setTextSize(9.5f);
+            c.drawText(safe(s.periodLabel, ""), cardR - 20, y + 55, paint);
+        } else {
+            paint.setColor(Color.parseColor("#0F172A"));
+            paint.setTypeface(Typeface.create(Typeface.DEFAULT, Typeface.BOLD));
+            paint.setTextSize(10.5f);
+            c.drawText(safe(s.periodLabel, s.dateLabel), cardR - 20, y + 48, paint);
+        }
         paint.setTextAlign(Paint.Align.LEFT);
 
         // Divider + Faculty / Topic row
@@ -191,7 +208,7 @@ public final class AttendancePdfExporter {
         } else {
             int col1 = tblL + 36;      // #
             int col2 = col1 + 126;     // Register No.
-            int col3 = tblR - 44;      // Name | Mark
+            int col3 = tblR - 52;      // Name | Status
 
             // Header bar
             paint.setColor(Color.parseColor("#F8FAFC"));
@@ -207,7 +224,9 @@ public final class AttendancePdfExporter {
             c.drawText("#", tblL + 12, y + 17, paint);
             c.drawText("Register No.", col1 + 10, y + 17, paint);
             c.drawText("Student Name", col2 + 10, y + 17, paint);
-            c.drawText("Mark", col3 + 10, y + 17, paint);
+            paint.setTextAlign(Paint.Align.CENTER);
+            c.drawText("Status", (col3 + tblR) / 2f, y + 17, paint);
+            paint.setTextAlign(Paint.Align.LEFT);
             y += tableHeaderH;
 
             for (int i = 0; i < maxFirstPageRows; i++) {
@@ -252,16 +271,9 @@ public final class AttendancePdfExporter {
         String dateNote = s.dateLabel + (s.updated ? "  ·  Updated" : "");
         c.drawText(dateNote, cardL + 20, y + 26, paint);
 
-        // Exact Aurora gradient cursive Cloy wordmark on bottom-right stub
-        Paint wmPaint = new Paint(Paint.ANTI_ALIAS_FLAG);
-        wmPaint.setTypeface(Typeface.create("cursive", Typeface.BOLD));
-        wmPaint.setTextSize(22f);
-        wmPaint.setTextAlign(Paint.Align.RIGHT);
-        wmPaint.setShader(new LinearGradient(
-                cardR - 75, 0, cardR - 20, 0,
-                new int[]{Color.parseColor("#312E81"), Color.parseColor("#0284C7"), Color.parseColor("#0D9488")},
-                null, Shader.TileMode.CLAMP));
-        c.drawText("Cloy", cardR - 20, y + 29, wmPaint);
+        // Render cursive "Cloy" wordmark as a crisp 4x Bitmap so ALL PDF viewers
+        // (WhatsApp, Google Drive, Chrome, Adobe) display the Aurora gradient properly!
+        drawCloyLogoBitmap(c, cardR - 20, y + 22);
 
         doc.finishPage(page);
 
@@ -322,6 +334,40 @@ public final class AttendancePdfExporter {
         notch.setStrokeWidth(1.2f);
         c.drawArc(new RectF(left - 8, cy - 8, left + 8, cy + 8), -90, 180, false, notch);
         c.drawArc(new RectF(right - 8, cy - 8, right + 8, cy + 8), 90, 180, false, notch);
+    }
+
+    /**
+     * Android PdfDocument skips LinearGradient shaders on drawText in many PDF viewers.
+     * Pre-rendering the untouched cursive "Cloy" wordmark to a 4x ARGB bitmap guarantees
+     * crisp Aurora gradient display in WhatsApp, Google Drive, Chrome, and print.
+     */
+    private static void drawCloyLogoBitmap(Canvas pdfCanvas, float rightX, float centerY) {
+        int scale = 4;
+        float textSizePt = 21f;
+        Paint p = new Paint(Paint.ANTI_ALIAS_FLAG);
+        p.setTypeface(Typeface.create("cursive", Typeface.BOLD));
+        p.setTextSize(textSizePt * scale);
+        String word = "Cloy";
+        float tw = p.measureText(word);
+        Paint.FontMetrics fm = p.getFontMetrics();
+        int bw = Math.max(1, (int) Math.ceil(tw + 16 * scale));
+        int bh = Math.max(1, (int) Math.ceil((fm.descent - fm.ascent) + 8 * scale));
+
+        android.graphics.Bitmap bmp = android.graphics.Bitmap.createBitmap(
+                bw, bh, android.graphics.Bitmap.Config.ARGB_8888);
+        Canvas bc = new Canvas(bmp);
+        p.setShader(new LinearGradient(
+                4 * scale, 0f, bw - 4 * scale, 0f,
+                new int[]{Color.parseColor("#312E81"), Color.parseColor("#0284C7"), Color.parseColor("#0D9488")},
+                null, Shader.TileMode.CLAMP));
+        float baseline = 4 * scale - fm.ascent;
+        bc.drawText(word, 8 * scale, baseline, p);
+
+        float drawW = bw / (float) scale;
+        float drawH = bh / (float) scale;
+        RectF dst = new RectF(rightX - drawW + 4f, centerY - drawH * 0.5f, rightX + 4f, centerY + drawH * 0.5f);
+        pdfCanvas.drawBitmap(bmp, null, dst, new Paint(Paint.ANTI_ALIAS_FLAG | Paint.FILTER_BITMAP_FLAG));
+        bmp.recycle();
     }
 
     private static String safe(String v, String fallback) {

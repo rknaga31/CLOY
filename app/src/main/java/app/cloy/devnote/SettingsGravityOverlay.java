@@ -153,7 +153,14 @@ public class SettingsGravityOverlay extends FrameLayout implements SensorEventLi
             reassemble();
             return;
         }
-        if (getWidth() <= 0 || getHeight() <= 0) return;
+        int hostW = getWidth();
+        int hostH = getHeight();
+        if ((hostW <= 0 || hostH <= 0) && getParent() instanceof View) {
+            View parent = (View) getParent();
+            hostW = parent.getWidth();
+            hostH = parent.getHeight();
+        }
+        if (hostW <= 0 || hostH <= 0) return;
 
         // Refresh quote colors strictly from the live CLOY theme (zero unreadable washes!)
         tvQuote.setTextColor(ContextCompat.getColor(getContext(), R.color.cloy_text));
@@ -163,7 +170,7 @@ public class SettingsGravityOverlay extends FrameLayout implements SensorEventLi
         releaseBitmaps();
         int[] myLoc = new int[2];
         getLocationOnScreen(myLoc);
-        float floorY = getHeight() - bottomFloorInsetPx;
+        float floorY = hostH - bottomFloorInsetPx;
 
         for (int i = 0; i < targets.size(); i++) {
             View src = targets.get(i);

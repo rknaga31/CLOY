@@ -156,7 +156,7 @@ public class AttendanceDbHelper extends SQLiteOpenHelper {
 
             for (AttendanceModels.Student s : students) {
                 String reg = s.regNo == null ? "" : s.regNo.trim();
-                String name = s.name == null ? "" : s.name.trim().replaceAll("\\s+", " ");
+                String name = cleanStudentName(s.name);
                 if (reg.isEmpty() || name.isEmpty()) continue;
 
                 ContentValues scv = new ContentValues();
@@ -183,6 +183,14 @@ public class AttendanceDbHelper extends SQLiteOpenHelper {
         } finally {
             db.endTransaction();
         }
+    }
+
+    /** Removes stray table-header "Name " prefixes so student names always display cleanly. */
+    public static String cleanStudentName(String raw) {
+        if (raw == null) return "";
+        String clean = raw.trim().replaceAll("\\s+", " ");
+        clean = clean.replaceFirst("(?i)^(name\\s+of\\s+the\\s+student|name\\s+of\\s+student|student\\s+name|name)\\s*:?\\s+", "");
+        return clean.trim();
     }
 
     private long findRosterId(SQLiteDatabase db, String code, String batch) {
@@ -230,7 +238,7 @@ public class AttendanceDbHelper extends SQLiteOpenHelper {
                 s.rosterId = c.getLong(c.getColumnIndexOrThrow("roster_id"));
                 s.sNo = c.getInt(c.getColumnIndexOrThrow("s_no"));
                 s.regNo = c.getString(c.getColumnIndexOrThrow("reg_no"));
-                s.name = c.getString(c.getColumnIndexOrThrow("name"));
+                s.name = cleanStudentName(c.getString(c.getColumnIndexOrThrow("name")));
                 s.active = true;
                 out.add(s);
             }
@@ -322,7 +330,7 @@ public class AttendanceDbHelper extends SQLiteOpenHelper {
                 acv.put("student_id", a.studentId);
                 acv.put("s_no", a.sNo);
                 acv.put("reg_no", a.regNo == null ? "" : a.regNo.trim());
-                acv.put("name", a.name == null ? "" : a.name.trim());
+                acv.put("name", cleanStudentName(a.name));
                 db.insertOrThrow(T_ABSENTS, null, acv);
             }
 
@@ -407,7 +415,7 @@ public class AttendanceDbHelper extends SQLiteOpenHelper {
                         c.getLong(c.getColumnIndexOrThrow("student_id")),
                         c.getInt(c.getColumnIndexOrThrow("s_no")),
                         c.getString(c.getColumnIndexOrThrow("reg_no")),
-                        c.getString(c.getColumnIndexOrThrow("name"))));
+                        cleanStudentName(c.getString(c.getColumnIndexOrThrow("name")))));
             }
         }
         return out;

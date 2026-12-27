@@ -87,7 +87,19 @@ public class SettingsFragment extends Fragment {
         rowDeveloperNote.setOnClickListener(x ->
                 startActivity(new Intent(requireContext(), app.cloy.devnote.DeveloperNoteActivity.class)));
 
-        sigFooterWrap.setOnClickListener(x -> triggerSettingsGravityDrop());
+        View.OnClickListener dropClick = x -> {
+            x.performHapticFeedback(android.view.HapticFeedbackConstants.CLOCK_TICK);
+            if (tvSigName != null) {
+                tvSigName.animate().cancel();
+                tvSigName.setScaleX(0.92f);
+                tvSigName.setScaleY(0.92f);
+                tvSigName.animate().scaleX(1f).scaleY(1f).setDuration(220L).start();
+            }
+            triggerSettingsGravityDrop();
+        };
+        sigFooterWrap.setOnClickListener(dropClick);
+        sigEyebrowRow.setOnClickListener(dropClick);
+        tvSigName.setOnClickListener(dropClick);
 
         pillAurora.setOnClickListener(x -> switchPalette("aurora"));
         pillSunset.setOnClickListener(x -> switchPalette("sunset"));
@@ -329,6 +341,16 @@ public class SettingsFragment extends Fragment {
         LinearLayout content = createFolderSheet(dialog, "Timetable");
 
         LinearLayout card = createCardGroup();
+        addSheetRow(card, R.drawable.ic_info_circle, true,
+                "Short subject names",
+                "Optional names like DBMS, DSA, PQT (max 25 chars)",
+                false, false, () -> {
+                    dialog.dismiss();
+                    SubjectNamesSheet.show(requireContext(),
+                            CloyDbHelper.get(requireContext()).getAllClasses(),
+                            false, null);
+                });
+        addDivider(card);
         addSheetRow(card, R.drawable.ic_upload, true,
                 "Re-upload timetable",
                 "Import updated screenshots",
@@ -389,6 +411,7 @@ public class SettingsFragment extends Fragment {
                     android.content.Context ctx = requireContext().getApplicationContext();
                     AlarmScheduler.cancelAll(ctx);
                     CloyDbHelper.get(ctx).resetAllData();
+                    app.cloy.data.SubjectNamesPrefs.clearAll(ctx);
                     app.cloy.attendance.data.AttendanceDbHelper.get(ctx).resetAll();
                     new app.cloy.attendance.data.AttendancePrefs(ctx).clearAll();
                     prefs.clearAll();
@@ -454,9 +477,15 @@ public class SettingsFragment extends Fragment {
         if (contentRoot == null) return;
         if (gravityOverlay == null) {
             gravityOverlay = new SettingsGravityOverlay(requireContext());
+            gravityOverlay.setElevation(dp(8));
             contentRoot.addView(gravityOverlay, new FrameLayout.LayoutParams(
                     ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
         }
+        // Make INVISIBLE (not GONE) so Android measures its full width & height before triggering!
+        if (!gravityOverlay.isActive()) {
+            gravityOverlay.setVisibility(View.INVISIBLE);
+        }
+        gravityOverlay.bringToFront();
         gravityOverlay.post(() -> {
             if (!isAdded() || gravityOverlay == null) return;
             List<View> targets = Arrays.asList(

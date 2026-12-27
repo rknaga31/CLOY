@@ -1,8 +1,8 @@
 {
-  "latestVersionCode": 25,
-  "latestVersionName": "3.2",
+  "latestVersionCode": 26,
+  "latestVersionName": "3.3",
   "downloadUrl": "https://github.com/rknaga31/CLOY/releases/latest",
-  "releaseNotes": "CLOY v3.2 — Faculty Offline Attendance enabled (100% offline, optional, 1 PDF per semester, edit/verify every register number, clean A4 summary PDF with CLOY logo, 30-day saved lists), Reminders moved above Account, redesigned 6-card Hidden Space (A–Z/0–9 Bubble Burst, drag/swipe Lazy Snake, stacked Did you know? deck, floating × close button), soulful C·l·o·y opening flow, Settings Gravity Drop signature, and built-in credit tamper protection.",
+  "releaseNotes": "CLOY v3.3 — Optional short subject names (max 25 chars, DBMS/DSA/PQT examples), cleaner Swiss Split notifications, fixed Settings Gravity Drop tap, visible cursive Cloy logo in Attendance Summary PDF, Status column header, and automatic cleanup of stray 'Name ' prefixes.",
   "announcement": {
     "id": 0,
     "active": false,

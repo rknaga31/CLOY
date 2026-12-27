@@ -243,8 +243,9 @@ public class TimetableFragment extends Fragment {
             ((TextView) card.findViewById(R.id.tvClassTitle)).setText(e.getDisplayTitle());
 
             TextView sectionTv = card.findViewById(R.id.tvClassSection);
-            if (isFaculty && e.faculty != null && !e.faculty.trim().isEmpty()) {
-                sectionTv.setText(e.faculty.trim());
+            String subText = app.cloy.data.SubjectNamesPrefs.formatCardSubtitle(requireContext(), e, isFaculty);
+            if (!subText.isEmpty()) {
+                sectionTv.setText(subText);
                 sectionTv.setVisibility(View.VISIBLE);
             } else {
                 sectionTv.setVisibility(View.GONE);

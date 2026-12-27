@@ -116,11 +116,22 @@ public class CloyWidgetProvider extends AppWidgetProvider {
             rv.setViewVisibility(R.id.widgetDivider, View.VISIBLE);
             rv.setTextViewText(R.id.tvWidgetVenue, target.isMissingRoom() ? "—" : target.room);
             rv.setTextViewText(R.id.tvWidgetStatus, stateLabel);
-            rv.setTextViewText(R.id.tvWidgetTitle, target.getDisplayTitle());
 
+            String shortName = app.cloy.data.SubjectNamesPrefs.get(ctx, target.getCourseKey());
+            String codeTitle = target.getDisplayTitle();
             String timePart = TimeUtil.format12(target.startMin) + " – " + TimeUtil.format12(target.endMin);
             String sec = (prefs.isFaculty() && target.faculty != null) ? target.faculty.trim() : "";
-            rv.setTextViewText(R.id.tvWidgetTime, sec.isEmpty() ? timePart : timePart + " · " + sec);
+
+            if (!shortName.isEmpty()) {
+                rv.setTextViewText(R.id.tvWidgetTitle, shortName);
+                StringBuilder meta = new StringBuilder(codeTitle);
+                if (!sec.isEmpty()) meta.append(" · ").append(sec);
+                meta.append(" · ").append(timePart);
+                rv.setTextViewText(R.id.tvWidgetTime, meta.toString());
+            } else {
+                rv.setTextViewText(R.id.tvWidgetTitle, codeTitle);
+                rv.setTextViewText(R.id.tvWidgetTime, sec.isEmpty() ? timePart : timePart + " · " + sec);
+            }
         } else {
             rv.setViewVisibility(R.id.widgetRoomCol, View.GONE);
             rv.setViewVisibility(R.id.widgetDivider, View.GONE);

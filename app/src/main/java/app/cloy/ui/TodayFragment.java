@@ -645,10 +645,14 @@ public class TodayFragment extends Fragment {
         tvHeroRoom.setText(e.isMissingRoom() ? "Set venue" : e.room);
         tvHeroRoom.setTextColor(0xFFFFFFFF);
         boolean isFaculty = new Prefs(requireContext()).isFaculty();
-        String sub = (isFaculty && e.faculty != null && !e.faculty.trim().isEmpty())
-                ? timeInfo + " · " + e.faculty.trim()
-                : timeInfo;
-        tvHeroSub.setText(sub);
+        String shortName = app.cloy.data.SubjectNamesPrefs.get(requireContext(), e.getCourseKey());
+        StringBuilder subB = new StringBuilder();
+        if (!shortName.isEmpty()) subB.append(shortName).append(" · ");
+        subB.append(timeInfo);
+        if (isFaculty && e.faculty != null && !e.faculty.trim().isEmpty()) {
+            subB.append(" · ").append(e.faculty.trim());
+        }
+        tvHeroSub.setText(subB.toString());
         tvHeroSub.setTextColor(0xE6FFFFFF);
         progressHero.setProgressTintList(ColorStateList.valueOf(0xFFFFFFFF));
         progressHero.setProgressBackgroundTintList(ColorStateList.valueOf(0x47FFFFFF));
@@ -682,11 +686,12 @@ public class TodayFragment extends Fragment {
             ((TextView) card.findViewById(R.id.tvClassTitle)).setText(e.getDisplayTitle());
 
             TextView sectionTv = card.findViewById(R.id.tvClassSection);
+            String subText = app.cloy.data.SubjectNamesPrefs.formatCardSubtitle(requireContext(), e, isFaculty);
             if (skipped) {
                 sectionTv.setText("Skipped today · tap & hold to undo");
                 sectionTv.setVisibility(View.VISIBLE);
-            } else if (isFaculty && e.faculty != null && !e.faculty.trim().isEmpty()) {
-                sectionTv.setText(e.faculty.trim());
+            } else if (!subText.isEmpty()) {
+                sectionTv.setText(subText);
                 sectionTv.setVisibility(View.VISIBLE);
             } else {
                 sectionTv.setVisibility(View.GONE);
