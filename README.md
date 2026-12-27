@@ -2,7 +2,7 @@
 
 # CLOY
 
-**Cloy is a application designed specifically for students and faculty of a particular university. It provides a clean, minimalist interface to access offline timetable, attendance, home widget & room alerts for students as well as faculty.**
+**Cloy is a application designed specifically for students and faculty of a particular university. It provides a clean, minimalist interface to access notification alert with venue, timetables, home widgets, and day order synced calender(all 76) for the even sem 26-27. made for both students as well as faculty.**
 
 <br />
 
