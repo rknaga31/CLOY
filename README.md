@@ -2,7 +2,7 @@
 
 # CLOY
 
-**100% offline timetable, attendance, home widget & room alerts for students and faculty.**
+**Cloy is a application designed specifically for students and faculty of a particular university. It provides a clean, minimalist interface to access offline timetable, attendance, home widget & room alerts for students as well as faculty.**
 
 <br />
 
@@ -22,7 +22,7 @@
 
 ---
 
-## Is It Safe? *(Real Proof for Professors & Students)*
+## Is It Safe? 
 
 <img src="docs/images/cloy-safety-proof.jpg" alt="CLOY Safety Proof — Zero Internet Permission, Verified & Offline" width="100%" />
 
