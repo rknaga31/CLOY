@@ -1,8 +1,6 @@
 <div align="center">
 
-<img src="docs/images/cloy-icon.png" alt="CLOY App Icon" width="84" />
-
-# CLOY
+<img src="docs/images/cloy-wordmark.svg" alt="Cloy" width="180" />
 
 ### Your timetable, quietly ahead of you.
 
