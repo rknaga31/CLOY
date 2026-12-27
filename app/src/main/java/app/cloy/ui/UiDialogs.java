@@ -46,7 +46,8 @@ public final class UiDialogs {
     public interface OnClassSaved { void onSave(ClassEntry entry); }
     public interface OnClassDeleted { void onDelete(ClassEntry entry); }
     public interface OnTextSaved { void onSave(String value); }
-    public interface OnShareImported { void onImported(List<ClassEntry> entries); }
+    public interface OnShareImported { void onImported(ShareCodeUtil.DecodedShare decoded); }
+    public interface OnImportConfirmed { void onConfirm(boolean switchToQrRole); }
 
     private static final String[] PALETTE = new String[]{
             "#3B6B9A", "#2B7A69", "#9B6B28", "#5A4B8A", "#8A4B5C", "#4A6FA5", "#3E7A56"
@@ -168,9 +169,13 @@ public final class UiDialogs {
         container.setPadding(m, dp(ctx, 10), m, dp(ctx, 4));
         container.addView(input);
 
+        boolean isFaculty = new Prefs(ctx).isFaculty();
+        String roomMsg = isFaculty
+                ? "Updates every weekly session at once. Tap the QR icon afterward to refresh your backup QR."
+                : "Updates every weekly session at once. Tap the QR icon afterward to share updated rooms with classmates.";
         new MaterialAlertDialogBuilder(ctx, R.style.Theme_CLOY_Dialog)
                 .setTitle("Set room for " + courseLabel)
-                .setMessage("Updates every weekly session at once. Tap the QR icon afterward to share updated rooms with classmates.")
+                .setMessage(roomMsg)
                 .setView(container)
                 .setNegativeButton("Cancel", null)
                 .setPositiveButton("Apply", (d, w) -> {
@@ -185,8 +190,12 @@ public final class UiDialogs {
     }
 
     public static void showPasteShareCodeDialog(Context ctx, OnShareImported onImported) {
+        showPasteShareCodeDialog(ctx, new Prefs(ctx).isFaculty(), onImported);
+    }
+
+    public static void showPasteShareCodeDialog(Context ctx, boolean isFaculty, OnShareImported onImported) {
         EditText input = new EditText(ctx);
-        input.setHint("Paste the share code here");
+        input.setHint(isFaculty ? "Paste the backup or colleague code here" : "Paste a classmate's share code here");
         input.setMinLines(3);
         input.setMaxLines(5);
         input.setBackgroundResource(R.drawable.bg_input);
@@ -198,8 +207,10 @@ public final class UiDialogs {
         container.addView(input);
 
         new MaterialAlertDialogBuilder(ctx, R.style.Theme_CLOY_Dialog)
-                .setTitle("Import Share Code")
-                .setMessage("Works completely offline — no internet needed.")
+                .setTitle(isFaculty ? "Import Backup or Share Code" : "Import Classmate's Code")
+                .setMessage(isFaculty
+                        ? "Works offline — automatically detects Faculty or Student schedules."
+                        : "Works offline — automatically detects Student or Faculty schedules.")
                 .setView(container)
                 .setNegativeButton("Cancel", null)
                 .setPositiveButton("Import", (d, w) -> {
@@ -209,8 +220,7 @@ public final class UiDialogs {
                             Toast.makeText(ctx, "Share code contains no classes", Toast.LENGTH_SHORT).show();
                             return;
                         }
-                        ShareCodeUtil.applyNames(ctx, decoded.subjectNames);
-                        onImported.onImported(decoded.entries);
+                        onImported.onImported(decoded);
                     } catch (Exception e) {
                         Toast.makeText(ctx, "Invalid share code", Toast.LENGTH_SHORT).show();
                     }
@@ -222,9 +232,18 @@ public final class UiDialogs {
     public static void showQrSheet(Context ctx, List<ClassEntry> entries,
                                    Runnable onScanCamera, Runnable onPickScreenshot,
                                    OnShareImported onImported) {
+        showQrSheet(ctx, entries, new Prefs(ctx).isFaculty(), onScanCamera, onPickScreenshot, onImported);
+    }
+
+    /** Offline QR Share & Scan bottom sheet with explicit Student/Faculty role context. */
+    public static void showQrSheet(Context ctx, List<ClassEntry> entries, boolean isFaculty,
+                                   Runnable onScanCamera, Runnable onPickScreenshot,
+                                   OnShareImported onImported) {
         BottomSheetDialog dialog = new BottomSheetDialog(ctx);
         View sheet = LayoutInflater.from(ctx).inflate(R.layout.sheet_qr, null);
 
+        TextView tvQrSheetTitle = sheet.findViewById(R.id.tvQrSheetTitle);
+        TextView tvQrRoleBadge = sheet.findViewById(R.id.tvQrRoleBadge);
         TextView tabMyQr = sheet.findViewById(R.id.tabMyQr);
         TextView tabScanQr = sheet.findViewById(R.id.tabScanQr);
         LinearLayout panelMyQr = sheet.findViewById(R.id.panelMyQr);
@@ -232,31 +251,51 @@ public final class UiDialogs {
         ImageView imgQrPreview = sheet.findViewById(R.id.imgQrPreview);
         View layoutQrEmpty = sheet.findViewById(R.id.layoutQrEmpty);
         TextView tvQrEmptyTitle = sheet.findViewById(R.id.tvQrEmptyTitle);
+        TextView tvQrEmptySub = sheet.findViewById(R.id.tvQrEmptySub);
         TextView tvQrHint = sheet.findViewById(R.id.tvQrHint);
+        TextView tvScanCameraHint = sheet.findViewById(R.id.tvScanCameraHint);
         View btnCopyQrCode = sheet.findViewById(R.id.btnCopyQrCode);
         View btnShareQrImage = sheet.findViewById(R.id.btnShareQrImage);
 
+        tvQrSheetTitle.setText(isFaculty ? "Backup or Share Timetable" : "Share or Scan Timetable");
+        tvQrRoleBadge.setText(isFaculty ? "Faculty QR" : "Student QR");
+        tvQrRoleBadge.setBackground(CloyTheme.makeSoftPill(ctx, 999));
+        tvQrRoleBadge.setTextColor(CloyTheme.accentColor(ctx));
+        tvScanCameraHint.setText(isFaculty
+                ? "Snap a backup or colleague's QR — auto-detects Faculty or Student"
+                : "Snap a classmate's QR — auto-detects Student or Faculty");
+
         final String[] encodedHolder = new String[]{null};
         final Bitmap[] qrBmpHolder = new Bitmap[]{null};
+        final String roleForEncode = isFaculty ? ShareCodeUtil.ROLE_FACULTY : ShareCodeUtil.ROLE_STUDENT;
 
         if (entries != null && !entries.isEmpty()) {
             try {
-                encodedHolder[0] = ShareCodeUtil.encode(ctx, entries);
+                encodedHolder[0] = ShareCodeUtil.encode(ctx, entries, roleForEncode);
                 qrBmpHolder[0] = QrUtil.encodeToBitmap(encodedHolder[0], 560);
                 imgQrPreview.setImageBitmap(qrBmpHolder[0]);
                 imgQrPreview.setVisibility(View.VISIBLE);
                 layoutQrEmpty.setVisibility(View.GONE);
+                tvQrHint.setText(isFaculty
+                        ? "Colleagues can scan this, or screenshot it to back up your schedule — zero internet."
+                        : "Classmates scan once to get your full timetable — zero internet.");
             } catch (Exception e) {
                 imgQrPreview.setVisibility(View.GONE);
                 layoutQrEmpty.setVisibility(View.VISIBLE);
                 tvQrEmptyTitle.setText("QR unavailable");
+                tvQrEmptySub.setText("Try again after saving");
                 tvQrHint.setText("Could not generate QR code for this timetable.");
             }
         } else {
             imgQrPreview.setVisibility(View.GONE);
             layoutQrEmpty.setVisibility(View.VISIBLE);
             tvQrEmptyTitle.setText("No timetable yet");
-            tvQrHint.setText("Add or upload your classes first, or switch to Scan QR.");
+            tvQrEmptySub.setText(isFaculty
+                    ? "Upload your sheet or scan a backup QR"
+                    : "Add classes or scan a classmate's QR");
+            tvQrHint.setText(isFaculty
+                    ? "Upload your sheet first, or switch to Scan QR."
+                    : "Add or upload your classes first, or scan a classmate's QR.");
         }
 
         boolean hasQr = encodedHolder[0] != null && qrBmpHolder[0] != null;
@@ -270,12 +309,14 @@ public final class UiDialogs {
             styleQrTab(ctx, tabScanQr, false);
             panelMyQr.setVisibility(View.VISIBLE);
             panelScanQr.setVisibility(View.GONE);
+            tvQrRoleBadge.setVisibility(View.VISIBLE);
         };
         Runnable selectScan = () -> {
             styleQrTab(ctx, tabMyQr, false);
             styleQrTab(ctx, tabScanQr, true);
             panelMyQr.setVisibility(View.GONE);
             panelScanQr.setVisibility(View.VISIBLE);
+            tvQrRoleBadge.setVisibility(View.GONE);
         };
 
         tabMyQr.setOnClickListener(v -> selectMy.run());
@@ -292,8 +333,10 @@ public final class UiDialogs {
             }
             ClipboardManager cm = (ClipboardManager) ctx.getSystemService(Context.CLIPBOARD_SERVICE);
             if (cm != null) {
-                cm.setPrimaryClip(ClipData.newPlainText("CLOY Timetable", encodedHolder[0]));
-                Toast.makeText(ctx, "Share code copied", Toast.LENGTH_SHORT).show();
+                cm.setPrimaryClip(ClipData.newPlainText(
+                        isFaculty ? "CLOY Faculty Timetable" : "CLOY Student Timetable",
+                        encodedHolder[0]));
+                Toast.makeText(ctx, isFaculty ? "Backup code copied" : "Share code copied", Toast.LENGTH_SHORT).show();
             }
         });
 
@@ -307,9 +350,11 @@ public final class UiDialogs {
                 Intent share = new Intent(Intent.ACTION_SEND);
                 share.setType("image/png");
                 share.putExtra(Intent.EXTRA_STREAM, pngUri);
-                share.putExtra(Intent.EXTRA_TEXT, "Scan this QR in CLOY to get our timetable — 100% offline.");
+                share.putExtra(Intent.EXTRA_TEXT, isFaculty
+                        ? "Scan this Faculty QR in CLOY to load this teaching schedule — 100% offline."
+                        : "Scan this Student QR in CLOY to get our timetable — 100% offline.");
                 share.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION);
-                ctx.startActivity(Intent.createChooser(share, "Share QR"));
+                ctx.startActivity(Intent.createChooser(share, isFaculty ? "Share Faculty QR" : "Share Student QR"));
             } catch (Exception e) {
                 Toast.makeText(ctx, "Could not share QR image", Toast.LENGTH_SHORT).show();
             }
@@ -327,7 +372,7 @@ public final class UiDialogs {
 
         sheet.findViewById(R.id.btnPasteCodeFromQr).setOnClickListener(v -> {
             dialog.dismiss();
-            showPasteShareCodeDialog(ctx, onImported);
+            showPasteShareCodeDialog(ctx, isFaculty, onImported);
         });
 
         dialog.setContentView(sheet);
@@ -568,6 +613,56 @@ public final class UiDialogs {
         View parent = (View) sheet.getParent();
         if (parent != null) parent.setBackgroundColor(Color.TRANSPARENT);
         dialog.show();
+    }
+
+    public static void confirmImportDecoded(Context ctx, ShareCodeUtil.DecodedShare decoded,
+                                            int existingCount, String currentRole,
+                                            OnImportConfirmed onConfirm) {
+        if (decoded == null || decoded.entries == null) return;
+        int newCount = decoded.entries.size();
+        String normCurrent = ShareCodeUtil.normalizeRole(currentRole);
+        String curLabel = ShareCodeUtil.ROLE_FACULTY.equals(normCurrent) ? "Faculty" : "Student";
+
+        if (decoded.hasRole() && !decoded.role.equals(normCurrent)) {
+            String qrLabel = decoded.getRoleLabel();
+            String msg = existingCount > 0
+                    ? "This QR contains a " + qrLabel + " timetable (" + newCount + " classes), while your profile is set to " + curLabel + ".\n\nSwitch your profile to " + qrLabel + " and replace your " + existingCount + " saved classes?"
+                    : "This QR contains a " + qrLabel + " timetable (" + newCount + " classes), while your profile is set to " + curLabel + ".\n\nSwitch your profile to " + qrLabel + " and import it?";
+            new MaterialAlertDialogBuilder(ctx, R.style.Theme_CLOY_Dialog)
+                    .setTitle(qrLabel + " QR detected")
+                    .setMessage(msg)
+                    .setNegativeButton("Cancel", null)
+                    .setPositiveButton("Switch & Import", (d, w) -> onConfirm.onConfirm(true))
+                    .show();
+            return;
+        }
+
+        if (existingCount <= 0) {
+            onConfirm.onConfirm(false);
+            return;
+        }
+
+        String msg = decoded.hasRole()
+                ? "This " + decoded.getRoleLabel() + " QR will replace your " + existingCount + " saved classes with " + newCount + " new classes."
+                : "This will replace your " + existingCount + " saved classes with " + newCount + " new classes.";
+        new MaterialAlertDialogBuilder(ctx, R.style.Theme_CLOY_Dialog)
+                .setTitle("Replace current timetable?")
+                .setMessage(msg)
+                .setNegativeButton("Cancel", null)
+                .setPositiveButton("Replace", (d, w) -> onConfirm.onConfirm(false))
+                .show();
+    }
+
+    public static String formatImportToast(ShareCodeUtil.DecodedShare decoded, boolean switchedRole) {
+        int count = (decoded == null || decoded.entries == null) ? 0 : decoded.entries.size();
+        String base = "Imported " + count + (count == 1 ? " class" : " classes");
+        if (decoded != null && decoded.hasRole()) {
+            if (switchedRole) {
+                return base + " · Switched to " + decoded.getRoleLabel();
+            }
+            return base + " · " + decoded.getRoleLabel() + " QR";
+        }
+        return base + " offline";
     }
 
     public static void confirmReplaceIfNeeded(Context ctx, int existingCount, int newCount, Runnable onProceed) {

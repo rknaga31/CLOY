@@ -15,14 +15,31 @@
         android:layout_marginBottom="16dp"
         android:background="@color/cloy_border" />
 
-    <TextView
+    <LinearLayout
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
-        android:text="Share or Scan Timetable"
-        android:textColor="@color/cloy_text"
-        android:textSize="17sp"
-        android:textStyle="bold"
-        android:layout_marginBottom="12dp" />
+        android:orientation="horizontal"
+        android:gravity="center_vertical"
+        android:layout_marginBottom="12dp">
+        <TextView
+            android:id="@+id/tvQrSheetTitle"
+            android:layout_width="0dp"
+            android:layout_height="wrap_content"
+            android:layout_weight="1"
+            android:text="Share or Scan Timetable"
+            android:textColor="@color/cloy_text"
+            android:textSize="17sp"
+            android:textStyle="bold" />
+        <TextView
+            android:id="@+id/tvQrRoleBadge"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:paddingHorizontal="10dp"
+            android:paddingVertical="4dp"
+            android:text="Student QR"
+            android:textSize="11sp"
+            android:textStyle="bold" />
+    </LinearLayout>
 
     <!-- Segmented tab switcher -->
     <LinearLayout
@@ -103,6 +120,7 @@
                     android:textSize="13sp"
                     android:textStyle="bold" />
                 <TextView
+                    android:id="@+id/tvQrEmptySub"
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
                     android:layout_marginTop="2dp"
@@ -167,10 +185,11 @@
             android:layout_marginBottom="6dp" />
 
         <TextView
+            android:id="@+id/tvScanCameraHint"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:gravity="center"
-            android:text="Opens camera to snap a clear QR photo — zero internet"
+            android:text="Opens camera to snap a classmate's QR — auto-detects Student or Faculty"
             android:textColor="@color/cloy_text_tertiary"
             android:textSize="11sp"
             android:layout_marginBottom="14dp" />

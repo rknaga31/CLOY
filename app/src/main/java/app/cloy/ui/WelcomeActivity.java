@@ -36,7 +36,7 @@ public class WelcomeActivity extends AppCompatActivity {
     private Prefs prefs;
     private String selectedRole = "student";
     private EditText etName;
-    private TextView tvPreview;
+    private TextView tvPreview, tvScanQrLabel, tvImportCode;
     private LinearLayout cardStudent, cardFaculty;
     private File pendingScanFile;
     private Uri pendingScanUri;
@@ -94,7 +94,8 @@ public class WelcomeActivity extends AppCompatActivity {
         cardStudent = findViewById(R.id.cardStudent);
         cardFaculty = findViewById(R.id.cardFaculty);
         MaterialButton btnContinue = findViewById(R.id.btnContinue);
-        TextView tvImportCode = findViewById(R.id.tvImportCode);
+        tvScanQrLabel = findViewById(R.id.tvScanQrLabel);
+        tvImportCode = findViewById(R.id.tvImportCode);
 
         selectedRole = prefs.getRole();
         etName.setText(prefs.getUserName());
@@ -128,12 +129,14 @@ public class WelcomeActivity extends AppCompatActivity {
                 UiDialogs.showQrSheet(
                         this,
                         null,
+                        "faculty".equals(selectedRole),
                         this::requestCameraAndScanQr,
                         () -> pickQrImageLauncher.launch("image/*"),
                         this::finishWithImported
                 ));
 
-        tvImportCode.setOnClickListener(v -> UiDialogs.showPasteShareCodeDialog(this, this::finishWithImported));
+        tvImportCode.setOnClickListener(v ->
+                UiDialogs.showPasteShareCodeDialog(this, "faculty".equals(selectedRole), this::finishWithImported));
     }
 
     private void requestCameraAndScanQr() {
@@ -164,22 +167,28 @@ public class WelcomeActivity extends AppCompatActivity {
                 Toast.makeText(this, "QR code has no classes", Toast.LENGTH_SHORT).show();
                 return;
             }
-            ShareCodeUtil.applyNames(this, decoded.subjectNames);
-            finishWithImported(entries);
+            finishWithImported(decoded);
         } catch (Exception e) {
             Toast.makeText(this, "Couldn't read a valid CLOY QR code", Toast.LENGTH_SHORT).show();
         }
     }
 
-    private void finishWithImported(List<ClassEntry> entries) {
-        saveChoices();
-        CloyDbHelper.get(this).replaceAllClasses(entries);
-        AlarmScheduler.rescheduleAll(this);
-        CloyWidgetProvider.updateAll(this);
-        Toast.makeText(this, "Imported " + entries.size() + " classes offline", Toast.LENGTH_SHORT).show();
-        CosmicBurstView.queueCelebration();
-        startActivity(new Intent(this, MainActivity.class));
-        finish();
+    private void finishWithImported(ShareCodeUtil.DecodedShare decoded) {
+        UiDialogs.confirmImportDecoded(this, decoded, 0, selectedRole, switchToQrRole -> {
+            if (switchToQrRole && decoded.hasRole()) {
+                selectedRole = decoded.role;
+                updateRoleUI();
+            }
+            saveChoices();
+            ShareCodeUtil.applyNames(this, decoded.subjectNames);
+            CloyDbHelper.get(this).replaceAllClasses(decoded.entries);
+            AlarmScheduler.rescheduleAll(this);
+            CloyWidgetProvider.updateAll(this);
+            Toast.makeText(this, UiDialogs.formatImportToast(decoded, switchToQrRole), Toast.LENGTH_SHORT).show();
+            CosmicBurstView.queueCelebration();
+            startActivity(new Intent(this, MainActivity.class));
+            finish();
+        });
     }
 
     private void saveChoices() {
@@ -192,6 +201,14 @@ public class WelcomeActivity extends AppCompatActivity {
         boolean isStudent = "student".equals(selectedRole);
         cardStudent.setBackgroundResource(isStudent ? R.drawable.bg_card_selected : R.drawable.bg_card);
         cardFaculty.setBackgroundResource(!isStudent ? R.drawable.bg_card_selected : R.drawable.bg_card);
+        if (tvScanQrLabel != null) {
+            tvScanQrLabel.setText(isStudent ? "Scan Classmate's QR" : "Scan Backup / Colleague QR");
+        }
+        if (tvImportCode != null) {
+            tvImportCode.setText(isStudent
+                    ? "Or paste a classmate's share code"
+                    : "Or paste a backup or colleague's code");
+        }
     }
 
     private void updateGreetingPreview() {

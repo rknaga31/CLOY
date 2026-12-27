@@ -156,19 +156,7 @@ public class TodayFragment extends Fragment {
                 CloyDbHelper.get(requireContext()).getAllClasses(),
                 this::requestCameraAndScanQr,
                 () -> pickQrImageLauncher.launch("image/*"),
-                entries -> {
-                    int existing = CloyDbHelper.get(requireContext()).getTotalClassCount();
-                    UiDialogs.confirmReplaceIfNeeded(requireContext(), existing, entries.size(), () -> {
-                        CloyDbHelper.get(requireContext()).replaceAllClasses(entries);
-                        AlarmScheduler.rescheduleAll(requireContext());
-                        CloyWidgetProvider.updateAll(requireContext());
-                        Toast.makeText(requireContext(), "Imported " + entries.size() + " classes offline", Toast.LENGTH_SHORT).show();
-                        if (getActivity() instanceof MainActivity) {
-                            ((MainActivity) getActivity()).burstReward();
-                        }
-                        refresh();
-                    });
-                }
+                this::importDecodedShare
         );
         v.findViewById(R.id.btnTodayQr).setOnClickListener(openQr);
         v.findViewById(R.id.btnScanQrEmpty).setOnClickListener(openQr);
@@ -256,21 +244,31 @@ public class TodayFragment extends Fragment {
                 Toast.makeText(requireContext(), "QR code has no classes", Toast.LENGTH_SHORT).show();
                 return;
             }
-            int existing = CloyDbHelper.get(requireContext()).getTotalClassCount();
-            UiDialogs.confirmReplaceIfNeeded(requireContext(), existing, entries.size(), () -> {
-                CloyDbHelper.get(requireContext()).replaceAllClasses(entries);
-                ShareCodeUtil.applyNames(requireContext(), decoded.subjectNames);
-                AlarmScheduler.rescheduleAll(requireContext());
-                CloyWidgetProvider.updateAll(requireContext());
-                Toast.makeText(requireContext(), "Imported " + entries.size() + " classes via QR", Toast.LENGTH_SHORT).show();
-                if (getActivity() instanceof MainActivity) {
-                    ((MainActivity) getActivity()).burstReward();
-                }
-                refresh();
-            });
+            importDecodedShare(decoded);
         } catch (Exception e) {
             Toast.makeText(requireContext(), "Couldn't read a valid CLOY QR code", Toast.LENGTH_SHORT).show();
         }
+    }
+
+    private void importDecodedShare(ShareCodeUtil.DecodedShare decoded) {
+        if (!isAdded()) return;
+        Prefs prefs = new Prefs(requireContext());
+        int existing = CloyDbHelper.get(requireContext()).getTotalClassCount();
+        UiDialogs.confirmImportDecoded(requireContext(), decoded, existing, prefs.getRole(), switchToQrRole -> {
+            if (!isAdded()) return;
+            if (switchToQrRole && decoded.hasRole()) {
+                prefs.setRole(decoded.role);
+            }
+            CloyDbHelper.get(requireContext()).replaceAllClasses(decoded.entries);
+            ShareCodeUtil.applyNames(requireContext(), decoded.subjectNames);
+            AlarmScheduler.rescheduleAll(requireContext());
+            CloyWidgetProvider.updateAll(requireContext());
+            Toast.makeText(requireContext(), UiDialogs.formatImportToast(decoded, switchToQrRole), Toast.LENGTH_SHORT).show();
+            if (getActivity() instanceof MainActivity) {
+                ((MainActivity) getActivity()).burstReward();
+            }
+            refresh();
+        });
     }
 
     @Override
@@ -349,7 +347,9 @@ public class TodayFragment extends Fragment {
             tvHeroLabel.setTextColor(ContextCompat.getColor(requireContext(), R.color.cloy_accent));
             tvHeroTitle.setText("Your timetable is empty");
             heroRoomChip.setVisibility(View.GONE);
-            tvHeroSub.setText("Upload your screenshots or scan a friend's QR code to get started offline.");
+            tvHeroSub.setText(prefs.isFaculty()
+                    ? "Upload your timetable sheet or scan a backup/colleague QR code to get started offline."
+                    : "Upload your screenshots or scan a classmate's QR code to get started offline.");
             heroEmptyActions.setVisibility(View.VISIBLE);
             tvScheduleHeading.setText("Today's Schedule");
             tvClassCount.setText("");

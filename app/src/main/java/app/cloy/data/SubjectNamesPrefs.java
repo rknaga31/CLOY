@@ -21,18 +21,34 @@ public final class SubjectNamesPrefs {
 
     private SubjectNamesPrefs() {}
 
+    /**
+     * Normalizes to a single unique base course code so "CSE204", "CSE204 - LAB",
+     * "CSE204- LAB", and "CSE204 (SKILL)" all share ONE short name everywhere.
+     */
     public static String normalizeKey(String courseCode) {
         if (courseCode == null) return "";
-        return courseCode.trim().replaceAll("\\s+", " ").toUpperCase(Locale.US);
+        String s = courseCode.trim().toUpperCase(Locale.US);
+        if (s.isEmpty()) return "";
+        s = s.replaceAll("\\s*\\((?:LAB|SKILL|THEORY|TUTORIAL|PRACTICAL|PROJECT)[^)]*\\)\\s*$", "");
+        s = s.replaceAll("\\s*[-–—]?\\s*(?:LAB|LABORATORY|SKILL|THEORY|TUTORIAL|PRACTICAL)\\s*$", "");
+        s = s.replaceAll("\\s*-\\s*$", "").replaceAll("\\s+", " ").trim();
+        if (s.matches("^[A-Z]{2,6}\\s+\\d{2,5}[A-Z0-9]*$")) {
+            s = s.replace(" ", "");
+        }
+        return s;
     }
 
     public static String get(Context ctx, String courseCode) {
-        if (ctx == null) return "";
+        if (ctx == null || courseCode == null) return "";
         String key = normalizeKey(courseCode);
         if (key.isEmpty()) return "";
         SharedPreferences sp = ctx.getSharedPreferences(PREF, Context.MODE_PRIVATE);
         String val = sp.getString(key, "");
-        return val == null ? "" : val.trim();
+        if (val != null && !val.trim().isEmpty()) return val.trim();
+        // Smooth fallback for any older raw keys saved before base-code merging (e.g. "CSE204- LAB")
+        String rawKey = courseCode.trim().replaceAll("\\s+", " ").toUpperCase(Locale.US);
+        String legacy = sp.getString(rawKey, "");
+        return legacy == null ? "" : legacy.trim();
     }
 
     public static void set(Context ctx, String courseCode, String shortName) {
@@ -77,14 +93,20 @@ public final class SubjectNamesPrefs {
         return out;
     }
 
-    /** Clean 1-line subtitle combining optional short name + Faculty section (if applicable). */
+    /** Clean 1-line subtitle combining optional short name (+ "Lab" tag if Lab slot) + Faculty section. */
     public static String formatCardSubtitle(Context ctx, ClassEntry e, boolean isFaculty) {
         String shortName = e == null ? "" : get(ctx, e.getCourseKey());
-        String section = (isFaculty && e != null && e.faculty != null) ? e.faculty.trim() : "";
-        if (!shortName.isEmpty() && !section.isEmpty()) {
-            return shortName + " · " + section;
+        boolean isLabSlot = e != null && (e.isLab
+                || (e.courseCode != null && e.courseCode.toUpperCase(Locale.US).contains("LAB")));
+        String displayName = shortName;
+        if (!shortName.isEmpty() && isLabSlot && !shortName.toLowerCase(Locale.US).contains("lab")) {
+            displayName = shortName + " · Lab";
         }
-        if (!shortName.isEmpty()) return shortName;
+        String section = (isFaculty && e != null && e.faculty != null) ? e.faculty.trim() : "";
+        if (!displayName.isEmpty() && !section.isEmpty()) {
+            return displayName + " · " + section;
+        }
+        if (!displayName.isEmpty()) return displayName;
         return section;
     }
 }

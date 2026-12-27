@@ -301,7 +301,7 @@
                         android:id="@+id/tvQrCardTitle"
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
-                        android:text="Friend's QR or Code"
+                        android:text="Classmate's QR or Code"
                         android:textColor="@color/cloy_text"
                         android:textSize="13sp"
                         android:textStyle="bold" />

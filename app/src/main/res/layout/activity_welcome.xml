@@ -203,10 +203,11 @@
                 android:tint="@color/cloy_accent"
                 android:contentDescription="@null" />
             <TextView
+                android:id="@+id/tvScanQrLabel"
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
                 android:layout_marginStart="8dp"
-                android:text="Scan Friend's QR"
+                android:text="Scan Classmate's QR"
                 android:textColor="@color/cloy_accent"
                 android:textSize="13.5sp"
                 android:textStyle="bold" />

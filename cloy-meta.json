@@ -1,8 +1,8 @@
 {
-  "latestVersionCode": 29,
-  "latestVersionName": "4.1",
+  "latestVersionCode": 30,
+  "latestVersionName": "4.2",
   "downloadUrl": "https://github.com/rknaga31/CLOY/releases/latest",
-  "releaseNotes": "CLOY v4.1 — QR share codes now include optional short subject names (CLOY2, backward-compatible with CLOY1), Faculty Attendance merges theory/lab/skill duplicates (CSE204 & CSE204 - LAB share 1 PDF), added Delete PDF option + class timing/duration picker (1 hr / 2 hrs / 3 hrs / custom), and Settings Gravity Drop fixed hint overlap + added full upside-down & 360° tilt physics.",
+  "releaseNotes": "CLOY v4.2 — Short subject names now merge theory/lab/skill variants under one unique base code (e.g. CSE204 instead of duplicate CSE204 / CSE204 - LAB rows) with automatic · Lab tags and legacy fallback. Offline QR share codes (CLOY2) now tag Student vs. Faculty role, show a role badge, and auto-detect & offer to switch profile on scan (also inferring role for older Faculty QRs).",
   "announcement": {
     "id": 0,
     "active": false,

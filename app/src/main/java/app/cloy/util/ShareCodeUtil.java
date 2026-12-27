@@ -3,6 +3,7 @@ package app.cloy.util;
 import android.content.Context;
 import android.util.Base64;
 import app.cloy.data.ClassEntry;
+import app.cloy.data.Prefs;
 import app.cloy.data.SubjectNamesPrefs;
 import org.json.JSONArray;
 import org.json.JSONObject;
@@ -14,6 +15,7 @@ import java.util.ArrayList;
 import java.util.Iterator;
 import java.util.LinkedHashMap;
 import java.util.List;
+import java.util.Locale;
 import java.util.Map;
 import java.util.zip.GZIPInputStream;
 import java.util.zip.GZIPOutputStream;
@@ -21,26 +23,66 @@ import java.util.zip.GZIPOutputStream;
 /**
  * 100% offline timetable share code encoder/decoder.
  * - CLOY1:<Base64(GZIP(JSONArray))> — legacy timetable-only format (still decoded seamlessly).
- * - CLOY2:<Base64(GZIP({"c":[...],"n":{"CSE204":"DBMS"}}))> — includes optional short subject names!
+ * - CLOY2:<Base64(GZIP({"c":[...],"r":"student|faculty","n":{"CSE204":"DBMS"}}))> — includes role & optional short subject names!
  */
 public final class ShareCodeUtil {
     private static final String PREFIX_V1 = "CLOY1:";
     private static final String PREFIX_V2 = "CLOY2:";
+
+    public static final String ROLE_STUDENT = "student";
+    public static final String ROLE_FACULTY = "faculty";
 
     private ShareCodeUtil() {}
 
     public static final class DecodedShare {
         public final List<ClassEntry> entries;
         public final Map<String, String> subjectNames;
+        public final String role; // "student", "faculty", or "" if unknown legacy
+        public final boolean roleInferred;
 
         public DecodedShare(List<ClassEntry> entries, Map<String, String> subjectNames) {
+            this(entries, subjectNames, "", false);
+        }
+
+        public DecodedShare(List<ClassEntry> entries, Map<String, String> subjectNames,
+                            String role, boolean roleInferred) {
             this.entries = entries;
             this.subjectNames = subjectNames;
+            this.role = normalizeRole(role);
+            this.roleInferred = roleInferred;
+        }
+
+        public boolean hasRole() {
+            return ROLE_STUDENT.equals(role) || ROLE_FACULTY.equals(role);
+        }
+
+        public boolean isFaculty() {
+            return ROLE_FACULTY.equals(role);
+        }
+
+        public String getRoleLabel() {
+            if (ROLE_FACULTY.equals(role)) return "Faculty";
+            if (ROLE_STUDENT.equals(role)) return "Student";
+            return "";
         }
     }
 
-    /** Encodes classes plus any saved short subject names (CLOY2:). */
+    public static String normalizeRole(String raw) {
+        if (raw == null) return "";
+        String r = raw.trim().toLowerCase(Locale.US);
+        if (ROLE_FACULTY.equals(r) || "f".equals(r)) return ROLE_FACULTY;
+        if (ROLE_STUDENT.equals(r) || "s".equals(r)) return ROLE_STUDENT;
+        return "";
+    }
+
+    /** Encodes classes, sender role (student/faculty), and any saved short subject names (CLOY2:). */
     public static String encode(Context ctx, List<ClassEntry> entries) throws Exception {
+        String role = (ctx != null && new Prefs(ctx).isFaculty()) ? ROLE_FACULTY : ROLE_STUDENT;
+        return encode(ctx, entries, role);
+    }
+
+    /** Encodes classes with an explicit role and any saved short subject names (CLOY2:). */
+    public static String encode(Context ctx, List<ClassEntry> entries, String role) throws Exception {
         JSONArray arr = buildClassesArray(entries);
         JSONObject namesObj = new JSONObject();
         if (ctx != null && entries != null) {
@@ -51,12 +93,15 @@ public final class ShareCodeUtil {
                 }
             }
         }
-        if (namesObj.length() == 0) {
-            return gzipWrap(PREFIX_V1, arr.toString());
-        }
+        String normRole = normalizeRole(role);
         JSONObject root = new JSONObject();
         root.put("c", arr);
-        root.put("n", namesObj);
+        if (!normRole.isEmpty()) {
+            root.put("r", normRole);
+        }
+        if (namesObj.length() > 0) {
+            root.put("n", namesObj);
+        }
         return gzipWrap(PREFIX_V2, root.toString());
     }
 
@@ -81,9 +126,11 @@ public final class ShareCodeUtil {
         String jsonStr = gzipUnwrap(payload);
 
         Map<String, String> names = new LinkedHashMap<>();
+        String rawRole = "";
         JSONArray arr;
         if (isV2) {
             JSONObject root = new JSONObject(jsonStr);
+            rawRole = normalizeRole(root.optString("r", ""));
             arr = root.optJSONArray("c");
             if (arr == null) arr = new JSONArray();
             JSONObject namesObj = root.optJSONObject("n");
@@ -119,7 +166,26 @@ public final class ShareCodeUtil {
                     o.optString("k", "#3B6B9A")
             ));
         }
-        return new DecodedShare(result, names);
+
+        // Legacy QRs without an explicit "r" field: faculty OCR sheets store section keys in `faculty`,
+        // while student timetables leave it empty.
+        String resolvedRole = rawRole;
+        boolean inferred = false;
+        if (resolvedRole.isEmpty() && hasFacultySections(result)) {
+            resolvedRole = ROLE_FACULTY;
+            inferred = true;
+        }
+        return new DecodedShare(result, names, resolvedRole, inferred);
+    }
+
+    private static boolean hasFacultySections(List<ClassEntry> entries) {
+        if (entries == null) return false;
+        for (ClassEntry e : entries) {
+            if (e != null && e.faculty != null && !e.faculty.trim().isEmpty()) {
+                return true;
+            }
+        }
+        return false;
     }
 
     /** Saves decoded short subject names cleanly onto this phone (respecting 25-char limit). */

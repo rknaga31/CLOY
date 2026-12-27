@@ -7,12 +7,12 @@
 <br />
 
 <a href="https://github.com/rknaga31/CLOY/releases/latest">
-  <img src="https://img.shields.io/badge/DOWNLOAD_CLOY_v4.1_(APK)-1E3A5F?style=for-the-badge&logo=android&logoColor=white" alt="Download CLOY v4.1 APK" height="44" />
+  <img src="https://img.shields.io/badge/DOWNLOAD_CLOY_v4.2_(APK)-1E3A5F?style=for-the-badge&logo=android&logoColor=white" alt="Download CLOY v4.2 APK" height="44" />
 </a>
 
 <br />
 
-**[Direct Download: `CLOY-v4.1.apk`](https://github.com/rknaga31/CLOY/releases/latest)** · Android 8.0+ · ~46.4 MB · **Free · Offline · No Login**
+**[Direct Download: `CLOY-v4.2.apk`](https://github.com/rknaga31/CLOY/releases/latest)** · Android 8.0+ · ~46.4 MB · **Free · Offline · No Login**
 
 <br />
 
@@ -29,12 +29,12 @@
 - **Literally zero `INTERNET` permission** — CLOY cannot upload your timetable, student list, or attendance anywhere.
 - **No login, no passwords, no ads, no tracking.**
 - **Isolated local data** — cloud backup is off (`allowBackup="false"`).
-- **Virus checked** — Microsoft Windows Defender: **`0 threats found`**. *(You can also upload `CLOY-v4.1.apk` to [virustotal.com](https://www.virustotal.com/) anytime.)*
+- **Virus checked** — Microsoft Windows Defender: **`0 threats found`**. *(You can also upload `CLOY-v4.2.apk` to [virustotal.com](https://www.virustotal.com/) anytime.)*
 
 <details>
 <summary><b>Verify exact APK permissions yourself (tap to expand)</b></summary>
 
-Output of `aapt dump permissions CLOY-v4.1.apk` *(notice: zero `INTERNET` and zero `ACCESS_NETWORK_STATE`)*:
+Output of `aapt dump permissions CLOY-v4.2.apk` *(notice: zero `INTERNET` and zero `ACCESS_NETWORK_STATE`)*:
 
 ```text
 package: app.cloy
@@ -50,8 +50,8 @@ uses-permission: name='app.cloy.DYNAMIC_RECEIVER_NOT_EXPORTED_PERMISSION'
 See the source: [`app/src/main/AndroidManifest.xml`](app/src/main/AndroidManifest.xml)
 
 ```text
-SHA-256 (CLOY-v4.1.apk):
-042E19D5321C1F3088E23D53FE21F580FB1795DC19DF38E13C0A4F6DA4F947C9
+SHA-256 (CLOY-v4.2.apk):
+DDFAD4732D1F8BD1E0D0174A98564B3222DB5DB8C7421DEF15EC108A9FB5470A
 ```
 
 </details>
@@ -114,7 +114,7 @@ SHA-256 (CLOY-v4.1.apk):
 
 ## Install in 3 Steps
 
-1. Download and open **`CLOY-v4.1.apk`** *(existing v2.5–v4.0 users update smoothly without losing data)*.
+1. Download and open **`CLOY-v4.2.apk`** *(existing v2.5–v4.1 users update smoothly without losing data)*.
 2. Pick **Student** or **Faculty** and upload your screenshot *(or scan a QR code)*.
 3. Tap **Allow Notifications**.
    - *Xiaomi / Realme / Oppo / Vivo / OnePlus:* set **Battery → Unrestricted** so alerts always ring on time.
@@ -124,6 +124,6 @@ SHA-256 (CLOY-v4.1.apk):
 ---
 
 <p align="center">
-  <b>CLOY v4.1</b> · Designed by <b>R NAGA ABISHEIK</b><br />
+  <b>CLOY v4.2</b> · Designed by <b>R NAGA ABISHEIK</b><br />
   Feedback: <a href="mailto:nagaabisheik.r@gmail.com">nagaabisheik.r@gmail.com</a>
 </p>

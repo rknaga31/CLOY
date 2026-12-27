@@ -49,14 +49,29 @@ public final class SubjectNamesSheet {
             return;
         }
 
-        // Count how many slots belong to each unique code
+        // Count total slots & whether Lab/Skill variants are merged under each unique base code
         Map<String, Integer> slotCounts = new LinkedHashMap<>();
-        for (String c : codes) slotCounts.put(c, 0);
+        Map<String, Boolean> hasLabVariant = new LinkedHashMap<>();
+        Map<String, String> existingHint = new LinkedHashMap<>();
+        for (String c : codes) {
+            slotCounts.put(c, 0);
+            hasLabVariant.put(c, false);
+            existingHint.put(c, SubjectNamesPrefs.get(ctx, c));
+        }
         for (ClassEntry e : entries) {
             if (e == null) continue;
             String k = SubjectNamesPrefs.normalizeKey(e.getCourseKey());
             Integer prev = slotCounts.get(k);
-            if (prev != null) slotCounts.put(k, prev + 1);
+            if (prev != null) {
+                slotCounts.put(k, prev + 1);
+                if (e.isLab || (e.courseCode != null && e.courseCode.toUpperCase().contains("LAB"))) {
+                    hasLabVariant.put(k, true);
+                }
+                if (existingHint.get(k) == null || existingHint.get(k).isEmpty()) {
+                    String legacy = SubjectNamesPrefs.get(ctx, e.getCourseKey());
+                    if (!legacy.isEmpty()) existingHint.put(k, legacy);
+                }
+            }
         }
 
         BottomSheetDialog dialog = new BottomSheetDialog(ctx);
@@ -171,8 +186,9 @@ public final class SubjectNamesSheet {
         String[] sampleHints = {"e.g. DBMS", "e.g. DSA", "e.g. PQT", "e.g. OS", "e.g. Networks"};
         for (int i = 0; i < codes.size(); i++) {
             String code = codes.get(i);
-            String existing = SubjectNamesPrefs.get(ctx, code);
+            String existing = existingHint.get(code) == null ? "" : existingHint.get(code);
             int count = slotCounts.get(code) == null ? 0 : slotCounts.get(code);
+            boolean mergedLab = Boolean.TRUE.equals(hasLabVariant.get(code));
 
             LinearLayout rowCard = new LinearLayout(ctx);
             rowCard.setOrientation(LinearLayout.VERTICAL);
@@ -194,7 +210,7 @@ public final class SubjectNamesSheet {
             head.addView(tvCode);
 
             TextView tvMeta = new TextView(ctx);
-            tvMeta.setText("  ·  " + count + (count == 1 ? " slot" : " slots"));
+            tvMeta.setText("  ·  " + count + (count == 1 ? " slot" : " slots") + (mergedLab ? " · incl. Lab" : ""));
             tvMeta.setTextColor(ContextCompat.getColor(ctx, R.color.cloy_text_tertiary));
             tvMeta.setTextSize(TypedValue.COMPLEX_UNIT_SP, 11f);
             head.addView(tvMeta, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));

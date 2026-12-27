@@ -174,20 +174,23 @@ public class ImportActivity extends AppCompatActivity {
                 Toast.makeText(this, "QR code has no classes", Toast.LENGTH_SHORT).show();
                 return;
             }
-            ShareCodeUtil.applyNames(this, decoded.subjectNames);
-            importEntriesAndFinish(entries);
+            importEntriesAndFinish(decoded);
         } catch (Exception e) {
             Toast.makeText(this, "Couldn't read a valid CLOY QR code", Toast.LENGTH_SHORT).show();
         }
     }
 
-    private void importEntriesAndFinish(List<ClassEntry> entries) {
+    private void importEntriesAndFinish(ShareCodeUtil.DecodedShare decoded) {
         int existing = CloyDbHelper.get(this).getTotalClassCount();
-        UiDialogs.confirmReplaceIfNeeded(this, existing, entries.size(), () -> {
-            CloyDbHelper.get(this).replaceAllClasses(entries);
+        UiDialogs.confirmImportDecoded(this, decoded, existing, prefs.getRole(), switchToQrRole -> {
+            if (switchToQrRole && decoded.hasRole()) {
+                prefs.setRole(decoded.role);
+            }
+            ShareCodeUtil.applyNames(this, decoded.subjectNames);
+            CloyDbHelper.get(this).replaceAllClasses(decoded.entries);
             AlarmScheduler.rescheduleAll(this);
             CloyWidgetProvider.updateAll(this);
-            Toast.makeText(this, "Imported " + entries.size() + " classes offline", Toast.LENGTH_SHORT).show();
+            Toast.makeText(this, UiDialogs.formatImportToast(decoded, switchToQrRole), Toast.LENGTH_SHORT).show();
             CosmicBurstView.queueCelebration();
             goToMain();
         });

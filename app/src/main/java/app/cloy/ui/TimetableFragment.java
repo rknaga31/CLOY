@@ -102,19 +102,7 @@ public class TimetableFragment extends Fragment {
                         CloyDbHelper.get(requireContext()).getAllClasses(),
                         this::requestCameraAndScanQr,
                         () -> pickQrImageLauncher.launch("image/*"),
-                        entries -> {
-                            int existing = CloyDbHelper.get(requireContext()).getTotalClassCount();
-                            UiDialogs.confirmReplaceIfNeeded(requireContext(), existing, entries.size(), () -> {
-                                CloyDbHelper.get(requireContext()).replaceAllClasses(entries);
-                                AlarmScheduler.rescheduleAll(requireContext());
-                                CloyWidgetProvider.updateAll(requireContext());
-                                Toast.makeText(requireContext(), "Imported " + entries.size() + " classes offline", Toast.LENGTH_SHORT).show();
-                                if (getActivity() instanceof MainActivity) {
-                                    ((MainActivity) getActivity()).burstReward();
-                                }
-                                render();
-                            });
-                        }
+                        this::importDecodedShare
                 ));
         v.findViewById(R.id.btnImportImages).setOnClickListener(x ->
                 startActivity(new Intent(requireContext(), ImportActivity.class)));
@@ -159,21 +147,31 @@ public class TimetableFragment extends Fragment {
                 Toast.makeText(requireContext(), "QR code has no classes", Toast.LENGTH_SHORT).show();
                 return;
             }
-            int existing = CloyDbHelper.get(requireContext()).getTotalClassCount();
-            UiDialogs.confirmReplaceIfNeeded(requireContext(), existing, entries.size(), () -> {
-                CloyDbHelper.get(requireContext()).replaceAllClasses(entries);
-                ShareCodeUtil.applyNames(requireContext(), decoded.subjectNames);
-                AlarmScheduler.rescheduleAll(requireContext());
-                CloyWidgetProvider.updateAll(requireContext());
-                Toast.makeText(requireContext(), "Imported " + entries.size() + " classes via QR", Toast.LENGTH_SHORT).show();
-                if (getActivity() instanceof MainActivity) {
-                    ((MainActivity) getActivity()).burstReward();
-                }
-                render();
-            });
+            importDecodedShare(decoded);
         } catch (Exception e) {
             Toast.makeText(requireContext(), "Couldn't read a valid CLOY QR code", Toast.LENGTH_SHORT).show();
         }
+    }
+
+    private void importDecodedShare(ShareCodeUtil.DecodedShare decoded) {
+        if (!isAdded()) return;
+        Prefs prefs = new Prefs(requireContext());
+        int existing = CloyDbHelper.get(requireContext()).getTotalClassCount();
+        UiDialogs.confirmImportDecoded(requireContext(), decoded, existing, prefs.getRole(), switchToQrRole -> {
+            if (!isAdded()) return;
+            if (switchToQrRole && decoded.hasRole()) {
+                prefs.setRole(decoded.role);
+            }
+            CloyDbHelper.get(requireContext()).replaceAllClasses(decoded.entries);
+            ShareCodeUtil.applyNames(requireContext(), decoded.subjectNames);
+            AlarmScheduler.rescheduleAll(requireContext());
+            CloyWidgetProvider.updateAll(requireContext());
+            Toast.makeText(requireContext(), UiDialogs.formatImportToast(decoded, switchToQrRole), Toast.LENGTH_SHORT).show();
+            if (getActivity() instanceof MainActivity) {
+                ((MainActivity) getActivity()).burstReward();
+            }
+            render();
+        });
     }
 
     @Override
