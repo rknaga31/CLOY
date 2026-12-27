@@ -35,6 +35,7 @@
             android:layout_marginBottom="7dp" />
 
         <LinearLayout
+            android:id="@+id/cardAppearance"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:background="@drawable/bg_card"
@@ -200,8 +201,63 @@
             </LinearLayout>
         </LinearLayout>
 
+        <!-- REMINDERS (promoted right above Account so both Student & Faculty find it instantly) -->
+        <LinearLayout
+            android:id="@+id/rowRemindersTop"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:background="@drawable/bg_card"
+            android:orientation="horizontal"
+            android:gravity="center_vertical"
+            android:paddingHorizontal="14dp"
+            android:paddingVertical="14dp"
+            android:layout_marginBottom="12dp"
+            android:clickable="true"
+            android:focusable="true">
+            <FrameLayout
+                android:layout_width="36dp"
+                android:layout_height="36dp"
+                android:background="@drawable/bg_settings_icon"
+                android:layout_marginEnd="12dp">
+                <ImageView
+                    android:layout_width="18dp"
+                    android:layout_height="18dp"
+                    android:layout_gravity="center"
+                    android:src="@drawable/ic_notif_bell"
+                    android:tint="@color/cloy_accent"
+                    android:contentDescription="@null" />
+            </FrameLayout>
+            <LinearLayout
+                android:layout_width="0dp"
+                android:layout_height="wrap_content"
+                android:layout_weight="1"
+                android:orientation="vertical">
+                <TextView
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:text="Reminders"
+                    android:textColor="@color/cloy_text"
+                    android:textSize="14.5sp"
+                    android:textStyle="bold" />
+                <TextView
+                    android:id="@+id/tvRemindersSummary"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:text="On · 10 min before class"
+                    android:textColor="@color/cloy_text_secondary"
+                    android:textSize="11.5sp"
+                    android:layout_marginTop="1dp" />
+            </LinearLayout>
+            <ImageView
+                android:layout_width="16dp"
+                android:layout_height="16dp"
+                android:src="@drawable/ic_chevron_right"
+                android:contentDescription="Open reminders" />
+        </LinearLayout>
+
         <!-- CLEAN FOLDER ROWS: Account, Timetable, CLOY -->
         <LinearLayout
+            android:id="@+id/cardFolders"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:background="@drawable/bg_card"
@@ -430,83 +486,62 @@
                 android:contentDescription="Developer's Note" />
         </LinearLayout>
 
-        <!-- F1 Floating Glass + Drifting Orbs Steve Jobs Quote & Gravity Drop Signature -->
-        <FrameLayout
-            android:id="@+id/f1FooterStage"
+        <!-- Compact fading hairline footer: small unbroken original cursive signature (tap for Gravity Drop!) -->
+        <LinearLayout
+            android:id="@+id/sigFooterWrap"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:layout_marginTop="2dp"
-            android:clipChildren="false"
-            android:clipToPadding="false"
-            android:paddingVertical="12dp"
-            android:paddingHorizontal="4dp">
-
-            <View
-                android:id="@+id/f1OrbA"
-                android:layout_width="132dp"
-                android:layout_height="132dp"
-                android:layout_gravity="top|start"
-                android:layout_marginStart="-14dp"
-                android:layout_marginTop="-14dp" />
-
-            <View
-                android:id="@+id/f1OrbB"
-                android:layout_width="126dp"
-                android:layout_height="126dp"
-                android:layout_gravity="bottom|end"
-                android:layout_marginEnd="-10dp"
-                android:layout_marginBottom="-16dp" />
-
-            <View
-                android:id="@+id/f1OrbC"
-                android:layout_width="96dp"
-                android:layout_height="96dp"
-                android:layout_gravity="bottom|center_horizontal"
-                android:layout_marginBottom="-4dp" />
+            android:orientation="vertical"
+            android:gravity="center_horizontal"
+            android:paddingTop="18dp"
+            android:paddingBottom="10dp"
+            android:clickable="true"
+            android:focusable="true">
 
             <LinearLayout
-                android:id="@+id/f1GlassCard"
+                android:id="@+id/sigEyebrowRow"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:background="@drawable/bg_f1_glass_card"
-                android:orientation="vertical"
-                android:gravity="center_horizontal"
-                android:paddingHorizontal="18dp"
-                android:paddingVertical="18dp"
-                android:elevation="2dp"
-                android:clickable="true"
-                android:focusable="true">
+                android:orientation="horizontal"
+                android:gravity="center"
+                android:layout_marginBottom="4dp">
+
+                <View
+                    android:id="@+id/sigHairLeft"
+                    android:layout_width="56dp"
+                    android:layout_height="1dp"
+                    android:layout_marginEnd="10dp" />
 
                 <TextView
-                    android:layout_width="match_parent"
-                    android:layout_height="wrap_content"
-                    android:gravity="center"
-                    android:text="“The people who are crazy enough to think they can change the world are the ones who do.”"
-                    android:textColor="@color/cloy_text"
-                    android:textSize="12.5sp"
-                    android:textStyle="italic"
-                    android:lineSpacingExtra="3dp" />
-
-                <TextView
-                    android:id="@+id/tvQuoteAuthor"
+                    android:id="@+id/tvSigEyebrow"
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
-                    android:layout_marginTop="7dp"
-                    android:text="— Steve Jobs"
-                    android:textColor="@color/cloy_accent"
-                    android:textSize="11.5sp"
-                    android:textStyle="bold" />
+                    android:text=""
+                    android:textColor="@color/cloy_text_tertiary"
+                    android:textSize="9.5sp"
+                    android:textStyle="bold"
+                    android:letterSpacing="0.22" />
 
-                <app.cloy.devnote.GravitySignatureView
-                    android:id="@+id/sigFooter"
-                    android:layout_width="match_parent"
-                    android:layout_height="wrap_content"
-                    android:layout_marginTop="12dp"
-                    android:paddingBottom="18dp" />
-
+                <View
+                    android:id="@+id/sigHairRight"
+                    android:layout_width="56dp"
+                    android:layout_height="1dp"
+                    android:layout_marginStart="10dp" />
             </LinearLayout>
 
-        </FrameLayout>
+            <TextView
+                android:id="@+id/tvSigName"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:fontFamily="cursive"
+                android:includeFontPadding="false"
+                android:paddingHorizontal="8dp"
+                android:text=""
+                android:textColor="@color/cloy_accent"
+                android:textSize="18sp"
+                android:textStyle="bold" />
+
+        </LinearLayout>
 
     </LinearLayout>
 </ScrollView>

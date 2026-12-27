@@ -1,1 +1,4 @@
 -keep class app.cloy.data.** { *; }
+-keep class app.cloy.attendance.data.** { *; }
+-dontwarn com.tom_roush.pdfbox.**
+-dontwarn org.bouncycastle.**

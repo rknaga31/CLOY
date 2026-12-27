@@ -225,13 +225,14 @@
             android:clickable="true"
             android:focusable="true" />
 
-        <!-- Quiet Builder Footer -->
+        <!-- Quiet Builder Footer (populated at runtime by CreditGuard) -->
         <TextView
+            android:id="@+id/tvWelcomeCredit"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:layout_marginTop="18dp"
             android:gravity="center"
-            android:text="@string/builder_credit"
+            android:text=""
             android:textColor="@color/cloy_text_tertiary"
             android:textSize="11sp" />
 

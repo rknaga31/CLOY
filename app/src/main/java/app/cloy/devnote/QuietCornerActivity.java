@@ -51,7 +51,7 @@ public class QuietCornerActivity extends AppCompatActivity {
     private boolean dark;
     private int textPrimary, textSecondary, cardBg, borderCol, accentCol;
 
-    private TextView tvEyebrow, tvTitle, tvBackIcon, tvNote;
+    private TextView tvEyebrow, tvTitle, tvBackIcon, tvNote, btnReturn;
     private ScrollView hubScroll;
     private LinearLayout stageWrap;
     private FrameLayout stageSlot;
@@ -132,19 +132,22 @@ public class QuietCornerActivity extends AppCompatActivity {
         tvBackIcon = new TextView(this);
         tvBackIcon.setText("×");
         tvBackIcon.setTextSize(TypedValue.COMPLEX_UNIT_SP, 22f);
+        tvBackIcon.setTypeface(null, Typeface.BOLD);
         tvBackIcon.setTextColor(textPrimary);
         tvBackIcon.setGravity(Gravity.CENTER);
         GradientDrawable backBg = new GradientDrawable();
         backBg.setShape(GradientDrawable.OVAL);
-        backBg.setColor(dark ? Color.argb(32, 255, 255, 255) : Color.argb(18, 15, 23, 42));
+        backBg.setColor(cardBg);
+        backBg.setStroke(dp(1), borderCol);
         tvBackIcon.setBackground(backBg);
+        tvBackIcon.setElevation(dp(3));
         tvBackIcon.setClickable(true);
         tvBackIcon.setFocusable(true);
         tvBackIcon.setOnClickListener(v -> {
             if (inTool) showHub();
             else finishQuiet();
         });
-        header.addView(tvBackIcon, new LinearLayout.LayoutParams(dp(40), dp(40)));
+        header.addView(tvBackIcon, new LinearLayout.LayoutParams(dp(42), dp(42)));
 
         LinearLayout mid = new LinearLayout(this);
         mid.setOrientation(LinearLayout.HORIZONTAL);
@@ -232,10 +235,10 @@ public class QuietCornerActivity extends AppCompatActivity {
         stageWrap.addView(stageSlot);
         content.addView(stageWrap);
 
-        // Single clean bottom return button: ← Return to Timetable
+        // Single clean bottom exit button: ← Return to Timetable (on Hub) / ← Back to Hidden Space (in Game)
         LinearLayout foot = new LinearLayout(this);
         foot.setPadding(dp(16), dp(10), dp(16), dp(16));
-        TextView btnReturn = new TextView(this);
+        btnReturn = new TextView(this);
         btnReturn.setText("← Return to Timetable");
         btnReturn.setGravity(Gravity.CENTER);
         btnReturn.setTextColor(Color.WHITE);
@@ -249,7 +252,10 @@ public class QuietCornerActivity extends AppCompatActivity {
         btnReturn.setBackground(retBg);
         btnReturn.setClickable(true);
         btnReturn.setFocusable(true);
-        btnReturn.setOnClickListener(v -> finishQuiet());
+        btnReturn.setOnClickListener(v -> {
+            if (inTool) showHub();
+            else finishQuiet();
+        });
         foot.addView(btnReturn, new LinearLayout.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
         content.addView(foot);
@@ -305,21 +311,38 @@ public class QuietCornerActivity extends AppCompatActivity {
         col.setOrientation(LinearLayout.VERTICAL);
         col.setPadding(dp(16), dp(6), dp(16), dp(18));
 
-        // Hero featured card: Zen Pond Ripples
-        LinearLayout hero = new LinearLayout(this);
-        hero.setOrientation(LinearLayout.VERTICAL);
-        hero.setPadding(dp(20), dp(20), dp(20), dp(20));
+        // 1. Zen Pond Ripples — Calm Water Hero Card with subtle concentric arcs
+        FrameLayout heroWrap = new FrameLayout(this);
         GradientDrawable heroBg = new GradientDrawable(GradientDrawable.Orientation.TL_BR,
                 sunset ? new int[]{Color.parseColor("#F97316"), Color.parseColor("#DB2777"), Color.parseColor("#7C3AED")}
                         : new int[]{Color.parseColor("#0EA5E9"), Color.parseColor("#2563EB"), Color.parseColor("#4F46E5")});
         heroBg.setCornerRadius(dp(24));
-        hero.setBackground(heroBg);
-        hero.setClickable(true);
-        hero.setFocusable(true);
-        hero.setOnClickListener(v -> openPond());
+        heroWrap.setBackground(heroBg);
+        heroWrap.setClipToOutline(true);
+        heroWrap.setClickable(true);
+        heroWrap.setFocusable(true);
+        heroWrap.setOnClickListener(v -> openPond());
+
+        View rippleArt = new View(this) {
+            private final Paint rp = new Paint(Paint.ANTI_ALIAS_FLAG);
+            @Override protected void onDraw(Canvas c) {
+                rp.setStyle(Paint.Style.STROKE);
+                rp.setColor(Color.argb(62, 255, 255, 255));
+                float cx = getWidth() * 0.88f, cy = getHeight() * 0.86f;
+                rp.setStrokeWidth(dpf(2f)); c.drawCircle(cx, cy, dpf(22f), rp);
+                rp.setStrokeWidth(dpf(1.6f)); c.drawCircle(cx, cy, dpf(42f), rp);
+                rp.setStrokeWidth(dpf(1.2f)); c.drawCircle(cx, cy, dpf(64f), rp);
+            }
+        };
+        heroWrap.addView(rippleArt, new FrameLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
+
+        LinearLayout hero = new LinearLayout(this);
+        hero.setOrientation(LinearLayout.VERTICAL);
+        hero.setPadding(dp(20), dp(18), dp(20), dp(18));
 
         TextView hBadge = new TextView(this);
-        hBadge.setText("MOST CALMING");
+        hBadge.setText("CALM WATER");
         hBadge.setTextSize(TypedValue.COMPLEX_UNIT_SP, 9.5f);
         hBadge.setTypeface(null, Typeface.BOLD);
         hBadge.setLetterSpacing(0.14f);
@@ -329,9 +352,8 @@ public class QuietCornerActivity extends AppCompatActivity {
         hb.setCornerRadius(dp(999));
         hb.setColor(Color.argb(56, 255, 255, 255));
         hBadge.setBackground(hb);
-        LinearLayout.LayoutParams hblp = new LinearLayout.LayoutParams(
-                ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT);
-        hero.addView(hBadge, hblp);
+        hero.addView(hBadge, new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT));
 
         TextView hTitle = new TextView(this);
         hTitle.setText("Zen Pond Ripples");
@@ -344,137 +366,255 @@ public class QuietCornerActivity extends AppCompatActivity {
         hero.addView(hTitle, htlp);
 
         TextView hSub = new TextView(this);
-        hSub.setText("Tap or glide slowly to send soft concentric rings across calm water.");
+        hSub.setText("Tap or glide for soft water rings");
         hSub.setTextSize(TypedValue.COMPLEX_UNIT_SP, 12.5f);
-        hSub.setTextColor(Color.argb(225, 255, 255, 255));
+        hSub.setTextColor(Color.argb(230, 255, 255, 255));
         LinearLayout.LayoutParams hslp = new LinearLayout.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
-        hslp.topMargin = dp(4);
+        hslp.topMargin = dp(3);
         hero.addView(hSub, hslp);
 
+        heroWrap.addView(hero, new FrameLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
         LinearLayout.LayoutParams heroLp = new LinearLayout.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
         heroLp.bottomMargin = dp(12);
-        col.addView(hero, heroLp);
+        col.addView(heroWrap, heroLp);
 
-        // Full-width Twilight Garden card: Firefly Drift
-        LinearLayout fireCard = new LinearLayout(this);
-        fireCard.setOrientation(LinearLayout.HORIZONTAL);
-        fireCard.setGravity(Gravity.CENTER_VERTICAL);
-        fireCard.setPadding(dp(16), dp(16), dp(16), dp(16));
+        // 2. Firefly Drift — Deep Twilight Moon Garden Card
+        FrameLayout fireWrap = new FrameLayout(this);
         GradientDrawable fcBg = new GradientDrawable(GradientDrawable.Orientation.TL_BR,
                 sunset ? new int[]{Color.parseColor("#1D0B33"), Color.parseColor("#6D285E")}
-                        : new int[]{Color.parseColor("#09152E"), Color.parseColor("#164E63")});
-        fcBg.setCornerRadius(dp(22));
-        fireCard.setBackground(fcBg);
-        fireCard.setClickable(true);
-        fireCard.setFocusable(true);
-        fireCard.setOnClickListener(v -> openFirefly());
+                        : new int[]{Color.parseColor("#09152E"), Color.parseColor("#164E63"), Color.parseColor("#0F766E")});
+        fcBg.setCornerRadius(dp(24));
+        fireWrap.setBackground(fcBg);
+        fireWrap.setClipToOutline(true);
+        fireWrap.setClickable(true);
+        fireWrap.setFocusable(true);
+        fireWrap.setOnClickListener(v -> openFirefly());
 
-        TextView moonIcon = new TextView(this);
-        moonIcon.setText("☾");
-        moonIcon.setTextSize(TypedValue.COMPLEX_UNIT_SP, 22f);
-        moonIcon.setTextColor(Color.parseColor("#FEF08A"));
-        moonIcon.setGravity(Gravity.CENTER);
-        GradientDrawable miBg = new GradientDrawable();
-        miBg.setCornerRadius(dp(14));
-        miBg.setColor(Color.argb(38, 255, 255, 255));
-        moonIcon.setBackground(miBg);
-        LinearLayout.LayoutParams milp = new LinearLayout.LayoutParams(dp(46), dp(46));
-        milp.rightMargin = dp(14);
-        fireCard.addView(moonIcon, milp);
+        View fireArt = new View(this) {
+            private final Paint fp = new Paint(Paint.ANTI_ALIAS_FLAG);
+            @Override protected void onDraw(Canvas c) {
+                float w = getWidth(), h = getHeight();
+                fp.setColor(Color.argb(55, 254, 240, 138));
+                c.drawCircle(w - dp(40), dp(26), dp(22), fp);
+                fp.setColor(Color.argb(235, 254, 240, 138));
+                c.drawCircle(w - dp(40), dp(26), dp(11), fp);
+                fp.setColor(Color.parseColor("#FDE047"));
+                c.drawCircle(w - dp(74), h * 0.68f, dpf(3f), fp);
+                c.drawCircle(w - dp(22), h * 0.72f, dpf(2.4f), fp);
+                fp.setColor(Color.parseColor("#BAE6FD"));
+                c.drawCircle(w - dp(58), dp(18), dpf(2.2f), fp);
+            }
+        };
+        fireWrap.addView(fireArt, new FrameLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
 
-        LinearLayout fTexts = new LinearLayout(this);
-        fTexts.setOrientation(LinearLayout.VERTICAL);
-        fTexts.setLayoutParams(new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
+        LinearLayout fireCard = new LinearLayout(this);
+        fireCard.setOrientation(LinearLayout.VERTICAL);
+        fireCard.setPadding(dp(18), dp(16), dp(80), dp(16));
+
+        TextView fBadge = new TextView(this);
+        fBadge.setText("NIGHT GARDEN");
+        fBadge.setTextSize(TypedValue.COMPLEX_UNIT_SP, 9.5f);
+        fBadge.setTypeface(null, Typeface.BOLD);
+        fBadge.setLetterSpacing(0.14f);
+        fBadge.setTextColor(Color.parseColor("#FDE68A"));
+        fireCard.addView(fBadge);
+
         TextView fTitle = new TextView(this);
         fTitle.setText("Firefly Drift");
-        fTitle.setTextSize(TypedValue.COMPLEX_UNIT_SP, 15.5f);
+        fTitle.setTextSize(TypedValue.COMPLEX_UNIT_SP, 16.5f);
         fTitle.setTypeface(null, Typeface.BOLD);
         fTitle.setTextColor(Color.WHITE);
+        LinearLayout.LayoutParams ftlp = new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+        ftlp.topMargin = dp(4);
+        fireCard.addView(fTitle, ftlp);
+
         TextView fSub = new TextView(this);
-        fSub.setText("Twilight moon garden · glowing fireflies orbit your touch.");
+        fSub.setText("Glowing fireflies orbit your touch");
         fSub.setTextSize(TypedValue.COMPLEX_UNIT_SP, 11.5f);
-        fSub.setTextColor(Color.argb(205, 224, 242, 254));
-        fTexts.addView(fTitle);
-        fTexts.addView(fSub);
-        fireCard.addView(fTexts);
+        fSub.setTextColor(Color.argb(215, 224, 242, 254));
+        LinearLayout.LayoutParams fslp = new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+        fslp.topMargin = dp(2);
+        fireCard.addView(fSub, fslp);
 
-        TextView fChev = new TextView(this);
-        fChev.setText("›");
-        fChev.setTextSize(TypedValue.COMPLEX_UNIT_SP, 22f);
-        fChev.setTextColor(Color.argb(170, 255, 255, 255));
-        fireCard.addView(fChev);
-
+        fireWrap.addView(fireCard, new FrameLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
         LinearLayout.LayoutParams fcLp = new LinearLayout.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
         fcLp.bottomMargin = dp(12);
-        col.addView(fireCard, fcLp);
+        col.addView(fireWrap, fcLp);
 
-        // 2x2 Tactile Grid
+        // 2x2 EQUALLY RICH GAMES GRID
         GridLayout grid = new GridLayout(this);
         grid.setColumnCount(2);
         grid.setUseDefaultMargins(false);
 
-        addHubTile(grid, "●", "Bubble Burst", "Shockwave shatter pop!", v -> openBubbles());
-        addHubTile(grid, "×/○", "Tic-Tac-Toe", "vs Bot or with friend", v -> openTtt());
-        addHubTile(grid, "∿", "Lazy Snake", "Soft wrap · zero stress", v -> openSnake());
-        addHubTile(grid, "✦", "Did you know?",
-                isFaculty ? "Funny faculty truths" : "Funny student truths", v -> openDyk());
+        addRichHubTile(grid,
+                new int[]{Color.parseColor("#EC4899"), Color.parseColor("#8B5CF6"), Color.parseColor("#38BDF8")},
+                "A · 7 · ★", true,
+                "Bubble Burst", "Letters, numbers & shapes",
+                createBubbleArt(), v -> openBubbles());
+
+        addRichHubTile(grid,
+                new int[]{Color.parseColor("#334155"), Color.parseColor("#1E293B"), Color.parseColor("#475569")},
+                null, false,
+                "Tic-Tac-Toe", "vs Bot or Friend",
+                createTttArt(), v -> openTtt());
+
+        addRichHubTile(grid,
+                new int[]{Color.parseColor("#059669"), Color.parseColor("#0D9488"), Color.parseColor("#155E75")},
+                null, false,
+                "Lazy Snake", "Drag & swipe anywhere",
+                createSnakeArt(), v -> openSnake());
+
+        addRichHubTile(grid,
+                new int[]{Color.parseColor("#6366F1"), Color.parseColor("#7C3AED"), Color.parseColor("#DB2777")},
+                "✦  " + dykPool.length, true,
+                "Did you know?", isFaculty ? "Faculty stacked cards" : "Fresh stacked cards",
+                null, v -> openDyk());
 
         col.addView(grid);
         return col;
     }
 
-    private void addHubTile(GridLayout grid, String glyph, String title, String sub, View.OnClickListener click) {
-        LinearLayout card = new LinearLayout(this);
-        card.setOrientation(LinearLayout.VERTICAL);
-        card.setPadding(dp(16), dp(16), dp(16), dp(16));
-        GradientDrawable gd = new GradientDrawable();
-        gd.setCornerRadius(dp(22));
-        gd.setColor(cardBg);
-        gd.setStroke(dp(1), borderCol);
-        card.setBackground(gd);
-        card.setClickable(true);
-        card.setFocusable(true);
-        card.setOnClickListener(click);
+    private void addRichHubTile(GridLayout grid, int[] gradColors, String pillText, boolean showPill,
+                                String title, String sub, View miniArt, View.OnClickListener click) {
+        FrameLayout wrap = new FrameLayout(this);
+        GradientDrawable gd = new GradientDrawable(GradientDrawable.Orientation.TL_BR, gradColors);
+        gd.setCornerRadius(dp(24));
+        wrap.setBackground(gd);
+        wrap.setClipToOutline(true);
+        wrap.setClickable(true);
+        wrap.setFocusable(true);
+        wrap.setOnClickListener(click);
 
-        TextView icon = new TextView(this);
-        icon.setText(glyph);
-        icon.setTextSize(TypedValue.COMPLEX_UNIT_SP, glyph.length() > 1 ? 14f : 19f);
-        icon.setTypeface(null, Typeface.BOLD);
-        icon.setTextColor(accentCol);
-        icon.setGravity(Gravity.CENTER);
-        GradientDrawable ib = new GradientDrawable();
-        ib.setCornerRadius(dp(12));
-        ib.setColor(Color.argb(dark ? 45 : 24, Color.red(accentCol), Color.green(accentCol), Color.blue(accentCol)));
-        icon.setBackground(ib);
-        card.addView(icon, new LinearLayout.LayoutParams(dp(40), dp(40)));
+        LinearLayout inner = new LinearLayout(this);
+        inner.setOrientation(LinearLayout.VERTICAL);
+        inner.setPadding(dp(15), dp(15), dp(15), dp(15));
+        inner.setMinimumHeight(dp(136));
+
+        // Top artwork / pill row
+        FrameLayout topSlot = new FrameLayout(this);
+        LinearLayout.LayoutParams topLp = new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, dp(38));
+        topSlot.setLayoutParams(topLp);
+        if (showPill && pillText != null) {
+            TextView pill = new TextView(this);
+            pill.setText(pillText);
+            pill.setTextSize(TypedValue.COMPLEX_UNIT_SP, 11f);
+            pill.setTypeface(null, Typeface.BOLD);
+            pill.setTextColor(Color.WHITE);
+            pill.setPadding(dp(9), dp(4), dp(9), dp(4));
+            GradientDrawable pb = new GradientDrawable();
+            pb.setCornerRadius(dp(999));
+            pb.setColor(Color.argb(62, 255, 255, 255));
+            pill.setBackground(pb);
+            topSlot.addView(pill, new FrameLayout.LayoutParams(
+                    ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT,
+                    Gravity.START | Gravity.CENTER_VERTICAL));
+        }
+        if (miniArt != null) {
+            topSlot.addView(miniArt, new FrameLayout.LayoutParams(
+                    dp(showPill ? 24 : 56), dp(showPill ? 24 : 36),
+                    (showPill ? Gravity.END : Gravity.START) | Gravity.CENTER_VERTICAL));
+        }
+        inner.addView(topSlot);
+
+        // Flexible spacer pushes text crisp to bottom edge
+        View spacer = new View(this);
+        inner.addView(spacer, new LinearLayout.LayoutParams(0, 0, 1f));
 
         TextView tvT = new TextView(this);
         tvT.setText(title);
-        tvT.setTextSize(TypedValue.COMPLEX_UNIT_SP, 14f);
+        tvT.setTextSize(TypedValue.COMPLEX_UNIT_SP, 14.5f);
         tvT.setTypeface(null, Typeface.BOLD);
-        tvT.setTextColor(textPrimary);
-        LinearLayout.LayoutParams tlp = new LinearLayout.LayoutParams(
-                ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT);
-        tlp.topMargin = dp(10);
-        card.addView(tvT, tlp);
+        tvT.setTextColor(Color.WHITE);
+        inner.addView(tvT);
 
         TextView tvS = new TextView(this);
         tvS.setText(sub);
         tvS.setTextSize(TypedValue.COMPLEX_UNIT_SP, 11f);
-        tvS.setTextColor(textSecondary);
+        tvS.setTextColor(Color.argb(226, 255, 255, 255));
         LinearLayout.LayoutParams slp = new LinearLayout.LayoutParams(
                 ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT);
         slp.topMargin = dp(2);
-        card.addView(tvS, slp);
+        inner.addView(tvS, slp);
+
+        wrap.addView(inner, new FrameLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
 
         GridLayout.LayoutParams glp = new GridLayout.LayoutParams();
         glp.width = 0;
+        glp.height = dp(136);
         glp.columnSpec = GridLayout.spec(GridLayout.UNDEFINED, 1f);
         glp.setMargins(dp(5), dp(5), dp(5), dp(5));
-        grid.addView(card, glp);
+        grid.addView(wrap, glp);
+    }
+
+    private View createBubbleArt() {
+        return new View(this) {
+            private final Paint bp = new Paint(Paint.ANTI_ALIAS_FLAG);
+            @Override protected void onDraw(Canvas c) {
+                float r = Math.min(getWidth(), getHeight()) * 0.44f;
+                float cx = getWidth() * 0.5f, cy = getHeight() * 0.5f;
+                bp.setShader(new android.graphics.RadialGradient(
+                        cx - r * 0.35f, cy - r * 0.35f, r * 1.3f,
+                        new int[]{Color.WHITE, Color.argb(95, 255, 255, 255)},
+                        null, Shader.TileMode.CLAMP));
+                c.drawCircle(cx, cy, r, bp);
+                bp.setShader(null);
+            }
+        };
+    }
+
+    private View createTttArt() {
+        return new View(this) {
+            private final Paint tp = new Paint(Paint.ANTI_ALIAS_FLAG);
+            @Override protected void onDraw(Canvas c) {
+                float w = getWidth(), h = getHeight();
+                tp.setStyle(Paint.Style.STROKE);
+                tp.setStrokeCap(Paint.Cap.ROUND);
+                tp.setStrokeWidth(dpf(1.5f));
+                tp.setColor(Color.argb(125, 255, 255, 255));
+                c.drawLine(w * 0.34f, dp(2), w * 0.34f, h - dp(2), tp);
+                c.drawLine(w * 0.66f, dp(2), w * 0.66f, h - dp(2), tp);
+                c.drawLine(dp(2), h * 0.34f, w - dp(2), h * 0.34f, tp);
+                c.drawLine(dp(2), h * 0.66f, w - dp(2), h * 0.66f, tp);
+                tp.setStrokeWidth(dp(2));
+                tp.setColor(Color.parseColor("#38BDF8"));
+                c.drawLine(dp(5), dp(4), dp(12), dp(11), tp);
+                c.drawLine(dp(12), dp(4), dp(5), dp(11), tp);
+                tp.setColor(Color.parseColor("#FBBF24"));
+                c.drawCircle(w * 0.5f, h * 0.5f, dp(4), tp);
+            }
+        };
+    }
+
+    private View createSnakeArt() {
+        return new View(this) {
+            private final Paint sp = new Paint(Paint.ANTI_ALIAS_FLAG);
+            private final Path path = new Path();
+            @Override protected void onDraw(Canvas c) {
+                float w = getWidth(), h = getHeight();
+                path.reset();
+                path.moveTo(dp(5), h * 0.78f);
+                path.cubicTo(w * 0.30f, h * 0.78f, w * 0.30f, h * 0.22f, w * 0.52f, h * 0.22f);
+                path.cubicTo(w * 0.72f, h * 0.22f, w * 0.72f, h * 0.62f, w - dp(7), h * 0.62f);
+                sp.setStyle(Paint.Style.STROKE);
+                sp.setStrokeCap(Paint.Cap.ROUND);
+                sp.setStrokeWidth(dpf(5.5f));
+                sp.setColor(Color.parseColor("#A7F3D0"));
+                c.drawPath(path, sp);
+                sp.setStyle(Paint.Style.FILL);
+                sp.setColor(Color.parseColor("#064E3B"));
+                c.drawCircle(w - dp(7), h * 0.62f, dpf(1.8f), sp);
+            }
+        };
     }
 
     private void showTool(String eyebrow, String title, String note, View content) {
@@ -485,10 +625,11 @@ public class QuietCornerActivity extends AppCompatActivity {
         inTool = true;
         hubScroll.setVisibility(View.GONE);
         stageWrap.setVisibility(View.VISIBLE);
-        tvBackIcon.setText("‹");
+        tvBackIcon.setText("×");
         tvEyebrow.setText(eyebrow);
         tvTitle.setText(title);
         tvNote.setText(note);
+        if (btnReturn != null) btnReturn.setText("← Back to Hidden Space");
         stageSlot.removeAllViews();
         stageSlot.addView(content, new FrameLayout.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
@@ -506,6 +647,7 @@ public class QuietCornerActivity extends AppCompatActivity {
         tvBackIcon.setText("×");
         tvEyebrow.setText("QUIET CORNER");
         tvTitle.setText("Hidden Space");
+        if (btnReturn != null) btnReturn.setText("← Return to Timetable");
     }
 
     private void openPond() {
@@ -547,7 +689,12 @@ public class QuietCornerActivity extends AppCompatActivity {
         BubbleBurstView bv = new BubbleBurstView(this, sunset);
         bv.setListeners(
                 () -> tvNote.setText(bubbleDeck.next()),
-                () -> tvNote.setText("Fresh burst ready!"));
+                () -> tvNote.setText("Fresh A–Z / 0–9 ready: " + bv.getCurrentGlyph()));
+        bv.setGlyphListener(g -> {
+            if (inTool && tvTitle != null) {
+                tvTitle.setText("Bubble Burst · " + g);
+            }
+        });
         wrap.addView(bv, new LinearLayout.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT, 0, 1f));
 
@@ -558,8 +705,11 @@ public class QuietCornerActivity extends AppCompatActivity {
 
         TextView btnAll = makePillButton("Pop All!", true);
         btnAll.setOnClickListener(v -> bv.popAll());
-        TextView btnNext = makePillButton("Next", false);
-        btnNext.setOnClickListener(v -> bv.nextShape());
+        TextView btnNext = makePillButton("Random A–Z", false);
+        btnNext.setOnClickListener(v -> {
+            bv.nextShape();
+            tvNote.setText("Now showing: " + bv.getCurrentGlyph());
+        });
         TextView btnSnd = makePillButton("Sound: On", false);
         btnSnd.setOnClickListener(v -> {
             boolean on = !bv.isSoundEnabled();
@@ -569,13 +719,14 @@ public class QuietCornerActivity extends AppCompatActivity {
 
         LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(
                 ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT);
-        lp.setMargins(dp(5), 0, dp(5), 0);
+        lp.setMargins(dp(4), 0, dp(4), 0);
         controls.addView(btnAll, lp);
         controls.addView(btnNext, lp);
         controls.addView(btnSnd, lp);
         wrap.addView(controls);
 
-        showTool("BUBBLE BURST", "Bubble Burst", "Tap to shatter — or hit Pop All!", wrap);
+        showTool("LETTERS · NUMBERS · SHAPES", "Bubble Burst · " + bv.getCurrentGlyph(),
+                "Pop bubbles or drag across them — hit × anytime to exit.", wrap);
     }
 
     private void openTtt() {
@@ -644,51 +795,80 @@ public class QuietCornerActivity extends AppCompatActivity {
                 () -> tvNote.setText(snakeFoodDeck.next()));
         LinearLayout.LayoutParams svlp = new LinearLayout.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT, 0, 1f);
-        svlp.bottomMargin = dp(12);
+        svlp.bottomMargin = dp(10);
         wrap.addView(sv, svlp);
 
-        // Clean mobile D-pad (also swipeable right on the board!)
-        GridLayout pad = new GridLayout(this);
-        pad.setColumnCount(3);
-        pad.setRowCount(3);
+        TextView btnToggle = makePillButton("Play", true);
+        sv.setOnStateChanged(() -> btnToggle.setText(sv.isRunning() ? "Pause" : "Play"));
+        btnToggle.setOnClickListener(v -> sv.toggle());
 
-        TextView btnStart = makePadBtn("PLAY", true);
-        btnStart.setOnClickListener(v -> {
-            sv.toggle();
-            btnStart.setText(sv.isRunning() ? "PAUSE" : "PLAY");
-        });
+        LinearLayout bar = new LinearLayout(this);
+        bar.setOrientation(LinearLayout.HORIZONTAL);
+        bar.setGravity(Gravity.CENTER);
+        bar.setPadding(0, dp(2), 0, dp(2));
+        bar.addView(btnToggle);
+        wrap.addView(bar);
 
-        addPadCell(pad, null);
-        addPadCell(pad, makeArrowBtn("▲", () -> sv.setDirection(0, -1)));
-        addPadCell(pad, null);
-        addPadCell(pad, makeArrowBtn("◀", () -> sv.setDirection(-1, 0)));
-        addPadCell(pad, btnStart);
-        addPadCell(pad, makeArrowBtn("▶", () -> sv.setDirection(1, 0)));
-        addPadCell(pad, null);
-        addPadCell(pad, makeArrowBtn("▼", () -> sv.setDirection(0, 1)));
-        addPadCell(pad, null);
+        TextView hint = new TextView(this);
+        hint.setText("Drag anywhere on the board to steer · Walls wrap softly");
+        hint.setTextSize(TypedValue.COMPLEX_UNIT_SP, 11f);
+        hint.setTextColor(textSecondary);
+        hint.setGravity(Gravity.CENTER);
+        LinearLayout.LayoutParams hlp = new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+        hlp.topMargin = dp(6);
+        wrap.addView(hint, hlp);
 
-        wrap.addView(pad, new LinearLayout.LayoutParams(
-                ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT));
-
-        showTool("COZY CLASSIC", "Lazy Snake", "Swipe the board or tap arrows — walls wrap softly.", wrap);
+        showTool("COZY CLASSIC", "Lazy Snake", "Drag anywhere on the board to glide!", wrap);
     }
 
     private void openDyk() {
         LinearLayout wrap = new LinearLayout(this);
         wrap.setOrientation(LinearLayout.VERTICAL);
         wrap.setGravity(Gravity.CENTER);
-        wrap.setPadding(dp(4), dp(8), dp(4), dp(8));
+        wrap.setPadding(dp(8), dp(8), dp(8), dp(8));
+
+        // Elevated layered 3-card stack deck
+        FrameLayout deckFrame = new FrameLayout(this);
+        deckFrame.setClipChildren(false);
+        deckFrame.setClipToPadding(false);
+
+        View backCard = new View(this);
+        GradientDrawable backGrad = new GradientDrawable(GradientDrawable.Orientation.TL_BR,
+                sunset ? new int[]{Color.parseColor("#F97316"), Color.parseColor("#DB2777"), Color.parseColor("#7C3AED")}
+                        : new int[]{Color.parseColor("#4F46E5"), Color.parseColor("#0284C7"), Color.parseColor("#0D9488")});
+        backGrad.setCornerRadius(dp(30));
+        backCard.setBackground(backGrad);
+        backCard.setAlpha(0.55f);
+        backCard.setRotation(-3.2f);
+        FrameLayout.LayoutParams backLp = new FrameLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT);
+        backLp.setMargins(dp(12), dp(10), dp(12), dp(0));
+        deckFrame.addView(backCard, backLp);
+
+        View midCard = new View(this);
+        GradientDrawable midBg = new GradientDrawable();
+        midBg.setCornerRadius(dp(30));
+        midBg.setColor(dark ? Color.parseColor("#1E293B") : Color.WHITE);
+        midBg.setStroke(dp(1), borderCol);
+        midCard.setBackground(midBg);
+        midCard.setAlpha(0.82f);
+        midCard.setRotation(1.9f);
+        FrameLayout.LayoutParams midLp = new FrameLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT);
+        midLp.setMargins(dp(6), dp(5), dp(6), dp(4));
+        deckFrame.addView(midCard, midLp);
 
         LinearLayout card = new LinearLayout(this);
         card.setOrientation(LinearLayout.VERTICAL);
         card.setGravity(Gravity.CENTER);
-        card.setPadding(dp(24), dp(28), dp(24), dp(28));
+        card.setPadding(dp(24), dp(30), dp(24), dp(30));
         GradientDrawable cg = new GradientDrawable();
-        cg.setCornerRadius(dp(26));
-        cg.setColor(cardBg);
+        cg.setCornerRadius(dp(30));
+        cg.setColor(dark ? Color.parseColor("#141C2E") : Color.WHITE);
         cg.setStroke(dp(1), borderCol);
         card.setBackground(cg);
+        card.setElevation(dp(6));
         card.setClickable(true);
         card.setFocusable(true);
 
@@ -706,43 +886,49 @@ public class QuietCornerActivity extends AppCompatActivity {
         card.addView(chip);
 
         TextView emoji = new TextView(this);
-        emoji.setTextSize(TypedValue.COMPLEX_UNIT_SP, 42f);
+        emoji.setTextSize(TypedValue.COMPLEX_UNIT_SP, 48f);
         emoji.setGravity(Gravity.CENTER);
         LinearLayout.LayoutParams elp = new LinearLayout.LayoutParams(
                 ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT);
-        elp.topMargin = dp(18);
+        elp.topMargin = dp(20);
         card.addView(emoji, elp);
 
         TextView body = new TextView(this);
-        body.setTextSize(TypedValue.COMPLEX_UNIT_SP, 15f);
+        body.setTextSize(TypedValue.COMPLEX_UNIT_SP, 15.5f);
         body.setTypeface(null, Typeface.BOLD);
         body.setTextColor(textPrimary);
         body.setGravity(Gravity.CENTER);
-        body.setLineSpacing(dp(4), 1f);
+        body.setLineSpacing(dp(5), 1f);
         LinearLayout.LayoutParams blp = new LinearLayout.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
-        blp.topMargin = dp(16);
+        blp.topMargin = dp(18);
         card.addView(body, blp);
 
         TextView tag = new TextView(this);
-        tag.setTextSize(TypedValue.COMPLEX_UNIT_SP, 11.5f);
+        tag.setTextSize(TypedValue.COMPLEX_UNIT_SP, 12f);
         tag.setTypeface(Typeface.create("cursive", Typeface.ITALIC), Typeface.ITALIC);
         tag.setTextColor(textSecondary);
         tag.setGravity(Gravity.CENTER);
         LinearLayout.LayoutParams tlp = new LinearLayout.LayoutParams(
                 ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT);
-        tlp.topMargin = dp(14);
+        tlp.topMargin = dp(16);
         card.addView(tag, tlp);
 
-        wrap.addView(card, new LinearLayout.LayoutParams(
-                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
+        FrameLayout.LayoutParams frontLp = new FrameLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT);
+        frontLp.setMargins(0, 0, 0, dp(10));
+        deckFrame.addView(card, frontLp);
+
+        LinearLayout.LayoutParams dfLp = new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, dp(310));
+        wrap.addView(deckFrame, dfLp);
 
         LinearLayout nav = new LinearLayout(this);
         nav.setOrientation(LinearLayout.HORIZONTAL);
         nav.setGravity(Gravity.CENTER);
         LinearLayout.LayoutParams navLp = new LinearLayout.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
-        navLp.topMargin = dp(18);
+        navLp.topMargin = dp(24);
 
         TextView btnBack = makePillButton("← Back", false);
         TextView btnNext = makePillButton("Next →", true);
@@ -758,9 +944,10 @@ public class QuietCornerActivity extends AppCompatActivity {
             if (dykPos < 0 || dykPos >= dykHistory.size()) return;
             String[] item = dykPool[dykHistory.get(dykPos)];
             card.animate().cancel();
-            card.setScaleX(0.95f);
-            card.setScaleY(0.95f);
-            card.animate().scaleX(1f).scaleY(1f).setDuration(140L).start();
+            card.setScaleX(0.93f);
+            card.setScaleY(0.93f);
+            card.setAlpha(0.75f);
+            card.animate().scaleX(1f).scaleY(1f).alpha(1f).setDuration(220L).start();
             emoji.setText(item[0]);
             body.setText(item[1]);
             tag.setText("— " + item[2]);
@@ -791,7 +978,7 @@ public class QuietCornerActivity extends AppCompatActivity {
             dykHistory.add(Integer.parseInt(dykDeck.next()));
             dykPos = 0;
         }
-        showTool(isFaculty ? "FACULTY LORE" : "STUDENT LORE", "Did you know?", "Tap Next anytime for another laugh.", wrap);
+        showTool(isFaculty ? "FACULTY LORE" : "STUDENT LORE", "Did you know?", "Tap the card or Next for another laugh.", wrap);
         render.run();
     }
 
@@ -900,5 +1087,9 @@ public class QuietCornerActivity extends AppCompatActivity {
 
     private int dp(int v) {
         return Math.round(v * getResources().getDisplayMetrics().density);
+    }
+
+    private float dpf(float v) {
+        return v * getResources().getDisplayMetrics().density;
     }
 }

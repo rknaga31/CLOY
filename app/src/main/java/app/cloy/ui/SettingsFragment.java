@@ -1,11 +1,10 @@
 package app.cloy.ui;
 
-import android.animation.Animator;
-import android.animation.ObjectAnimator;
-import android.animation.ValueAnimator;
 import android.content.Intent;
 import android.graphics.Color;
+import android.graphics.LinearGradient;
 import android.graphics.Paint;
+import android.graphics.Shader;
 import android.graphics.Typeface;
 import android.graphics.drawable.GradientDrawable;
 import android.os.Bundle;
@@ -14,8 +13,6 @@ import android.view.Gravity;
 import android.view.LayoutInflater;
 import android.view.View;
 import android.view.ViewGroup;
-import android.view.animation.AccelerateDecelerateInterpolator;
-import android.view.animation.OvershootInterpolator;
 import android.widget.EditText;
 import android.widget.FrameLayout;
 import android.widget.ImageView;
@@ -31,7 +28,7 @@ import androidx.fragment.app.Fragment;
 import com.google.android.material.bottomsheet.BottomSheetDialog;
 import com.google.android.material.dialog.MaterialAlertDialogBuilder;
 
-import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.List;
 
 import app.cloy.CloyApp;
@@ -39,17 +36,18 @@ import app.cloy.R;
 import app.cloy.alarm.AlarmScheduler;
 import app.cloy.data.CloyDbHelper;
 import app.cloy.data.Prefs;
+import app.cloy.devnote.SettingsGravityOverlay;
 import app.cloy.util.GreetingUtil;
 import app.cloy.widget.CloyWidgetProvider;
 
 public class SettingsFragment extends Fragment {
     private Prefs prefs;
-    private TextView tvAccountSummary;
+    private TextView tvAccountSummary, tvRemindersSummary, tvSigName;
     private View pillAurora, pillSunset;
     private TextView tvPillAurora, tvPillSunset, pillLight, pillDark;
-    private View f1OrbA, f1OrbB, f1OrbC, f1GlassCard;
-    private TextView tvQuoteAuthor;
-    private final List<Animator> orbAnimators = new ArrayList<>();
+    private View cardAppearance, rowRemindersTop, cardFolders, rowDeveloperNote;
+    private View sigEyebrowRow, sigHairLeft, sigHairRight, sigFooterWrap;
+    private SettingsGravityOverlay gravityOverlay;
 
     @Nullable
     @Override
@@ -59,6 +57,7 @@ public class SettingsFragment extends Fragment {
         prefs = new Prefs(requireContext());
 
         tvAccountSummary = v.findViewById(R.id.tvAccountSummary);
+        tvRemindersSummary = v.findViewById(R.id.tvRemindersSummary);
 
         pillAurora = v.findViewById(R.id.pillAurora);
         pillSunset = v.findViewById(R.id.pillSunset);
@@ -67,32 +66,28 @@ public class SettingsFragment extends Fragment {
         pillLight = v.findViewById(R.id.pillLight);
         pillDark = v.findViewById(R.id.pillDark);
 
-        f1OrbA = v.findViewById(R.id.f1OrbA);
-        f1OrbB = v.findViewById(R.id.f1OrbB);
-        f1OrbC = v.findViewById(R.id.f1OrbC);
-        f1GlassCard = v.findViewById(R.id.f1GlassCard);
-        tvQuoteAuthor = v.findViewById(R.id.tvQuoteAuthor);
+        cardAppearance = v.findViewById(R.id.cardAppearance);
+        rowRemindersTop = v.findViewById(R.id.rowRemindersTop);
+        cardFolders = v.findViewById(R.id.cardFolders);
+        rowDeveloperNote = v.findViewById(R.id.rowDeveloperNote);
+        sigFooterWrap = v.findViewById(R.id.sigFooterWrap);
+        sigEyebrowRow = v.findViewById(R.id.sigEyebrowRow);
+        sigHairLeft = v.findViewById(R.id.sigHairLeft);
+        sigHairRight = v.findViewById(R.id.sigHairRight);
+        TextView tvSigEyebrow = v.findViewById(R.id.tvSigEyebrow);
+        tvSigName = v.findViewById(R.id.tvSigName);
+        if (tvSigEyebrow != null) tvSigEyebrow.setText(app.cloy.devnote.CreditGuard.eyebrow());
+        if (tvSigName != null) tvSigName.setText(app.cloy.devnote.CreditGuard.name());
 
+        rowRemindersTop.setOnClickListener(x ->
+                startActivity(new Intent(requireContext(), RemindersActivity.class)));
         v.findViewById(R.id.rowAccountFolder).setOnClickListener(x -> showAccountSheet());
         v.findViewById(R.id.rowTimetableFolder).setOnClickListener(x -> showTimetableSheet());
         v.findViewById(R.id.rowCloyFolder).setOnClickListener(x -> showCloySheet());
-        v.findViewById(R.id.rowDeveloperNote).setOnClickListener(x ->
+        rowDeveloperNote.setOnClickListener(x ->
                 startActivity(new Intent(requireContext(), app.cloy.devnote.DeveloperNoteActivity.class)));
 
-        f1GlassCard.setOnClickListener(card -> {
-            // Tactile bubble bounce + full E1 Cosmic Stars & Comets from random sides!
-            card.animate().cancel();
-            card.setScaleX(0.94f);
-            card.setScaleY(0.94f);
-            card.animate().scaleX(1f).scaleY(1f)
-                    .setDuration(380)
-                    .setInterpolator(new OvershootInterpolator(2.2f))
-                    .start();
-            if (getActivity() instanceof MainActivity) {
-                ((MainActivity) getActivity()).burstCosmicFrom(card);
-            }
-        });
-        startOrbDrift();
+        sigFooterWrap.setOnClickListener(x -> triggerSettingsGravityDrop());
 
         pillAurora.setOnClickListener(x -> switchPalette("aurora"));
         pillSunset.setOnClickListener(x -> switchPalette("sunset"));
@@ -130,8 +125,11 @@ public class SettingsFragment extends Fragment {
         if (!isAdded()) return;
         String name = prefs.getUserName();
         String role = prefs.isFaculty() ? "Faculty" : "Student";
-        String rem = prefs.isRemindersEnabled() ? "Alerts on" : "Alerts off";
-        tvAccountSummary.setText(name.isEmpty() ? role + " · " + rem : name + " · " + role + " · " + rem);
+        tvAccountSummary.setText(name.isEmpty() ? role + " · Name & greeting" : name + " · " + role);
+        String remText = prefs.isRemindersEnabled()
+                ? "On · " + prefs.getReminderMinutes() + " min before class"
+                : "Off · Tap to manage";
+        if (tvRemindersSummary != null) tvRemindersSummary.setText(remText);
 
         // Theme pills
         boolean isSunset = prefs.isSunset();
@@ -143,8 +141,8 @@ public class SettingsFragment extends Fragment {
         styleActivePill(pillLight, pillLight, !isDark);
         styleActivePill(pillDark, pillDark, isDark);
 
-        // Live F1 Floating Glass + Orbs palette sync
-        applyF1Palette(isSunset);
+        // Live hairline + cursive signature palette sync
+        applySignaturePalette(isSunset, isDark);
     }
 
     private LinearLayout createFolderSheet(BottomSheetDialog dialog, String title) {
@@ -284,9 +282,6 @@ public class SettingsFragment extends Fragment {
         if ("hey".equals(style)) styleLabel = "Hey + Name";
         else if ("hi".equals(style)) styleLabel = "Hi + Name";
         else if ("plain".equals(style)) styleLabel = "Name only";
-        String remText = prefs.isRemindersEnabled()
-                ? "On · " + prefs.getReminderMinutes() + " min before"
-                : "Off · Tap to manage";
 
         addSectionLabel(content, "ACCOUNT", 0);
         LinearLayout accountCard = createCardGroup();
@@ -314,17 +309,6 @@ public class SettingsFragment extends Fragment {
                     showRoleDialog();
                 });
         content.addView(accountCard);
-
-        addSectionLabel(content, "REMINDERS", 14);
-        LinearLayout remCard = createCardGroup();
-        addSheetRow(remCard, R.drawable.ic_notif_bell, true,
-                "Reminders",
-                remText,
-                false, false, () -> {
-                    dialog.dismiss();
-                    startActivity(new Intent(requireContext(), RemindersActivity.class));
-                });
-        content.addView(remCard);
 
         addSectionLabel(content, "RESET", 14);
         LinearLayout logoutCard = createCardGroup();
@@ -405,6 +389,8 @@ public class SettingsFragment extends Fragment {
                     android.content.Context ctx = requireContext().getApplicationContext();
                     AlarmScheduler.cancelAll(ctx);
                     CloyDbHelper.get(ctx).resetAllData();
+                    app.cloy.attendance.data.AttendanceDbHelper.get(ctx).resetAll();
+                    new app.cloy.attendance.data.AttendancePrefs(ctx).clearAll();
                     prefs.clearAll();
                     ctx.getSharedPreferences("cloy_devnote_prefs", android.content.Context.MODE_PRIVATE)
                             .edit().clear().commit();
@@ -433,56 +419,68 @@ public class SettingsFragment extends Fragment {
                 .show();
     }
 
-    private void applyF1Palette(boolean isSunset) {
-        if (f1OrbA == null) return;
-        int cA = isSunset ? Color.parseColor("#80F97316") : Color.parseColor("#806366F1");
-        int cB = isSunset ? Color.parseColor("#78EC4899") : Color.parseColor("#780EA5E9");
-        int cC = isSunset ? Color.parseColor("#708B5CF6") : Color.parseColor("#7014B8A6");
-        f1OrbA.setBackground(makeRadialOrb(cA, UiDialogs.dp(requireContext(), 66)));
-        f1OrbB.setBackground(makeRadialOrb(cB, UiDialogs.dp(requireContext(), 63)));
-        f1OrbC.setBackground(makeRadialOrb(cC, UiDialogs.dp(requireContext(), 48)));
-        tvQuoteAuthor.setTextColor(CloyTheme.accentColor(requireContext()));
+    private void applySignaturePalette(boolean isSunset, boolean isDark) {
+        if (tvSigName == null || sigHairLeft == null || sigHairRight == null) return;
+        int lineColor = ContextCompat.getColor(requireContext(), R.color.cloy_border_strong);
+        GradientDrawable leftGrad = new GradientDrawable(
+                GradientDrawable.Orientation.LEFT_RIGHT, new int[]{Color.TRANSPARENT, lineColor});
+        GradientDrawable rightGrad = new GradientDrawable(
+                GradientDrawable.Orientation.RIGHT_LEFT, new int[]{Color.TRANSPARENT, lineColor});
+        sigHairLeft.setBackground(leftGrad);
+        sigHairRight.setBackground(rightGrad);
+
+        int[] cols;
+        if (isDark) {
+            cols = isSunset
+                    ? new int[]{Color.parseColor("#FB923C"), Color.parseColor("#F472B6"), Color.parseColor("#A78BFA")}
+                    : new int[]{Color.parseColor("#818CF8"), Color.parseColor("#38BDF8"), Color.parseColor("#2DD4BF")};
+        } else {
+            cols = isSunset
+                    ? new int[]{Color.parseColor("#EA580C"), Color.parseColor("#DB2777"), Color.parseColor("#7C3AED")}
+                    : new int[]{Color.parseColor("#312E81"), Color.parseColor("#0284C7"), Color.parseColor("#0D9488")};
+        }
+        tvSigName.post(() -> {
+            if (!isAdded() || tvSigName == null) return;
+            float w = Math.max(80f, tvSigName.getWidth());
+            tvSigName.getPaint().setShader(
+                    new LinearGradient(0f, 0f, w, 0f, cols, null, Shader.TileMode.CLAMP));
+            tvSigName.invalidate();
+        });
     }
 
-    private GradientDrawable makeRadialOrb(int centerColor, float radiusPx) {
-        GradientDrawable gd = new GradientDrawable();
-        gd.setShape(GradientDrawable.OVAL);
-        gd.setGradientType(GradientDrawable.RADIAL_GRADIENT);
-        gd.setGradientRadius(radiusPx);
-        gd.setColors(new int[]{centerColor, Color.TRANSPARENT});
-        return gd;
+    private void triggerSettingsGravityDrop() {
+        if (!isAdded() || getActivity() == null) return;
+        FrameLayout contentRoot = getActivity().findViewById(android.R.id.content);
+        if (contentRoot == null) return;
+        if (gravityOverlay == null) {
+            gravityOverlay = new SettingsGravityOverlay(requireContext());
+            contentRoot.addView(gravityOverlay, new FrameLayout.LayoutParams(
+                    ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
+        }
+        gravityOverlay.post(() -> {
+            if (!isAdded() || gravityOverlay == null) return;
+            List<View> targets = Arrays.asList(
+                    cardAppearance, rowRemindersTop, cardFolders,
+                    rowDeveloperNote, sigEyebrowRow, tvSigName);
+            gravityOverlay.triggerDrop(targets, dp(90));
+        });
     }
 
-    private void startOrbDrift() {
-        stopOrbDrift();
-        float d1 = UiDialogs.dp(requireContext(), 28);
-        float d2 = UiDialogs.dp(requireContext(), 20);
-        orbAnimators.add(makeDrift(f1OrbA, "translationX", 0f, d1, 6800));
-        orbAnimators.add(makeDrift(f1OrbA, "translationY", 0f, d2, 7600));
-        orbAnimators.add(makeDrift(f1OrbB, "translationX", 0f, -d1, 8200));
-        orbAnimators.add(makeDrift(f1OrbB, "translationY", 0f, -d2, 7200));
-        orbAnimators.add(makeDrift(f1OrbC, "translationX", -d2 * 0.7f, d2 * 0.9f, 6000));
-        orbAnimators.add(makeDrift(f1OrbC, "translationY", d2 * 0.35f, -d2 * 0.65f, 6600));
-        for (Animator a : orbAnimators) a.start();
-    }
-
-    private Animator makeDrift(View target, String prop, float from, float to, long duration) {
-        ObjectAnimator oa = ObjectAnimator.ofFloat(target, prop, from, to);
-        oa.setDuration(duration);
-        oa.setRepeatMode(ValueAnimator.REVERSE);
-        oa.setRepeatCount(ValueAnimator.INFINITE);
-        oa.setInterpolator(new AccelerateDecelerateInterpolator());
-        return oa;
-    }
-
-    private void stopOrbDrift() {
-        for (Animator a : orbAnimators) a.cancel();
-        orbAnimators.clear();
+    @Override
+    public void onPause() {
+        if (gravityOverlay != null) gravityOverlay.onPauseHost();
+        super.onPause();
     }
 
     @Override
     public void onDestroyView() {
-        stopOrbDrift();
+        if (gravityOverlay != null) {
+            gravityOverlay.resetImmediate();
+            if (gravityOverlay.getParent() instanceof ViewGroup) {
+                ((ViewGroup) gravityOverlay.getParent()).removeView(gravityOverlay);
+            }
+            gravityOverlay = null;
+        }
         super.onDestroyView();
     }
 

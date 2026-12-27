@@ -46,7 +46,8 @@ import app.cloy.widget.CloyWidgetProvider;
 public class TodayFragment extends Fragment {
     private TextView tvGreeting, tvTodayDate, badgeDayOrder;
     private View dotDayOrder, heroStripe, dotHeadsUp;
-    private LinearLayout pillDayOrderWrap, stripHeadsUp, stripExamPause, stripOemBattery, daySwitchRow, cardHero;
+    private LinearLayout pillDayOrderWrap, stripHeadsUp, stripExamPause, stripOemBattery, stripAttendanceTip, daySwitchRow, cardHero;
+    private View btnTodayAttendance;
     private TextView tvHeadsUp, btnExamPauseToggle, btnTabToday, btnTabNextDay, btnMuteToday;
     private TextView tvHeroLabel, tvHeroTitle, tvHeroRoom, tvHeroSub, tvScheduleHeading, tvClassCount;
     private LinearLayout heroRoomChip, heroEmptyActions, todayListContainer, cardWidgetTip;
@@ -129,6 +130,21 @@ public class TodayFragment extends Fragment {
         tvClassCount = v.findViewById(R.id.tvClassCount);
         todayListContainer = v.findViewById(R.id.todayListContainer);
         cardWidgetTip = v.findViewById(R.id.cardWidgetTip);
+        btnTodayAttendance = v.findViewById(R.id.btnTodayAttendance);
+        stripAttendanceTip = v.findViewById(R.id.stripAttendanceTip);
+        btnTodayAttendance.setOnClickListener(x -> {
+            app.cloy.attendance.data.AttendancePrefs ap = new app.cloy.attendance.data.AttendancePrefs(requireContext());
+            ap.setHomeTipSeen(true);
+            stripAttendanceTip.setVisibility(View.GONE);
+            Class<?> target = ap.isGuideSeen()
+                    ? app.cloy.attendance.ui.AttendanceHubActivity.class
+                    : app.cloy.attendance.ui.AttendanceGuideActivity.class;
+            startActivity(new Intent(requireContext(), target));
+        });
+        v.findViewById(R.id.btnDismissAttTip).setOnClickListener(x -> {
+            new app.cloy.attendance.data.AttendancePrefs(requireContext()).setHomeTipSeen(true);
+            stripAttendanceTip.setVisibility(View.GONE);
+        });
 
         v.findViewById(R.id.btnDismissWidgetTip).setOnClickListener(x -> {
             new Prefs(requireContext()).setWidgetTipDismissed(true);
@@ -266,6 +282,16 @@ public class TodayFragment extends Fragment {
         if (!isAdded()) return;
         Prefs prefs = new Prefs(requireContext());
         CloyDbHelper db = CloyDbHelper.get(requireContext());
+
+        if (btnTodayAttendance != null) {
+            boolean showAtt = prefs.isFaculty();
+            btnTodayAttendance.setVisibility(showAtt ? View.VISIBLE : View.GONE);
+            if (stripAttendanceTip != null) {
+                boolean showTip = showAtt
+                        && !new app.cloy.attendance.data.AttendancePrefs(requireContext()).isHomeTipSeen();
+                stripAttendanceTip.setVisibility(showTip ? View.VISIBLE : View.GONE);
+            }
+        }
 
         String todayIso = TimeUtil.todayIso();
         String eventGreeting = CampusEvents.greetingForDate(todayIso);

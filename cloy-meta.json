@@ -1,8 +1,8 @@
 {
-  "latestVersionCode": 24,
-  "latestVersionName": "3.1",
+  "latestVersionCode": 25,
+  "latestVersionName": "3.2",
   "downloadUrl": "https://github.com/rknaga31/CLOY/releases/latest",
-  "releaseNotes": "CLOY v3.1 — Fixed Student SIS Portal period time detection using exact pixel-grid column counting, individual cropped header OCR with dark-header auto-inversion, and majority-vote period alignment (Faculty untouched).",
+  "releaseNotes": "CLOY v3.2 — Faculty Offline Attendance enabled (100% offline, optional, 1 PDF per semester, edit/verify every register number, clean A4 summary PDF with CLOY logo, 30-day saved lists), Reminders moved above Account, redesigned 6-card Hidden Space (A–Z/0–9 Bubble Burst, drag/swipe Lazy Snake, stacked Did you know? deck, floating × close button), soulful C·l·o·y opening flow, Settings Gravity Drop signature, and built-in credit tamper protection.",
   "announcement": {
     "id": 0,
     "active": false,

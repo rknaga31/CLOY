@@ -11,7 +11,9 @@ import android.os.Bundle;
 import android.os.Handler;
 import android.os.Looper;
 import android.view.View;
+import android.view.ViewGroup;
 import android.view.animation.AccelerateDecelerateInterpolator;
+import android.widget.FrameLayout;
 import android.widget.TextView;
 
 import androidx.appcompat.app.AppCompatActivity;
@@ -27,6 +29,8 @@ public class SplashActivity extends AppCompatActivity {
     private final Handler handler = new Handler(Looper.getMainLooper());
     private ValueAnimator colorShiftAnim;
     private Runnable navigateRunnable;
+    private CloySilkFlowView silkFlowView;
+    private boolean silkPlaying = false;
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
@@ -34,8 +38,25 @@ public class SplashActivity extends AppCompatActivity {
         setContentView(R.layout.activity_splash);
         CloyTheme.applyWindowBackground(this, findViewById(android.R.id.content));
 
+        if (!app.cloy.devnote.CreditGuard.verifyOrBlock(this)) {
+            return;
+        }
+
         TextView tvWordmark = findViewById(R.id.tvSplashWordmark);
         View sigRow = findViewById(R.id.sigRow);
+
+        FrameLayout contentRoot = findViewById(android.R.id.content);
+        if (contentRoot != null && contentRoot.getChildCount() > 0
+                && contentRoot.getChildAt(0) instanceof FrameLayout) {
+            FrameLayout splashRoot = (FrameLayout) contentRoot.getChildAt(0);
+            silkFlowView = new CloySilkFlowView(this);
+            // Insert between wordmark and signature so sigRow stays crisp and tappable on top
+            int insertIdx = Math.max(0, splashRoot.getChildCount() - 1);
+            splashRoot.addView(silkFlowView, insertIdx,
+                    new FrameLayout.LayoutParams(
+                            ViewGroup.LayoutParams.MATCH_PARENT,
+                            ViewGroup.LayoutParams.MATCH_PARENT));
+        }
 
         if (tvWordmark != null) {
             tvWordmark.setAlpha(0f);
@@ -49,8 +70,19 @@ public class SplashActivity extends AppCompatActivity {
                 GravitySignatureView sig = (GravitySignatureView) sigRow;
                 sig.setOnDropListener(() -> {
                     if (navigateRunnable != null) handler.removeCallbacks(navigateRunnable);
+                    if (silkFlowView != null && tvWordmark != null) {
+                        silkPlaying = true;
+                        silkFlowView.play(tvWordmark, sigRow, () -> {
+                            silkPlaying = false;
+                            if (!isFinishing() && !isDestroyed() && navigateRunnable != null) {
+                                handler.removeCallbacks(navigateRunnable);
+                                handler.postDelayed(navigateRunnable, 750L);
+                            }
+                        });
+                    }
                 });
                 sig.setOnCompleteListener(() -> {
+                    if (silkPlaying) return;
                     if (!isFinishing() && !isDestroyed() && navigateRunnable != null) {
                         handler.removeCallbacks(navigateRunnable);
                         handler.postDelayed(navigateRunnable, 650L);
@@ -118,6 +150,7 @@ public class SplashActivity extends AppCompatActivity {
         super.onDestroy();
         if (navigateRunnable != null) handler.removeCallbacks(navigateRunnable);
         if (colorShiftAnim != null) colorShiftAnim.cancel();
+        if (silkFlowView != null) silkFlowView.cancel();
         View wordmark = findViewById(R.id.tvSplashWordmark);
         View sigRow = findViewById(R.id.sigRow);
         if (wordmark != null) wordmark.animate().cancel();

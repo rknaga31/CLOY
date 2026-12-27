@@ -1,6 +1,7 @@
 package app.cloy.devnote;
 
 import android.content.Context;
+import android.graphics.Bitmap;
 import android.graphics.Canvas;
 import android.graphics.Color;
 import android.graphics.Paint;
@@ -22,20 +23,25 @@ import java.util.List;
 import java.util.Random;
 
 /**
- * Giant recognizable shapes filled with round glossy bubbles (no shape name labels!).
- * Bursting triggers shockwave ring + flying droplets + mini recoil + floating POP word
- * + optional synthesized crisp offline pop sound.
+ * Giant recognizable alphabets (A–Z), numbers (0–9), and shapes (Heart, Star, Cloud, Moon, Diamond)
+ * filled with glossy bubbles. Bursting triggers a shockwave ring + flying droplets + mini recoil
+ * + floating POP word + optional synthesized crisp offline pop sound.
  */
 final class BubbleBurstView extends View {
-    private static final String[][][] SHAPES = new String[][][]{
-            {{"01100110"}, {"11111111"}, {"11111111"}, {"11111111"}, {"01111110"}, {"00111100"}, {"00011000"}}, // Heart
-            {{"00111000"}, {"01111100"}, {"11111110"}, {"11111111"}, {"11111111"}, {"01111110"}},               // Cloud
-            {{"111111"}, {"111111"}, {"111111"}, {"111111"}, {"111111"}, {"111111"}},                           // Square
-            {{"0001000"}, {"0011100"}, {"1111111"}, {"0111110"}, {"0110110"}, {"1100011"}},                     // Star
-            {{"0001000"}, {"0011100"}, {"0111110"}, {"1111111"}, {"0111110"}, {"0011100"}, {"0001000"}},        // Diamond
-            {{"0011110"}, {"0111000"}, {"1110000"}, {"1110000"}, {"1110000"}, {"0111000"}, {"0011110"}}         // Moon
-    };
     private static final String[] POP_WORDS = {"POP!", "BOOM!", "SNAP!", "POW!", "YES!", "CRISP!"};
+    private static final List<String> GLYPH_POOL = buildGlyphPool();
+
+    private static List<String> buildGlyphPool() {
+        List<String> list = new ArrayList<>();
+        for (char c = 'A'; c <= 'Z'; c++) list.add(String.valueOf(c));
+        for (char c = '0'; c <= '9'; c++) list.add(String.valueOf(c));
+        list.add("♥");
+        list.add("★");
+        list.add("◆");
+        list.add("●");
+        list.add("☾");
+        return list;
+    }
 
     private static final class Bubble {
         float cx, cy, r;
@@ -70,18 +76,24 @@ final class BubbleBurstView extends View {
     private final boolean sunset;
     private final float density;
 
-    private int shapeIdx = 0;
+    private String currentGlyph;
     private int wordIdx = 0;
     private float shakePx = 0f;
     private boolean soundEnabled = true;
     private Runnable onBurstNote;
     private Runnable onMorphNote;
+    private GlyphListener onGlyphChanged;
     private boolean morphScheduled = false;
+
+    interface GlyphListener {
+        void onGlyph(String glyph);
+    }
 
     BubbleBurstView(Context ctx, boolean sunset) {
         super(ctx);
         this.sunset = sunset;
         this.density = ctx.getResources().getDisplayMetrics().density;
+        this.currentGlyph = pickRandomGlyph(null);
         specPaint.setColor(Color.argb(235, 255, 255, 255));
         textPaint.setTypeface(Typeface.create(Typeface.DEFAULT, Typeface.BOLD));
         textPaint.setTextAlign(Paint.Align.CENTER);
@@ -91,6 +103,15 @@ final class BubbleBurstView extends View {
     void setListeners(Runnable onBurstNote, Runnable onMorphNote) {
         this.onBurstNote = onBurstNote;
         this.onMorphNote = onMorphNote;
+    }
+
+    void setGlyphListener(GlyphListener listener) {
+        this.onGlyphChanged = listener;
+        if (listener != null) listener.onGlyph(currentGlyph);
+    }
+
+    String getCurrentGlyph() {
+        return currentGlyph;
     }
 
     void setSoundEnabled(boolean on) {
@@ -104,7 +125,8 @@ final class BubbleBurstView extends View {
     void nextShape() {
         handler.removeCallbacksAndMessages(null);
         morphScheduled = false;
-        shapeIdx = (shapeIdx + 1) % SHAPES.length;
+        currentGlyph = pickRandomGlyph(currentGlyph);
+        if (onGlyphChanged != null) onGlyphChanged.onGlyph(currentGlyph);
         layoutBubbles();
         invalidate();
     }
@@ -117,8 +139,16 @@ final class BubbleBurstView extends View {
             handler.postDelayed(() -> {
                 if (target.alive) burstBubble(target);
             }, delay);
-            delay += 34;
+            delay += 24;
         }
+    }
+
+    private String pickRandomGlyph(String avoid) {
+        String pick = GLYPH_POOL.get(rng.nextInt(GLYPH_POOL.size()));
+        if (avoid != null && pick.equals(avoid) && GLYPH_POOL.size() > 1) {
+            pick = GLYPH_POOL.get((GLYPH_POOL.indexOf(pick) + 1 + rng.nextInt(GLYPH_POOL.size() - 1)) % GLYPH_POOL.size());
+        }
+        return pick;
     }
 
     @Override
@@ -132,26 +162,55 @@ final class BubbleBurstView extends View {
         int w = getWidth(), h = getHeight();
         if (w <= 0 || h <= 0) return;
 
-        String[][] mask = SHAPES[shapeIdx];
-        int rows = mask.length;
-        int cols = mask[0][0].length();
-        float pad = 16f * density;
-        float cell = Math.min((w - pad * 2f) / cols, (h - pad * 2f) / rows);
-        float rad = Math.max(10f * density, (cell - 3f * density) * 0.5f);
-        float ox = (w - cols * cell) * 0.5f;
-        float oy = (h - rows * cell) * 0.5f;
+        // Render the active A–Z / 0–9 / shape glyph into a crisp offscreen mask
+        int size = 240;
+        Bitmap bmp = Bitmap.createBitmap(size, size, Bitmap.Config.ARGB_8888);
+        Canvas bc = new Canvas(bmp);
+        Paint maskPaint = new Paint(Paint.ANTI_ALIAS_FLAG);
+        maskPaint.setColor(Color.BLACK);
+        maskPaint.setTextAlign(Paint.Align.CENTER);
+        maskPaint.setTypeface(Typeface.create(Typeface.SANS_SERIF, Typeface.BOLD));
+        maskPaint.setTextSize(currentGlyph.matches("[A-Z0-9]") ? 186f : 168f);
 
-        for (int r = 0; r < rows; r++) {
-            String row = mask[r][0];
-            for (int c = 0; c < cols; c++) {
-                if (row.charAt(c) == '1') {
-                    Bubble b = new Bubble();
-                    b.cx = ox + (c + 0.5f) * cell;
-                    b.cy = oy + (r + 0.5f) * cell;
-                    b.r = rad;
-                    bubbles.add(b);
+        Paint.FontMetrics fm = maskPaint.getFontMetrics();
+        float baseline = size * 0.5f - (fm.ascent + fm.descent) * 0.5f;
+        bc.drawText(currentGlyph, size * 0.5f, baseline, maskPaint);
+
+        int[] pixels = new int[size * size];
+        bmp.getPixels(pixels, 0, size, 0, 0, size, size);
+        bmp.recycle();
+
+        int step = 18;
+        int minX = size, maxX = 0, minY = size, maxY = 0;
+        List<int[]> pts = new ArrayList<>();
+        for (int y = step / 2; y < size; y += step) {
+            for (int x = step / 2; x < size; x += step) {
+                int alpha = Color.alpha(pixels[y * size + x]);
+                if (alpha > 110) {
+                    pts.add(new int[]{x, y});
+                    if (x < minX) minX = x;
+                    if (x > maxX) maxX = x;
+                    if (y < minY) minY = y;
+                    if (y > maxY) maxY = y;
                 }
             }
+        }
+        if (pts.isEmpty()) return;
+
+        float spanX = Math.max(step, (maxX - minX) + step);
+        float spanY = Math.max(step, (maxY - minY) + step);
+        float pad = 22f * density;
+        float scale = Math.min((w - pad * 2f) / spanX, (h - pad * 2f) / spanY);
+        float ox = (w - spanX * scale) * 0.5f - (minX - step * 0.5f) * scale;
+        float oy = (h - spanY * scale) * 0.5f - (minY - step * 0.5f) * scale;
+        float baseRad = Math.max(9.5f * density, Math.min(20f * density, (step * scale) * 0.48f));
+
+        for (int[] pt : pts) {
+            Bubble b = new Bubble();
+            b.cx = ox + pt[0] * scale;
+            b.cy = oy + pt[1] * scale;
+            b.r = baseRad * (0.94f + rng.nextFloat() * 0.12f);
+            bubbles.add(b);
         }
     }
 
@@ -163,10 +222,9 @@ final class BubbleBurstView extends View {
             float tx = ev.getX(), ty = ev.getY();
             for (Bubble b : bubbles) {
                 if (!b.alive) continue;
-                float hitR = b.r * 1.15f;
+                float hitR = b.r * 1.25f;
                 if (Math.hypot(tx - b.cx, ty - b.cy) <= hitR) {
                     burstBubble(b);
-                    break;
                 }
             }
             return true;
@@ -191,8 +249,8 @@ final class BubbleBurstView extends View {
                         Color.parseColor("#A855F7"), Color.parseColor("#FDE047"), Color.WHITE}
                 : new int[]{Color.parseColor("#0EA5E9"), Color.parseColor("#6366F1"),
                         Color.parseColor("#14B8A6"), Color.parseColor("#38BDF8"), Color.WHITE};
-        for (int i = 0; i < 16; i++) {
-            float ang = (float) ((Math.PI * 2 * i) / 16 + (rng.nextFloat() - 0.5f) * 0.28f);
+        for (int i = 0; i < 14; i++) {
+            float ang = (float) ((Math.PI * 2 * i) / 14 + (rng.nextFloat() - 0.5f) * 0.28f);
             float spd = (2.6f + rng.nextFloat() * 4.0f) * density;
             Drop d = new Drop();
             d.x = b.cx; d.y = b.cy;
@@ -223,11 +281,12 @@ final class BubbleBurstView extends View {
         morphScheduled = true;
         handler.postDelayed(() -> {
             morphScheduled = false;
-            shapeIdx = (shapeIdx + 1) % SHAPES.length;
+            currentGlyph = pickRandomGlyph(currentGlyph);
+            if (onGlyphChanged != null) onGlyphChanged.onGlyph(currentGlyph);
             layoutBubbles();
             if (onMorphNote != null) onMorphNote.run();
             invalidate();
-        }, 620L);
+        }, 560L);
     }
 
     private void playCrispPop() {
@@ -277,7 +336,7 @@ final class BubbleBurstView extends View {
             anim = true;
         }
 
-        // Draw bubbles
+        // Draw glossy bubbles
         for (Bubble b : bubbles) {
             if (!b.alive) {
                 if (b.burstAnim > 0.05f) {

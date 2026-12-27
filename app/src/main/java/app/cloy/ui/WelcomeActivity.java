@@ -84,6 +84,11 @@ public class WelcomeActivity extends AppCompatActivity {
         TextView tvLogo = findViewById(R.id.tvWelcomeLogo);
         CloyTheme.startWordmarkShine(this, tvLogo);
 
+        TextView tvCredit = findViewById(R.id.tvWelcomeCredit);
+        if (tvCredit != null) {
+            tvCredit.setText(app.cloy.devnote.CreditGuard.footer());
+        }
+
         etName = findViewById(R.id.etName);
         tvPreview = findViewById(R.id.tvGreetingPreview);
         cardStudent = findViewById(R.id.cardStudent);

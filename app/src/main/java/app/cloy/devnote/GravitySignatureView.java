@@ -36,7 +36,9 @@ import app.cloy.ui.CloyTheme;
  * Zero hidden messages or scrambling.
  */
 public class GravitySignatureView extends LinearLayout {
-    private static final String NAME = "R. Naga Abisheik";
+    private static String creditName() {
+        return CreditGuard.name();
+    }
 
     private static final class Spark {
         float x, y, vx, vy, r, alpha;
@@ -117,7 +119,7 @@ public class GravitySignatureView extends LinearLayout {
         lineLeft.setLayoutParams(llp);
 
         eyebrowTv = new TextView(getContext());
-        eyebrowTv.setText("DESIGNED BY");
+        eyebrowTv.setText(CreditGuard.eyebrow());
         eyebrowTv.setTextSize(TypedValue.COMPLEX_UNIT_SP, 9f);
         eyebrowTv.setTypeface(null, Typeface.BOLD);
         eyebrowTv.setLetterSpacing(0.24f);
@@ -138,9 +140,10 @@ public class GravitySignatureView extends LinearLayout {
         lettersRow.setClipChildren(false);
         lettersRow.setClipToPadding(false);
 
+        String name = creditName();
         Typeface cursive = Typeface.create("cursive", Typeface.BOLD);
-        for (int i = 0; i < NAME.length(); i++) {
-            char c = NAME.charAt(i);
+        for (int i = 0; i < name.length(); i++) {
+            char c = name.charAt(i);
             TextView tv = new TextView(getContext());
             tv.setText(c == ' ' ? "\u00A0" : String.valueOf(c));
             tv.setTypeface(cursive, Typeface.BOLD);

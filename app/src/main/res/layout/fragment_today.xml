@@ -72,6 +72,19 @@
                 android:layout_weight="1" />
 
             <ImageView
+                android:id="@+id/btnTodayAttendance"
+                android:layout_width="34dp"
+                android:layout_height="34dp"
+                android:padding="7dp"
+                android:visibility="gone"
+                android:background="?attr/selectableItemBackgroundBorderless"
+                android:src="@drawable/ic_attendance_sheet"
+                android:tint="@color/cloy_text_secondary"
+                android:contentDescription="Offline attendance"
+                android:clickable="true"
+                android:focusable="true" />
+
+            <ImageView
                 android:id="@+id/btnTodayQr"
                 android:layout_width="34dp"
                 android:layout_height="34dp"
@@ -104,6 +117,37 @@
                 android:background="?attr/selectableItemBackgroundBorderless"
                 android:src="@drawable/ic_share_nodes"
                 android:contentDescription="Share CLOY"
+                android:clickable="true"
+                android:focusable="true" />
+        </LinearLayout>
+
+        <!-- Quiet one-time Faculty tooltip for optional offline attendance (zero red marks) -->
+        <LinearLayout
+            android:id="@+id/stripAttendanceTip"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:visibility="gone"
+            android:background="@drawable/bg_card"
+            android:orientation="horizontal"
+            android:gravity="center_vertical"
+            android:paddingHorizontal="12dp"
+            android:paddingVertical="8dp"
+            android:layout_marginBottom="10dp">
+            <TextView
+                android:layout_width="0dp"
+                android:layout_height="wrap_content"
+                android:layout_weight="1"
+                android:text="Need offline attendance? Tap the sheet icon above."
+                android:textColor="@color/cloy_text_secondary"
+                android:textSize="11.5sp" />
+            <TextView
+                android:id="@+id/btnDismissAttTip"
+                android:layout_width="28dp"
+                android:layout_height="28dp"
+                android:gravity="center"
+                android:text="×"
+                android:textColor="@color/cloy_text_tertiary"
+                android:textSize="16sp"
                 android:clickable="true"
                 android:focusable="true" />
         </LinearLayout>

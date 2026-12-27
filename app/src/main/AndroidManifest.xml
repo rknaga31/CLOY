@@ -67,6 +67,29 @@
             android:name=".devnote.QuietCornerActivity"
             android:exported="false" />
 
+        <activity
+            android:name=".attendance.ui.AttendanceGuideActivity"
+            android:exported="false" />
+
+        <activity
+            android:name=".attendance.ui.AttendanceHubActivity"
+            android:exported="false" />
+
+        <activity
+            android:name=".attendance.ui.AttendanceImportActivity"
+            android:exported="false"
+            android:windowSoftInputMode="adjustResize" />
+
+        <activity
+            android:name=".attendance.ui.AttendanceStudentsActivity"
+            android:exported="false"
+            android:windowSoftInputMode="adjustResize" />
+
+        <activity
+            android:name=".attendance.ui.AttendanceSessionActivity"
+            android:exported="false"
+            android:windowSoftInputMode="adjustResize" />
+
         <provider
             android:name="androidx.core.content.FileProvider"
             android:authorities="${applicationId}.fileprovider"
