@@ -12,6 +12,26 @@ import java.util.List;
 public final class AttendanceModels {
     private AttendanceModels() {}
 
+    /**
+     * Collapses theory/lab/skill variants to a single base course code so
+     * "CSE204", "CSE204- LAB", and "CSE204 - LAB" all share ONE class PDF.
+     */
+    public static String normalizeBaseCourseCode(String raw) {
+        if (raw == null) return "";
+        String s = raw.trim().toUpperCase();
+        if (s.isEmpty()) return "";
+        // Strip trailing parenthetical tags like "(SKILL)", "(LAB)", "(THEORY)"
+        s = s.replaceAll("\\s*\\((?:LAB|SKILL|THEORY|TUTORIAL|PRACTICAL|PROJECT)[^)]*\\)\\s*$", "");
+        // Strip trailing "- LAB", "-LAB", " LAB", "- THEORY", "- SKILL", etc.
+        s = s.replaceAll("\\s*[-–—]?\\s*(?:LAB|LABORATORY|SKILL|THEORY|TUTORIAL|PRACTICAL)\\s*$", "");
+        // Collapse accidental spaces around hyphen/digits (e.g. "CSE 204" -> "CSE204")
+        s = s.replaceAll("\\s*-\\s*$", "").replaceAll("\\s+", " ").trim();
+        if (s.matches("^[A-Z]{2,6}\\s+\\d{2,5}[A-Z0-9]*$")) {
+            s = s.replace(" ", "");
+        }
+        return s;
+    }
+
     public static final class Roster implements Serializable {
         public long id;
         public String courseCode = "";

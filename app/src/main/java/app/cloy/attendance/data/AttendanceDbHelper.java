@@ -284,6 +284,21 @@ public class AttendanceDbHelper extends SQLiteOpenHelper {
         getWritableDatabase().delete(T_DRAFTS, "roster_id=?", new String[]{String.valueOf(rosterId)});
     }
 
+    /** Deletes a saved semester class list & its active draft while keeping past 30-day summaries intact. */
+    public void deleteRoster(long rosterId) {
+        if (rosterId <= 0) return;
+        SQLiteDatabase db = getWritableDatabase();
+        db.beginTransaction();
+        try {
+            db.delete(T_DRAFTS, "roster_id=?", new String[]{String.valueOf(rosterId)});
+            db.delete(T_STUDENTS, "roster_id=?", new String[]{String.valueOf(rosterId)});
+            db.delete(T_ROSTERS, "id=?", new String[]{String.valueOf(rosterId)});
+            db.setTransactionSuccessful();
+        } finally {
+            db.endTransaction();
+        }
+    }
+
     // ---- Sessions & Frozen Snapshots (Auto-cleaned after 30 days) ----
 
     public synchronized long saveOrUpdateSession(AttendanceModels.Session s) {

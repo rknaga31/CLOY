@@ -204,12 +204,13 @@ public final class UiDialogs {
                 .setNegativeButton("Cancel", null)
                 .setPositiveButton("Import", (d, w) -> {
                     try {
-                        List<ClassEntry> entries = ShareCodeUtil.decode(input.getText().toString());
-                        if (entries.isEmpty()) {
+                        ShareCodeUtil.DecodedShare decoded = ShareCodeUtil.decodeWithNames(input.getText().toString());
+                        if (decoded.entries.isEmpty()) {
                             Toast.makeText(ctx, "Share code contains no classes", Toast.LENGTH_SHORT).show();
                             return;
                         }
-                        onImported.onImported(entries);
+                        ShareCodeUtil.applyNames(ctx, decoded.subjectNames);
+                        onImported.onImported(decoded.entries);
                     } catch (Exception e) {
                         Toast.makeText(ctx, "Invalid share code", Toast.LENGTH_SHORT).show();
                     }
@@ -240,7 +241,7 @@ public final class UiDialogs {
 
         if (entries != null && !entries.isEmpty()) {
             try {
-                encodedHolder[0] = ShareCodeUtil.encode(entries);
+                encodedHolder[0] = ShareCodeUtil.encode(ctx, entries);
                 qrBmpHolder[0] = QrUtil.encodeToBitmap(encodedHolder[0], 560);
                 imgQrPreview.setImageBitmap(qrBmpHolder[0]);
                 imgQrPreview.setVisibility(View.VISIBLE);

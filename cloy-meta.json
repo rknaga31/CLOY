@@ -1,8 +1,8 @@
 {
-  "latestVersionCode": 28,
-  "latestVersionName": "4.0",
+  "latestVersionCode": 29,
+  "latestVersionName": "4.1",
   "downloadUrl": "https://github.com/rknaga31/CLOY/releases/latest",
-  "releaseNotes": "CLOY v4.0 — Easy-to-find Edit subject names row inside Timetable (DBMS/DSA/PQT, max 25 chars), Steve Jobs quote moved cleanly into Developer's Note Chapter II, quote-free Settings Gravity Drop + phone tilt, verified zero INTERNET permission in the compiled APK, and full Faculty Offline Attendance.",
+  "releaseNotes": "CLOY v4.1 — QR share codes now include optional short subject names (CLOY2, backward-compatible with CLOY1), Faculty Attendance merges theory/lab/skill duplicates (CSE204 & CSE204 - LAB share 1 PDF), added Delete PDF option + class timing/duration picker (1 hr / 2 hrs / 3 hrs / custom), and Settings Gravity Drop fixed hint overlap + added full upside-down & 360° tilt physics.",
   "announcement": {
     "id": 0,
     "active": false,

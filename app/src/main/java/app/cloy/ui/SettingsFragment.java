@@ -490,7 +490,7 @@ public class SettingsFragment extends Fragment {
             if (!isAdded() || gravityOverlay == null) return;
             List<View> targets = Arrays.asList(
                     cardAppearance, rowRemindersTop, cardFolders,
-                    rowDeveloperNote, sigEyebrowRow, tvSigName);
+                    rowDeveloperNote, sigFooterWrap);
             gravityOverlay.triggerDrop(targets, dp(90));
         });
     }

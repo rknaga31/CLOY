@@ -168,11 +168,13 @@ public class ImportActivity extends AppCompatActivity {
     private void importQrFromUri(Uri uri) {
         try {
             String raw = QrUtil.decodeFromUri(this, uri);
-            List<ClassEntry> entries = ShareCodeUtil.decode(raw);
+            ShareCodeUtil.DecodedShare decoded = ShareCodeUtil.decodeWithNames(raw);
+            List<ClassEntry> entries = decoded.entries;
             if (entries.isEmpty()) {
                 Toast.makeText(this, "QR code has no classes", Toast.LENGTH_SHORT).show();
                 return;
             }
+            ShareCodeUtil.applyNames(this, decoded.subjectNames);
             importEntriesAndFinish(entries);
         } catch (Exception e) {
             Toast.makeText(this, "Couldn't read a valid CLOY QR code", Toast.LENGTH_SHORT).show();

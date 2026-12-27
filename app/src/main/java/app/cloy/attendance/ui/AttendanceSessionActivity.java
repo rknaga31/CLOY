@@ -168,6 +168,8 @@ public class AttendanceSessionActivity extends AppCompatActivity {
         roster = AttendanceDbHelper.get(this).getRosterById(s.rosterId);
     }
 
+    private final List<ClassEntry> matchingSlots = new ArrayList<>();
+
     private void autoFillFromTimetable() {
         CloyDbHelper db = CloyDbHelper.get(this);
         dateIso = TimeUtil.todayIso();
@@ -175,29 +177,39 @@ public class AttendanceSessionActivity extends AppCompatActivity {
         CalendarDay cal = db.getCalendarDay(dateIso);
         dayOrder = cal != null ? cal.dayOrder : 0;
 
+        String targetBase = AttendanceModels.normalizeBaseCourseCode(courseCode);
+        matchingSlots.clear();
         List<ClassEntry> candidates = dayOrder > 0
                 ? CloyDbHelper.groupConsecutive(db.getClassesForDayOrder(dayOrder))
                 : new ArrayList<>();
         int nowMin = TimeUtil.nowMinutes();
         ClassEntry best = null;
         for (ClassEntry c : candidates) {
-            if (!c.courseCode.equalsIgnoreCase(courseCode)) continue;
+            if (!AttendanceModels.normalizeBaseCourseCode(c.courseCode).equalsIgnoreCase(targetBase)) continue;
+            matchingSlots.add(c);
             if (best == null) best = c;
             if (nowMin >= c.startMin && nowMin < c.endMin) {
                 best = c;
-                break;
             }
         }
         if (best != null) {
-            periodLabel = TimeUtil.format12(best.startMin) + " – " + TimeUtil.format12(best.endMin);
+            periodLabel = formatSlotLabel(best);
             room = best.isMissingRoom() ? "" : best.room;
             if (courseName.equalsIgnoreCase(courseCode) && !best.title.isEmpty()) {
                 courseName = best.title;
             }
         } else {
-            periodLabel = "Current class";
+            periodLabel = "9:00 AM – 9:50 AM (1 hr)";
             room = "";
         }
+    }
+
+    private String formatSlotLabel(ClassEntry c) {
+        String base = TimeUtil.format12(c.startMin) + " – " + TimeUtil.format12(c.endMin);
+        int mins = Math.max(0, c.endMin - c.startMin);
+        int hrs = Math.max(1, Math.round(mins / 60f));
+        boolean isLab = c.isLab || (c.courseCode != null && c.courseCode.toUpperCase(Locale.US).contains("LAB"));
+        return base + " (" + hrs + (hrs == 1 ? " hr" : " hrs") + (isLab ? " · Lab" : "") + ")";
     }
 
     private void persistDraft() {
@@ -310,9 +322,82 @@ public class AttendanceSessionActivity extends AppCompatActivity {
         meta.setPadding(0, dp(10), 0, 0);
         meta.addView(metaCol("Date", dateLabel), new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
         String right = room.isEmpty() ? periodLabel : periodLabel + " · " + room;
-        meta.addView(metaCol("Period & Room", right), new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
+        meta.addView(metaCol("Period & Room", right), new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1.4f));
         card.addView(meta);
         body.addView(card);
+
+        // Class period / duration picker (handles Theory 1 hr vs Lab 2 hrs / 3 hrs from ONE course PDF!)
+        if (!isPractice) {
+            TextView pLbl = new TextView(this);
+            pLbl.setText("Class timing / duration");
+            pLbl.setTextSize(TypedValue.COMPLEX_UNIT_SP, 14f);
+            pLbl.setTypeface(null, Typeface.BOLD);
+            pLbl.setTextColor(AttendanceViews.color(this, R.color.cloy_text));
+            pLbl.setPadding(dp(2), dp(16), dp(2), dp(8));
+            body.addView(pLbl);
+
+            android.widget.HorizontalScrollView pScroll = new android.widget.HorizontalScrollView(this);
+            pScroll.setHorizontalScrollBarEnabled(false);
+            LinearLayout pRow = new LinearLayout(this);
+            pRow.setOrientation(LinearLayout.HORIZONTAL);
+
+            List<String[]> periodChoices = new ArrayList<>();
+            for (ClassEntry mc : matchingSlots) {
+                periodChoices.add(new String[]{formatSlotLabel(mc), mc.isMissingRoom() ? "" : mc.room});
+            }
+            String[] defaults = {
+                    "9:00 AM – 9:50 AM (1 hr)",
+                    "9:00 AM – 10:50 AM (2 hrs)",
+                    "9:00 AM – 11:50 AM (3 hrs)"
+            };
+            for (String def : defaults) {
+                boolean dup = false;
+                for (String[] pc : periodChoices) {
+                    if (pc[0].equals(def)) { dup = true; break; }
+                }
+                if (!dup) periodChoices.add(new String[]{def, room});
+            }
+
+            for (String[] pc : periodChoices) {
+                final String lblChoice = pc[0];
+                final String roomChoice = pc[1];
+                boolean selected = lblChoice.equals(periodLabel);
+                TextView pChip = new TextView(this);
+                pChip.setText(lblChoice);
+                pChip.setTextSize(TypedValue.COMPLEX_UNIT_SP, 12f);
+                pChip.setTypeface(null, selected ? Typeface.BOLD : Typeface.NORMAL);
+                pChip.setTextColor(selected ? 0xFFFFFFFF : AttendanceViews.color(this, R.color.cloy_text));
+                pChip.setBackground(selected
+                        ? AttendanceViews.roundedBox(CloyTheme.accentColor(this), 0, 0, dp(99))
+                        : AttendanceViews.roundedBox(
+                                AttendanceViews.color(this, R.color.cloy_surface),
+                                AttendanceViews.color(this, R.color.cloy_border), dp(1), dp(99)));
+                pChip.setPadding(dp(13), dp(8), dp(13), dp(8));
+                pChip.setOnClickListener(v -> {
+                    periodLabel = lblChoice;
+                    if (!roomChoice.isEmpty()) room = roomChoice;
+                    render();
+                });
+                LinearLayout.LayoutParams plp = new LinearLayout.LayoutParams(
+                        ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+                plp.rightMargin = dp(8);
+                pRow.addView(pChip, plp);
+            }
+
+            TextView customChip = new TextView(this);
+            customChip.setText("Custom time…");
+            customChip.setTextSize(TypedValue.COMPLEX_UNIT_SP, 12f);
+            customChip.setTypeface(null, Typeface.BOLD);
+            customChip.setTextColor(CloyTheme.accentColor(this));
+            customChip.setBackground(AttendanceViews.roundedBox(
+                    CloyTheme.accentSoftColor(this), CloyTheme.accentColor(this), dp(1), dp(99)));
+            customChip.setPadding(dp(13), dp(8), dp(13), dp(8));
+            customChip.setOnClickListener(v -> showCustomPeriodDialog());
+            pRow.addView(customChip);
+
+            pScroll.addView(pRow);
+            body.addView(pScroll);
+        }
 
         // Topic input
         LinearLayout tRow = new LinearLayout(this);
@@ -404,6 +489,32 @@ public class AttendanceSessionActivity extends AppCompatActivity {
         footer.addView(btnStart, new LinearLayout.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
         root.addView(footer);
+    }
+
+    private void showCustomPeriodDialog() {
+        String[] starts = {"9:00 AM", "10:00 AM", "11:00 AM", "12:00 PM", "1:00 PM", "2:00 PM", "3:00 PM", "4:00 PM"};
+        int[] startMins = {540, 600, 660, 720, 780, 840, 900, 960};
+        new com.google.android.material.dialog.MaterialAlertDialogBuilder(this, R.style.Theme_CLOY_Dialog)
+                .setTitle("Pick start time")
+                .setItems(starts, (d, which) -> {
+                    int sMin = startMins[which];
+                    String[] durations = {
+                            "1 hour (" + TimeUtil.format12(sMin) + " – " + TimeUtil.format12(sMin + 50) + ")",
+                            "2 hours (" + TimeUtil.format12(sMin) + " – " + TimeUtil.format12(sMin + 110) + ")",
+                            "3 hours (" + TimeUtil.format12(sMin) + " – " + TimeUtil.format12(sMin + 170) + ")"
+                    };
+                    int[] endOffsets = {50, 110, 170};
+                    new com.google.android.material.dialog.MaterialAlertDialogBuilder(this, R.style.Theme_CLOY_Dialog)
+                            .setTitle("How long is this class?")
+                            .setItems(durations, (d2, durIdx) -> {
+                                int hrs = durIdx + 1;
+                                periodLabel = TimeUtil.format12(sMin) + " – " + TimeUtil.format12(sMin + endOffsets[durIdx])
+                                        + " (" + hrs + (hrs == 1 ? " hr" : " hrs") + ")";
+                                render();
+                            })
+                            .show();
+                })
+                .show();
     }
 
     // ---- STAGE 2: Take Attendance (R1 Classic Ledger synced to CLOY colors) ----

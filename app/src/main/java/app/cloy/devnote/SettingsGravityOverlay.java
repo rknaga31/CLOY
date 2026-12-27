@@ -79,6 +79,7 @@ public class SettingsGravityOverlay extends FrameLayout implements SensorEventLi
     private SensorManager sensorManager;
     private Sensor accelerometer;
     private float tiltX = 0f;
+    private float tiltY = 1f; // +1 upright (downward gravity), -1 upside-down (upward gravity!)
     private boolean active = false;
     private boolean reassembling = false;
     private long reassembleStartMs = 0L;
@@ -111,8 +112,8 @@ public class SettingsGravityOverlay extends FrameLayout implements SensorEventLi
 
         LayoutParams qlp = new LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
-        qlp.gravity = Gravity.TOP | Gravity.CENTER_HORIZONTAL;
-        qlp.topMargin = dp(110);
+        qlp.gravity = Gravity.CENTER;
+        qlp.bottomMargin = dp(48);
         addView(quoteBox, qlp);
 
         sensorManager = (SensorManager) context.getSystemService(Context.SENSOR_SERVICE);
@@ -178,6 +179,7 @@ public class SettingsGravityOverlay extends FrameLayout implements SensorEventLi
         active = true;
         reassembling = false;
         tiltX = 0f;
+        tiltY = 1f;
         lastFrameNs = System.nanoTime();
         setVisibility(VISIBLE);
         setAlpha(1f);
@@ -248,21 +250,37 @@ public class SettingsGravityOverlay extends FrameLayout implements SensorEventLi
         lastFrameNs = nowNs;
 
         if (!reassembling) {
-            float g = 0.72f * density * dt;
-            float gx = tiltX * 0.58f * density * dt;
+            float gx = tiltX * 0.72f * density * dt;
+            float gy = tiltY * 0.72f * density * dt;
             float viewW = getWidth();
 
             for (Body b : bodies) {
-                b.vy += g;
+                b.vy += gy;
                 b.vx += gx;
                 b.vx *= (float) Math.pow(0.985, dt);
+                b.vy *= (float) Math.pow(0.992, dt);
                 b.x += b.vx * dt;
                 b.y += b.vy * dt;
                 b.rot += b.vrot * dt;
 
-                // Floor bounce above dock
+                // Bottom dock floor bounce
                 if (b.y >= b.maxY) {
                     b.y = b.maxY;
+                    if (Math.abs(b.vy) > 1.2f * density) {
+                        b.vy = -b.vy * b.bounce;
+                        b.vrot *= 0.62f;
+                        b.vx *= 0.82f;
+                    } else {
+                        b.vy = 0f;
+                        b.vrot *= 0.84f;
+                        b.vx *= 0.90f;
+                    }
+                }
+
+                // Top ceiling bounce (when phone is flipped upside down!)
+                float minY = -b.origY + 42f * density;
+                if (b.y < minY) {
+                    b.y = minY;
                     if (Math.abs(b.vy) > 1.2f * density) {
                         b.vy = -b.vy * b.bounce;
                         b.vrot *= 0.62f;
@@ -287,9 +305,11 @@ public class SettingsGravityOverlay extends FrameLayout implements SensorEventLi
                     b.vrot *= 0.7f;
                 }
 
-                // Gentle lean toward tilt when settled on the floor
-                if (Math.abs(b.vy) < 0.5f * density && b.y >= b.maxY - 2f) {
-                    b.rot += (tiltX * 14f - b.rot) * 0.045f * dt;
+                // Gentle lean toward tilt angle when settled on floor or ceiling
+                boolean settled = Math.abs(b.vy) < 0.5f * density && (b.y >= b.maxY - 2f || b.y <= minY + 2f);
+                if (settled) {
+                    float targetRot = tiltY < -0.25f ? (180f - tiltX * 14f) : (tiltX * 14f);
+                    b.rot += (targetRot - b.rot) * 0.045f * dt;
                 }
 
                 drawBody(canvas, b);
@@ -375,11 +395,13 @@ public class SettingsGravityOverlay extends FrameLayout implements SensorEventLi
 
     @Override
     public void onSensorChanged(SensorEvent event) {
-        if (event == null || event.values == null || event.values.length < 1) return;
-        // Phone tilted right produces negative accel X; invert so cards slide downhill
-        float raw = -event.values[0] / 5.5f;
-        float clamped = Math.max(-1.2f, Math.min(1.2f, raw));
-        tiltX = tiltX * 0.72f + clamped * 0.28f;
+        if (event == null || event.values == null || event.values.length < 2) return;
+        // X: tilted right -> negative accel X (invert so cards slide downhill)
+        // Y: upright -> +9.8 (downward gravity), upside-down -> -9.8 (upward gravity!)
+        float rawX = Math.max(-1.2f, Math.min(1.2f, -event.values[0] / 5.5f));
+        float rawY = Math.max(-1.2f, Math.min(1.2f, event.values[1] / 6.5f));
+        tiltX = tiltX * 0.72f + rawX * 0.28f;
+        tiltY = tiltY * 0.72f + rawY * 0.28f;
     }
 
     @Override

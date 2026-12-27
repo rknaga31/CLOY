@@ -153,7 +153,8 @@ public class TimetableFragment extends Fragment {
     private void importQrFromUri(Uri uri) {
         try {
             String raw = QrUtil.decodeFromUri(requireContext(), uri);
-            List<ClassEntry> entries = ShareCodeUtil.decode(raw);
+            ShareCodeUtil.DecodedShare decoded = ShareCodeUtil.decodeWithNames(raw);
+            List<ClassEntry> entries = decoded.entries;
             if (entries.isEmpty()) {
                 Toast.makeText(requireContext(), "QR code has no classes", Toast.LENGTH_SHORT).show();
                 return;
@@ -161,6 +162,7 @@ public class TimetableFragment extends Fragment {
             int existing = CloyDbHelper.get(requireContext()).getTotalClassCount();
             UiDialogs.confirmReplaceIfNeeded(requireContext(), existing, entries.size(), () -> {
                 CloyDbHelper.get(requireContext()).replaceAllClasses(entries);
+                ShareCodeUtil.applyNames(requireContext(), decoded.subjectNames);
                 AlarmScheduler.rescheduleAll(requireContext());
                 CloyWidgetProvider.updateAll(requireContext());
                 Toast.makeText(requireContext(), "Imported " + entries.size() + " classes via QR", Toast.LENGTH_SHORT).show();

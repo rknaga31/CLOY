@@ -135,22 +135,22 @@ public class AttendanceHubActivity extends AppCompatActivity {
         note.addView(tvNote);
         addWithBottomMargin(note, 12);
 
-        // Index uploaded rosters by course code (preserving split batches if multiple)
+        // Index uploaded rosters by normalized base course code (CSE204 & CSE204 - LAB share ONE PDF!)
         Map<String, Boolean> shownCode = new LinkedHashMap<>();
 
         // 1. Show all saved semester rosters first
         for (AttendanceModels.Roster r : rosters) {
-            shownCode.put(r.courseCode.trim().toUpperCase(Locale.US), true);
+            shownCode.put(AttendanceModels.normalizeBaseCourseCode(r.courseCode), true);
             addUploadedRosterCard(r);
         }
 
-        // 2. Read unique course codes from existing timetable (strictly read-only!)
+        // 2. Read unique base course codes from existing timetable (strictly read-only!)
         Map<String, ClassEntry> timetableCourses = new LinkedHashMap<>();
         for (ClassEntry e : CloyDbHelper.get(this).getAllClasses()) {
-            String code = e.courseCode == null ? "" : e.courseCode.trim().toUpperCase(Locale.US);
-            if (code.isEmpty()) continue;
-            if (!timetableCourses.containsKey(code)) {
-                timetableCourses.put(code, e);
+            String base = AttendanceModels.normalizeBaseCourseCode(e.courseCode);
+            if (base.isEmpty()) continue;
+            if (!timetableCourses.containsKey(base)) {
+                timetableCourses.put(base, e);
             }
         }
 
@@ -305,13 +305,28 @@ public class AttendanceHubActivity extends AppCompatActivity {
         btnRow.addView(btnStudents);
         card.addView(btnRow);
 
-        // Quiet Replace PDF link tucked underneath
+        // Quiet Replace PDF + Delete row tucked underneath
+        LinearLayout utilRow = new LinearLayout(this);
+        utilRow.setOrientation(LinearLayout.HORIZONTAL);
+        utilRow.setGravity(Gravity.END | Gravity.CENTER_VERTICAL);
+        utilRow.setPadding(0, dp(6), 0, 0);
+
+        TextView tvDelete = new TextView(this);
+        tvDelete.setText("Delete PDF");
+        tvDelete.setTextSize(TypedValue.COMPLEX_UNIT_SP, 11.5f);
+        tvDelete.setTextColor(AttendanceViews.color(this, R.color.cloy_err_text));
+        tvDelete.setPadding(dp(10), dp(4), dp(10), dp(4));
+        tvDelete.setOnClickListener(v -> confirmDeleteRoster(r));
+
+        TextView tvSep = new TextView(this);
+        tvSep.setText("·");
+        tvSep.setTextColor(AttendanceViews.color(this, R.color.cloy_text_tertiary));
+
         TextView tvReplace = new TextView(this);
         tvReplace.setText("Replace PDF");
-        tvReplace.setGravity(Gravity.END);
         tvReplace.setTextSize(TypedValue.COMPLEX_UNIT_SP, 11.5f);
         tvReplace.setTextColor(AttendanceViews.color(this, R.color.cloy_text_tertiary));
-        tvReplace.setPadding(dp(8), dp(8), dp(2), dp(2));
+        tvReplace.setPadding(dp(10), dp(4), dp(2), dp(4));
         tvReplace.setOnClickListener(v -> {
             Intent i = new Intent(this, AttendanceImportActivity.class);
             i.putExtra(AttendanceImportActivity.EXTRA_COURSE_CODE, r.courseCode);
@@ -319,9 +334,26 @@ public class AttendanceHubActivity extends AppCompatActivity {
             i.putExtra(AttendanceImportActivity.EXTRA_IS_REPLACE, true);
             startActivity(i);
         });
-        card.addView(tvReplace);
+
+        utilRow.addView(tvDelete);
+        utilRow.addView(tvSep);
+        utilRow.addView(tvReplace);
+        card.addView(utilRow);
 
         addWithBottomMargin(card, 11);
+    }
+
+    private void confirmDeleteRoster(AttendanceModels.Roster r) {
+        new com.google.android.material.dialog.MaterialAlertDialogBuilder(this, R.style.Theme_CLOY_Dialog)
+                .setTitle("Delete " + r.courseCode + " PDF?")
+                .setMessage("Removes this saved student list from your phone. Past saved attendance stays safe for 30 days.")
+                .setNegativeButton("Cancel", null)
+                .setPositiveButton("Delete", (d, w) -> {
+                    AttendanceDbHelper.get(this).deleteRoster(r.id);
+                    android.widget.Toast.makeText(this, r.courseCode + " list removed", android.widget.Toast.LENGTH_SHORT).show();
+                    render();
+                })
+                .show();
     }
 
     private void addMissingRosterCard(String code, String title) {
