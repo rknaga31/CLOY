@@ -1,8 +1,8 @@
 {
-  "latestVersionCode": 26,
-  "latestVersionName": "3.3",
+  "latestVersionCode": 27,
+  "latestVersionName": "3.4",
   "downloadUrl": "https://github.com/rknaga31/CLOY/releases/latest",
-  "releaseNotes": "CLOY v3.3 — Optional short subject names (max 25 chars, DBMS/DSA/PQT examples), cleaner Swiss Split notifications, fixed Settings Gravity Drop tap, visible cursive Cloy logo in Attendance Summary PDF, Status column header, and automatic cleanup of stray 'Name ' prefixes.",
+  "releaseNotes": "CLOY v3.4 — Verified zero INTERNET & ACCESS_NETWORK_STATE permissions in the compiled APK (blocked transitive ML Kit library permissions), plus short & visual README with real proof.",
   "announcement": {
     "id": 0,
     "active": false,
