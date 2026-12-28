@@ -25,6 +25,8 @@ public class Prefs {
     private static final String KEY_TOUR_SEEN = "spotlight_tour_seen_v32";
     private static final String KEY_WIDGET_TIP_DISMISSED = "widget_tip_dismissed_v24";
     private static final String KEY_OEM_BANNER_DISMISSED = "oem_banner_dismissed_v24";
+    private static final String KEY_BENTO_NUDGE_SEEN = "today_bento_nudge_seen_v43";
+    private static final String KEY_ATT_NUDGE_DISMISSED = "today_att_nudge_dismissed_v43";
 
     private final SharedPreferences sp;
 
@@ -53,6 +55,13 @@ public class Prefs {
 
     public int getReminderMinutes() { return sp.getInt(KEY_REMINDER_MIN, 10); }
     public void setReminderMinutes(int min) { sp.edit().putInt(KEY_REMINDER_MIN, min).apply(); }
+
+    public static String formatLeadTime(int minutes) {
+        if (minutes < 60) return minutes + " min";
+        int h = minutes / 60;
+        int m = minutes % 60;
+        return m == 0 ? h + " hr" : h + " hr " + m + "m";
+    }
 
     // Default exam-week pause ON for Students, OFF for Faculty (invigilation/duties)
     public boolean isExamPauseEnabled() {
@@ -105,6 +114,12 @@ public class Prefs {
 
     public boolean isOemBannerDismissed() { return sp.getBoolean(KEY_OEM_BANNER_DISMISSED, false); }
     public void setOemBannerDismissed(boolean v) { sp.edit().putBoolean(KEY_OEM_BANNER_DISMISSED, v).apply(); }
+
+    public boolean isBentoNudgeSeen() { return sp.getBoolean(KEY_BENTO_NUDGE_SEEN, false); }
+    public void setBentoNudgeSeen(boolean v) { sp.edit().putBoolean(KEY_BENTO_NUDGE_SEEN, v).apply(); }
+
+    public String getAttNudgeDismissedKey() { return sp.getString(KEY_ATT_NUDGE_DISMISSED, ""); }
+    public void setAttNudgeDismissedKey(String k) { sp.edit().putString(KEY_ATT_NUDGE_DISMISSED, k == null ? "" : k).apply(); }
 
     public void clearAll() {
         sp.edit().clear().commit();

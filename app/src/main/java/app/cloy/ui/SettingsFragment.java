@@ -139,7 +139,7 @@ public class SettingsFragment extends Fragment {
         String role = prefs.isFaculty() ? "Faculty" : "Student";
         tvAccountSummary.setText(name.isEmpty() ? role + " · Name & greeting" : name + " · " + role);
         String remText = prefs.isRemindersEnabled()
-                ? "On · " + prefs.getReminderMinutes() + " min before class"
+                ? "On · " + Prefs.formatLeadTime(prefs.getReminderMinutes()) + " before class"
                 : "Off · Tap to manage";
         if (tvRemindersSummary != null) tvRemindersSummary.setText(remText);
 

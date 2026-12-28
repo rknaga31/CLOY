@@ -390,6 +390,36 @@ public class AttendanceDbHelper extends SQLiteOpenHelper {
         getWritableDatabase().update(T_SESSIONS, cv, "id=?", new String[]{String.valueOf(sessionId)});
     }
 
+    /** Deletes a single saved attendance session (never affects semester class rosters). */
+    public void deleteSession(long sessionId) {
+        if (sessionId <= 0) return;
+        SQLiteDatabase db = getWritableDatabase();
+        db.beginTransaction();
+        try {
+            db.delete(T_ABSENTS, "session_id=?", new String[]{String.valueOf(sessionId)});
+            db.delete(T_SESSIONS, "id=?", new String[]{String.valueOf(sessionId)});
+            db.setTransactionSuccessful();
+        } finally {
+            db.endTransaction();
+        }
+    }
+
+    /** Read-only check used by Today's smart whisper nudge: true if already saved today. */
+    public boolean hasSessionForCourseOnDate(String baseCourseCode, String dateIso) {
+        if (baseCourseCode == null || dateIso == null) return false;
+        String target = AttendanceModels.normalizeBaseCourseCode(baseCourseCode);
+        if (target.isEmpty()) return false;
+        try (Cursor c = getReadableDatabase().query(T_SESSIONS, new String[]{"course_code"},
+                "date_iso=?", new String[]{dateIso}, null, null, null)) {
+            while (c.moveToNext()) {
+                if (target.equalsIgnoreCase(AttendanceModels.normalizeBaseCourseCode(c.getString(0)))) {
+                    return true;
+                }
+            }
+        }
+        return false;
+    }
+
     public void pruneOldSessions() {
         long cutoff = System.currentTimeMillis() - RETENTION_MS;
         SQLiteDatabase db = getWritableDatabase();

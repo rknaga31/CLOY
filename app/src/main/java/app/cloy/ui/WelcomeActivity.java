@@ -3,12 +3,13 @@ package app.cloy.ui;
 import android.Manifest;
 import android.content.Intent;
 import android.content.pm.PackageManager;
+import android.graphics.drawable.GradientDrawable;
 import android.net.Uri;
 import android.os.Bundle;
 import android.text.Editable;
 import android.text.TextWatcher;
+import android.view.View;
 import android.widget.EditText;
-import android.widget.LinearLayout;
 import android.widget.TextView;
 import android.widget.Toast;
 
@@ -16,8 +17,6 @@ import androidx.activity.result.ActivityResultLauncher;
 import androidx.activity.result.contract.ActivityResultContracts;
 import androidx.appcompat.app.AppCompatActivity;
 import androidx.core.content.ContextCompat;
-
-import com.google.android.material.button.MaterialButton;
 
 import java.io.File;
 import java.util.List;
@@ -36,8 +35,8 @@ public class WelcomeActivity extends AppCompatActivity {
     private Prefs prefs;
     private String selectedRole = "student";
     private EditText etName;
-    private TextView tvPreview, tvScanQrLabel, tvImportCode;
-    private LinearLayout cardStudent, cardFaculty;
+    private TextView tvPreview, tvRoleHint, tvScanQrLabel, tvScanQrSub, tvImportCode;
+    private TextView cardStudent, cardFaculty;
     private File pendingScanFile;
     private Uri pendingScanUri;
 
@@ -80,9 +79,13 @@ public class WelcomeActivity extends AppCompatActivity {
 
         setContentView(R.layout.activity_welcome);
         CloyTheme.applyWindowBackground(this, findViewById(android.R.id.content));
+        CloyTheme.startWordmarkShine(this, findViewById(R.id.tvWelcomeLogo));
 
-        TextView tvLogo = findViewById(R.id.tvWelcomeLogo);
-        CloyTheme.startWordmarkShine(this, tvLogo);
+        View activeDot = findViewById(R.id.welcomeDotActive);
+        if (activeDot != null) activeDot.setBackground(CloyTheme.makeAccentGradientButton(this, 4f));
+
+        TextView btnContinue = findViewById(R.id.btnContinue);
+        btnContinue.setBackground(CloyTheme.makeAccentGradientButton(this, 26f));
 
         TextView tvCredit = findViewById(R.id.tvWelcomeCredit);
         if (tvCredit != null) {
@@ -91,10 +94,11 @@ public class WelcomeActivity extends AppCompatActivity {
 
         etName = findViewById(R.id.etName);
         tvPreview = findViewById(R.id.tvGreetingPreview);
+        tvRoleHint = findViewById(R.id.tvRoleHint);
         cardStudent = findViewById(R.id.cardStudent);
         cardFaculty = findViewById(R.id.cardFaculty);
-        MaterialButton btnContinue = findViewById(R.id.btnContinue);
         tvScanQrLabel = findViewById(R.id.tvScanQrLabel);
+        tvScanQrSub = findViewById(R.id.tvScanQrSub);
         tvImportCode = findViewById(R.id.tvImportCode);
 
         selectedRole = prefs.getRole();
@@ -199,10 +203,32 @@ public class WelcomeActivity extends AppCompatActivity {
 
     private void updateRoleUI() {
         boolean isStudent = "student".equals(selectedRole);
-        cardStudent.setBackgroundResource(isStudent ? R.drawable.bg_card_selected : R.drawable.bg_card);
-        cardFaculty.setBackgroundResource(!isStudent ? R.drawable.bg_card_selected : R.drawable.bg_card);
+        GradientDrawable activePill = new GradientDrawable();
+        activePill.setCornerRadius(UiDialogs.dp(this, 11));
+        activePill.setColor(ContextCompat.getColor(this, R.color.cloy_surface_solid));
+
+        int activeText = ContextCompat.getColor(this, R.color.cloy_text);
+        int idleText = ContextCompat.getColor(this, R.color.cloy_text_tertiary);
+
+        cardStudent.setBackground(isStudent ? activePill : null);
+        cardStudent.setTextColor(isStudent ? activeText : idleText);
+        cardFaculty.setBackground(!isStudent ? activePill : null);
+        cardFaculty.setTextColor(!isStudent ? activeText : idleText);
+
+        if (tvRoleHint != null) {
+            tvRoleHint.setText(isStudent
+                    ? "Merge 2–3 timetable screenshots"
+                    : "Single timetable · built-in offline attendance");
+        }
         if (tvScanQrLabel != null) {
-            tvScanQrLabel.setText(isStudent ? "Scan Classmate's QR" : "Scan Backup / Colleague QR");
+            tvScanQrLabel.setText(isStudent
+                    ? "Too lazy to upload? Make one friend do it."
+                    : "Have a backup or colleague QR?");
+        }
+        if (tvScanQrSub != null) {
+            tvScanQrSub.setText(isStudent
+                    ? "Scan their QR in 2 seconds →"
+                    : "Restore your schedule offline →");
         }
         if (tvImportCode != null) {
             tvImportCode.setText(isStudent
@@ -213,6 +239,6 @@ public class WelcomeActivity extends AppCompatActivity {
 
     private void updateGreetingPreview() {
         String name = etName.getText().toString().trim();
-        tvPreview.setText("Preview: " + GreetingUtil.formatGreeting(name, prefs.getGreetingStyle()));
+        tvPreview.setText("Preview · " + GreetingUtil.formatGreeting(name, prefs.getGreetingStyle()));
     }
 }

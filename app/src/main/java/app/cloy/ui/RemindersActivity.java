@@ -3,10 +3,15 @@ package app.cloy.ui;
 import android.Manifest;
 import android.app.AlarmManager;
 import android.content.Intent;
+import android.graphics.Color;
+import android.graphics.Typeface;
 import android.net.Uri;
 import android.os.Build;
 import android.os.Bundle;
 import android.provider.Settings;
+import android.view.Gravity;
+import android.view.View;
+import android.widget.LinearLayout;
 import android.widget.TextView;
 import android.widget.Toast;
 
@@ -14,13 +19,16 @@ import androidx.activity.result.ActivityResultLauncher;
 import androidx.activity.result.contract.ActivityResultContracts;
 import androidx.appcompat.app.AppCompatActivity;
 import androidx.appcompat.widget.SwitchCompat;
+import androidx.core.content.ContextCompat;
 
+import com.google.android.material.bottomsheet.BottomSheetDialog;
 import com.google.android.material.dialog.MaterialAlertDialogBuilder;
 
 import app.cloy.R;
 import app.cloy.alarm.AlarmScheduler;
 import app.cloy.alarm.NotificationHelper;
 import app.cloy.data.Prefs;
+import app.cloy.util.TimeUtil;
 import app.cloy.widget.CloyWidgetProvider;
 
 public class RemindersActivity extends AppCompatActivity {
@@ -142,10 +150,14 @@ public class RemindersActivity extends AppCompatActivity {
     }
 
     private void refreshLead() {
-        tvPrefLead.setText(prefs.getReminderMinutes() + " min before your next class");
+        tvPrefLead.setText(Prefs.formatLeadTime(prefs.getReminderMinutes()) + " before your next class");
     }
 
     private void showLeadDialog() {
+        if (prefs.isFaculty()) {
+            showFacultyLeadSheet();
+            return;
+        }
         String[] labels = {"5 min before", "10 min before", "15 min before", "20 min before"};
         int[] values = {5, 10, 15, 20};
         new MaterialAlertDialogBuilder(this, R.style.Theme_CLOY_Dialog)
@@ -157,5 +169,102 @@ public class RemindersActivity extends AppCompatActivity {
                     refreshLead();
                 })
                 .show();
+    }
+
+    private void showFacultyLeadSheet() {
+        final int[] presets = {10, 15, 20, 30, 45, 60, 90, 120};
+        final String[] chipLabels = {"10m", "15m", "20m", "30m", "45m", "1 hr", "1.5 hr", "2 hr"};
+        final int[] draftMin = {Math.max(5, Math.min(180, prefs.getReminderMinutes()))};
+
+        BottomSheetDialog dialog = new BottomSheetDialog(this);
+        View sheet = getLayoutInflater().inflate(R.layout.sheet_faculty_lead_time, null);
+        dialog.setContentView(sheet);
+        dialog.setOnShowListener(di -> {
+            View bottomSheet = dialog.findViewById(com.google.android.material.R.id.design_bottom_sheet);
+            if (bottomSheet != null) bottomSheet.setBackgroundColor(Color.TRANSPARENT);
+        });
+
+        TextView tvBadge = sheet.findViewById(R.id.tvSheetLeadBadge);
+        TextView tvHr = sheet.findViewById(R.id.tvCustomHr);
+        TextView tvMin = sheet.findViewById(R.id.tvCustomMin);
+        TextView tvPreview = sheet.findViewById(R.id.tvSheetFirePreview);
+        LinearLayout row1 = sheet.findViewById(R.id.presetRow1);
+        LinearLayout row2 = sheet.findViewById(R.id.presetRow2);
+        TextView btnSave = sheet.findViewById(R.id.btnLeadSave);
+        btnSave.setBackground(CloyTheme.makeAccentGradientButton(this, 13f));
+        tvBadge.setTextColor(CloyTheme.accentColor(this));
+
+        TextView[] chips = new TextView[presets.length];
+        Runnable syncUi = () -> {
+            int val = draftMin[0];
+            tvBadge.setText(Prefs.formatLeadTime(val));
+            tvHr.setText(String.valueOf(val / 60));
+            tvMin.setText(String.valueOf(val % 60));
+            int fireMin = Math.max(0, 660 - val);
+            tvPreview.setText("For an 11:00 AM class, alert fires at " + TimeUtil.format12(fireMin));
+            for (int i = 0; i < presets.length; i++) {
+                boolean active = presets[i] == val;
+                if (active) {
+                    chips[i].setBackground(CloyTheme.makeAccentGradientButton(this, 12f));
+                    chips[i].setTextColor(Color.WHITE);
+                } else {
+                    chips[i].setBackgroundResource(R.drawable.bg_card);
+                    chips[i].setTextColor(ContextCompat.getColor(this, R.color.cloy_text));
+                }
+            }
+        };
+
+        int gap = UiDialogs.dp(this, 4);
+        int padV = UiDialogs.dp(this, 9);
+        for (int i = 0; i < presets.length; i++) {
+            final int presetVal = presets[i];
+            TextView chip = new TextView(this);
+            chip.setText(chipLabels[i]);
+            chip.setTextSize(12f);
+            chip.setTypeface(null, Typeface.BOLD);
+            chip.setGravity(Gravity.CENTER);
+            chip.setPadding(0, padV, 0, padV);
+            chip.setFontFeatureSettings("tnum");
+            chip.setClickable(true);
+            chip.setFocusable(true);
+            LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f);
+            int col = i % 4;
+            lp.setMargins(col == 0 ? 0 : gap, 0, col == 3 ? 0 : gap, 0);
+            chip.setLayoutParams(lp);
+            chip.setOnClickListener(v -> {
+                draftMin[0] = presetVal;
+                syncUi.run();
+            });
+            chips[i] = chip;
+            (i < 4 ? row1 : row2).addView(chip);
+        }
+
+        sheet.findViewById(R.id.btnHrMinus).setOnClickListener(v -> {
+            draftMin[0] = Math.max(5, draftMin[0] - 60);
+            syncUi.run();
+        });
+        sheet.findViewById(R.id.btnHrPlus).setOnClickListener(v -> {
+            draftMin[0] = Math.min(180, draftMin[0] + 60);
+            syncUi.run();
+        });
+        sheet.findViewById(R.id.btnMinMinus).setOnClickListener(v -> {
+            draftMin[0] = Math.max(5, draftMin[0] - 5);
+            syncUi.run();
+        });
+        sheet.findViewById(R.id.btnMinPlus).setOnClickListener(v -> {
+            draftMin[0] = Math.min(180, draftMin[0] + 5);
+            syncUi.run();
+        });
+        sheet.findViewById(R.id.btnLeadCancel).setOnClickListener(v -> dialog.dismiss());
+        btnSave.setOnClickListener(v -> {
+            prefs.setReminderMinutes(draftMin[0]);
+            AlarmScheduler.rescheduleAll(this);
+            CloyWidgetProvider.updateAll(this);
+            refreshLead();
+            dialog.dismiss();
+        });
+
+        syncUi.run();
+        dialog.show();
     }
 }

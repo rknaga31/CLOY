@@ -1,9 +1,15 @@
 <?xml version="1.0" encoding="utf-8"?>
-<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+<FrameLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:id="@+id/timetableRoot"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
-    android:orientation="vertical"
     android:background="@android:color/transparent">
+
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="match_parent"
+        android:orientation="vertical"
+        android:background="@android:color/transparent">
 
     <!-- Header -->
     <LinearLayout
@@ -22,38 +28,6 @@
             android:textColor="@color/cloy_text"
             android:textSize="22sp"
             android:textStyle="bold" />
-        <ImageView
-            android:id="@+id/btnShareCode"
-            android:layout_width="38dp"
-            android:layout_height="38dp"
-            android:padding="8dp"
-            android:layout_marginEnd="6dp"
-            android:background="@drawable/bg_card"
-            android:src="@drawable/ic_qr_code"
-            android:contentDescription="Share or scan QR"
-            android:clickable="true"
-            android:focusable="true" />
-        <ImageView
-            android:id="@+id/btnImportImages"
-            android:layout_width="38dp"
-            android:layout_height="38dp"
-            android:padding="8dp"
-            android:layout_marginEnd="6dp"
-            android:background="@drawable/bg_card"
-            android:src="@drawable/ic_upload"
-            android:contentDescription="Upload screenshots"
-            android:clickable="true"
-            android:focusable="true" />
-        <ImageView
-            android:id="@+id/btnAddSlot"
-            android:layout_width="38dp"
-            android:layout_height="38dp"
-            android:padding="8dp"
-            android:background="@drawable/bg_card"
-            android:src="@drawable/ic_plus"
-            android:contentDescription="Add class"
-            android:clickable="true"
-            android:focusable="true" />
     </LinearLayout>
 
     <!-- Day Order Tabs -->
@@ -167,10 +141,11 @@
                 android:visibility="gone"
                 android:gravity="center"
                 android:paddingVertical="44dp"
-                android:text="No classes saved for this day.\nTap the upload icon to scan screenshots or + to add manually."
+                android:text="No classes saved for this day.\nTap the quick actions button below to scan screenshots, share QR, or add a class."
                 android:textColor="@color/cloy_text_tertiary"
                 android:textSize="13sp"
                 android:lineSpacingExtra="3dp" />
         </LinearLayout>
     </ScrollView>
-</LinearLayout>
+    </LinearLayout>
+</FrameLayout>

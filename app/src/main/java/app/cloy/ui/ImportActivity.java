@@ -110,13 +110,19 @@ public class ImportActivity extends AppCompatActivity {
         progressScan = findViewById(R.id.progressScan);
         btnDetect = findViewById(R.id.btnDetect);
 
+        View activeDot = findViewById(R.id.importDotActive);
+        if (activeDot != null) activeDot.setBackground(CloyTheme.makeAccentGradientButton(this, 4f));
+
         if (prefs.isFaculty()) {
-            ((TextView) findViewById(R.id.tvUploadHeading)).setText("Add your faculty timetable");
-            ((TextView) findViewById(R.id.tvUploadSub)).setText("Faculty only need 1 screenshot. CLOY reads your classes, times, and rooms automatically.");
+            ((TextView) findViewById(R.id.tvUploadHeading)).setText("Add your timetable.");
+            ((TextView) findViewById(R.id.tvUploadSub)).setText("One clear screenshot — CLOY reads every section, time, and room offline.");
             ((TextView) findViewById(R.id.tvSlot1Title)).setText("Faculty Timetable Sheet");
             ((TextView) findViewById(R.id.tvSlot1Sub)).setText("Classes, sections & rooms");
             ((TextView) findViewById(R.id.tvQrCardTitle)).setText("Backup / Share QR");
             ((TextView) findViewById(R.id.tvQrCardSub)).setText("Save or restore your schedule offline");
+            LinearLayout.LayoutParams s1lp = (LinearLayout.LayoutParams) slot1Card.getLayoutParams();
+            s1lp.setMarginEnd(0);
+            slot1Card.setLayoutParams(s1lp);
             slot2Card.setVisibility(View.GONE);
         }
 
@@ -197,12 +203,12 @@ public class ImportActivity extends AppCompatActivity {
     }
 
     private void refreshSlotUI() {
-        applySlot(img1, badge1, slotUris[0]);
-        applySlot(img2, badge2, slotUris[1]);
-        applySlot(img3, badge3, slotUris[2]);
+        applySlot(img1, badge1, slotUris[0], 16);
+        applySlot(img2, badge2, slotUris[1], 16);
+        applySlot(img3, badge3, slotUris[2], 6);
     }
 
-    private void applySlot(ImageView img, TextView badge, Uri uri) {
+    private void applySlot(ImageView img, TextView badge, Uri uri, int idlePadDp) {
         if (uri != null) {
             img.setPadding(0, 0, 0, 0);
             img.setImageURI(uri);
@@ -210,7 +216,7 @@ public class ImportActivity extends AppCompatActivity {
             badge.setBackgroundResource(R.drawable.bg_pill_ok);
             badge.setTextColor(ContextCompat.getColor(this, R.color.cloy_ok_text));
         } else {
-            int p = UiDialogs.dp(this, 15);
+            int p = UiDialogs.dp(this, idlePadDp);
             img.setPadding(p, p, p, p);
             img.setImageResource(R.drawable.ic_upload);
             badge.setText("Add");
@@ -262,7 +268,7 @@ public class ImportActivity extends AppCompatActivity {
         progressScan.setVisibility(loading ? View.VISIBLE : View.GONE);
         tvScanHint.setVisibility(loading ? View.VISIBLE : View.GONE);
         btnDetect.setEnabled(!loading);
-        btnDetect.setText(loading ? "Reading your timetable..." : "Find & Preview Schedule");
+        btnDetect.setText(loading ? "Reading your timetable..." : "Build timetable");
     }
 
     private void showError(String msg) {

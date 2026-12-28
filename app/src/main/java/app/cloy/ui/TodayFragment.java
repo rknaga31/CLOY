@@ -12,6 +12,7 @@ import android.view.Gravity;
 import android.view.LayoutInflater;
 import android.view.View;
 import android.view.ViewGroup;
+import android.widget.FrameLayout;
 import android.widget.LinearLayout;
 import android.widget.ProgressBar;
 import android.widget.TextView;
@@ -47,7 +48,9 @@ public class TodayFragment extends Fragment {
     private TextView tvGreeting, tvTodayDate, badgeDayOrder;
     private View dotDayOrder, heroStripe, dotHeadsUp;
     private LinearLayout pillDayOrderWrap, stripHeadsUp, stripExamPause, stripOemBattery, stripAttendanceTip, daySwitchRow, cardHero;
-    private View btnTodayAttendance;
+    private OrbitFabHelper orbitFab;
+    private String lastOrbitRole = "";
+    private String activeNudgeSlotKey = "";
     private TextView tvHeadsUp, btnExamPauseToggle, btnTabToday, btnTabNextDay, btnMuteToday;
     private TextView tvHeroLabel, tvHeroTitle, tvHeroRoom, tvHeroSub, tvScheduleHeading, tvClassCount;
     private LinearLayout heroRoomChip, heroEmptyActions, todayListContainer, cardWidgetTip;
@@ -130,17 +133,8 @@ public class TodayFragment extends Fragment {
         tvClassCount = v.findViewById(R.id.tvClassCount);
         todayListContainer = v.findViewById(R.id.todayListContainer);
         cardWidgetTip = v.findViewById(R.id.cardWidgetTip);
-        btnTodayAttendance = v.findViewById(R.id.btnTodayAttendance);
         stripAttendanceTip = v.findViewById(R.id.stripAttendanceTip);
-        btnTodayAttendance.setOnClickListener(x -> {
-            app.cloy.attendance.data.AttendancePrefs ap = new app.cloy.attendance.data.AttendancePrefs(requireContext());
-            ap.setHomeTipSeen(true);
-            stripAttendanceTip.setVisibility(View.GONE);
-            Class<?> target = ap.isGuideSeen()
-                    ? app.cloy.attendance.ui.AttendanceHubActivity.class
-                    : app.cloy.attendance.ui.AttendanceGuideActivity.class;
-            startActivity(new Intent(requireContext(), target));
-        });
+        if (stripAttendanceTip != null) stripAttendanceTip.setVisibility(View.GONE);
         v.findViewById(R.id.btnDismissAttTip).setOnClickListener(x -> {
             new app.cloy.attendance.data.AttendancePrefs(requireContext()).setHomeTipSeen(true);
             stripAttendanceTip.setVisibility(View.GONE);
@@ -158,13 +152,17 @@ public class TodayFragment extends Fragment {
                 () -> pickQrImageLauncher.launch("image/*"),
                 this::importDecodedShare
         );
-        v.findViewById(R.id.btnTodayQr).setOnClickListener(openQr);
         v.findViewById(R.id.btnScanQrEmpty).setOnClickListener(openQr);
 
-        v.findViewById(R.id.btnQuickGuide).setOnClickListener(x ->
-                UiDialogs.showQuickGuideSheet(requireContext()));
-        v.findViewById(R.id.btnShareApp).setOnClickListener(x ->
-                UiDialogs.shareApp(requireContext()));
+        FrameLayout todayRoot = v.findViewById(R.id.todayRoot);
+        orbitFab = new OrbitFabHelper(todayRoot, buildOrbitActions(new Prefs(requireContext()).isFaculty()));
+        lastOrbitRole = new Prefs(requireContext()).getRole();
+        orbitFab.setOnOpenListener(() -> {
+            if (!isAdded()) return;
+            Prefs p = new Prefs(requireContext());
+            if (!p.isBentoNudgeSeen()) p.setBentoNudgeSeen(true);
+            if (!activeNudgeSlotKey.isEmpty()) p.setAttNudgeDismissedKey(activeNudgeSlotKey);
+        });
         v.findViewById(R.id.btnUploadNow).setOnClickListener(x ->
                 startActivity(new Intent(requireContext(), ImportActivity.class)));
         v.findViewById(R.id.btnAddNow).setOnClickListener(x ->
@@ -274,8 +272,89 @@ public class TodayFragment extends Fragment {
     @Override
     public void onResume() {
         super.onResume();
+        if (orbitFab != null) orbitFab.refreshTheme();
         refresh();
         CloyWidgetProvider.updateAll(requireContext());
+    }
+
+    @Override
+    public void onPause() {
+        super.onPause();
+        if (orbitFab != null) orbitFab.cleanup();
+    }
+
+    private List<OrbitFabHelper.Action> buildOrbitActions(boolean isFaculty) {
+        List<OrbitFabHelper.Action> list = new ArrayList<>();
+        if (isFaculty) {
+            list.add(new OrbitFabHelper.Action(R.drawable.ic_attendance_sheet, "Attendance", true, () -> {
+                app.cloy.attendance.data.AttendancePrefs ap = new app.cloy.attendance.data.AttendancePrefs(requireContext());
+                ap.setHomeTipSeen(true);
+                Class<?> target = ap.isGuideSeen()
+                        ? app.cloy.attendance.ui.AttendanceHubActivity.class
+                        : app.cloy.attendance.ui.AttendanceGuideActivity.class;
+                startActivity(new Intent(requireContext(), target));
+            }));
+        }
+        list.add(new OrbitFabHelper.Action(R.drawable.ic_qr_code, "QR", !isFaculty, () ->
+                UiDialogs.showQrSheet(
+                        requireContext(),
+                        CloyDbHelper.get(requireContext()).getAllClasses(),
+                        this::requestCameraAndScanQr,
+                        () -> pickQrImageLauncher.launch("image/*"),
+                        this::importDecodedShare
+                )));
+        list.add(new OrbitFabHelper.Action(R.drawable.ic_info_circle, "Guide", false, () ->
+                UiDialogs.showQuickGuideSheet(requireContext())));
+        list.add(new OrbitFabHelper.Action(R.drawable.ic_share_nodes, "Share", false, () ->
+                UiDialogs.shareApp(requireContext())));
+        return list;
+    }
+
+    private void updateOrbitNudge(Prefs prefs, boolean isFaculty, String todayIso, ClassEntry ongoing) {
+        if (orbitFab == null) return;
+        activeNudgeSlotKey = "";
+        if (!isFaculty) {
+            orbitFab.hideWhisper();
+            return;
+        }
+        if (!prefs.isBentoNudgeSeen()) {
+            orbitFab.showWhisper(
+                    "Attendance & QR inside",
+                    "Tap this button anytime for offline roll calls & shortcuts.",
+                    null, null,
+                    () -> prefs.setBentoNudgeSeen(true)
+            );
+            return;
+        }
+        if (ongoing != null) {
+            String base = app.cloy.attendance.data.AttendanceModels.normalizeBaseCourseCode(ongoing.courseCode);
+            if (!base.isEmpty()) {
+                app.cloy.attendance.data.AttendanceDbHelper attDb = app.cloy.attendance.data.AttendanceDbHelper.get(requireContext());
+                app.cloy.attendance.data.AttendanceModels.Roster roster = attDb.findFirstRosterForCourse(base);
+                String slotKey = todayIso + "_" + ongoing.startMin + "_" + base;
+                if (roster != null
+                        && !attDb.hasSessionForCourseOnDate(base, todayIso)
+                        && !slotKey.equals(prefs.getAttNudgeDismissedKey())) {
+                    activeNudgeSlotKey = slotKey;
+                    String sec = (ongoing.faculty != null && !ongoing.faculty.trim().isEmpty())
+                            ? " · " + ongoing.faculty.trim() : "";
+                    orbitFab.showWhisper(
+                            ongoing.getDisplayTitle() + sec + " is live",
+                            "Attendance not saved yet for this slot.",
+                            "Take Attendance →",
+                            () -> {
+                                prefs.setAttNudgeDismissedKey(slotKey);
+                                Intent i = new Intent(requireContext(), app.cloy.attendance.ui.AttendanceSessionActivity.class);
+                                i.putExtra(app.cloy.attendance.ui.AttendanceSessionActivity.EXTRA_ROSTER_ID, roster.id);
+                                startActivity(i);
+                            },
+                            () -> prefs.setAttNudgeDismissedKey(slotKey)
+                    );
+                    return;
+                }
+            }
+        }
+        orbitFab.hideWhisper();
     }
 
     private void refresh() {
@@ -283,15 +362,11 @@ public class TodayFragment extends Fragment {
         Prefs prefs = new Prefs(requireContext());
         CloyDbHelper db = CloyDbHelper.get(requireContext());
 
-        if (btnTodayAttendance != null) {
-            boolean showAtt = prefs.isFaculty();
-            btnTodayAttendance.setVisibility(showAtt ? View.VISIBLE : View.GONE);
-            if (stripAttendanceTip != null) {
-                boolean showTip = showAtt
-                        && !new app.cloy.attendance.data.AttendancePrefs(requireContext()).isHomeTipSeen();
-                stripAttendanceTip.setVisibility(showTip ? View.VISIBLE : View.GONE);
-            }
+        if (orbitFab != null && !prefs.getRole().equals(lastOrbitRole)) {
+            lastOrbitRole = prefs.getRole();
+            orbitFab.setActions(buildOrbitActions(prefs.isFaculty()));
         }
+        if (stripAttendanceTip != null) stripAttendanceTip.setVisibility(View.GONE);
 
         String todayIso = TimeUtil.todayIso();
         String eventGreeting = CampusEvents.greetingForDate(todayIso);
@@ -316,7 +391,8 @@ public class TodayFragment extends Fragment {
         resetCalmHeroCard();
 
         CampusEvents.SoonEvent soon = CampusEvents.nextWithinDays(todayIso, 7);
-        boolean suppressHeadsUp = (soon != null && soon.daysAway == 0 && soon.event.type == CampusEvents.Type.HOLIDAY);
+        boolean hideFeeForFaculty = prefs.isFaculty() && soon != null && soon.event.type == CampusEvents.Type.DEADLINE;
+        boolean suppressHeadsUp = hideFeeForFaculty || (soon != null && soon.daysAway == 0 && soon.event.type == CampusEvents.Type.HOLIDAY);
         if (soon != null && !suppressHeadsUp) {
             stripHeadsUp.setVisibility(View.VISIBLE);
             String prefix = soon.daysAway == 0 ? "Today · "
@@ -461,13 +537,18 @@ public class TodayFragment extends Fragment {
             setStripeColor(ContextCompat.getColor(requireContext(), R.color.cloy_text_tertiary));
             tvHeroLabel.setText(pausedForExam ? "EXAM WEEK · PAUSED" : "ALERTS MUTED TODAY");
             tvHeroLabel.setTextColor(ContextCompat.getColor(requireContext(), R.color.cloy_text_tertiary));
-            tvHeroTitle.setText(pausedForExam ? "All the best for your exams" : "No regular class alerts today");
+            tvHeroTitle.setText(pausedForExam
+                    ? (prefs.isFaculty() ? "Regular class alerts paused" : "All the best for your exams")
+                    : "No regular class alerts today");
             heroRoomChip.setVisibility(View.GONE);
-            tvHeroSub.setText("Your saved timetable stays below.");
+            tvHeroSub.setText(pausedForExam && prefs.isFaculty()
+                    ? "Exam duties & timetable remain below."
+                    : "Your saved timetable stays below.");
             if (!pausedForExam) {
                 btnMuteToday.setVisibility(View.VISIBLE);
                 btnMuteToday.setText("Unmute");
             }
+            updateOrbitNudge(prefs, prefs.isFaculty(), todayIso, null);
             renderClassList(todayClasses, nowMin, false, true, todayIso);
             return;
         }
@@ -522,6 +603,7 @@ public class TodayFragment extends Fragment {
         }
 
         renderClassList(todayClasses, nowMin, true, true, todayIso);
+        updateOrbitNudge(prefs, prefs.isFaculty(), todayIso, ongoing);
 
         // One-time dismissible Home Widget tip card
         if (!prefs.isWidgetTipDismissed()) {
@@ -549,16 +631,13 @@ public class TodayFragment extends Fragment {
             Prefs p = new Prefs(requireContext());
             if (p.isTourSeen()) return;
 
-            View qrBtn = root.findViewById(R.id.btnTodayQr);
-            View shareBtn = root.findViewById(R.id.btnShareApp);
             View heroCard = root.findViewById(R.id.cardHero);
             View ttTab = getActivity().findViewById(R.id.nav_timetable);
             View firstCard = (!isEmpty && todayListContainer.getChildCount() > 0)
                     ? todayListContainer.getChildAt(0) : ttTab;
             View setTab = getActivity().findViewById(R.id.nav_settings);
 
-            View shareTarget = (qrBtn != null && qrBtn.isShown()) ? qrBtn
-                    : (shareBtn != null && shareBtn.isShown() ? shareBtn : heroCard);
+            View shareTarget = heroCard;
             View editTarget = (firstCard != null && firstCard.isShown()) ? firstCard : heroCard;
 
             List<SpotlightTour.Step> steps = new ArrayList<>();

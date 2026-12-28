@@ -9,238 +9,216 @@
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
         android:orientation="vertical"
+        android:gravity="center_horizontal"
         android:paddingHorizontal="24dp"
-        android:paddingTop="32dp"
-        android:paddingBottom="24dp">
+        android:paddingTop="34dp"
+        android:paddingBottom="26dp">
 
-        <!-- Clean shining cursive Cloy wordmark alone -->
+        <!-- Flowing Instagram-style cursive Cloy wordmark with generous breathing room -->
         <TextView
             android:id="@+id/tvIntroLogo"
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
-            android:layout_marginBottom="24dp"
             android:fontFamily="cursive"
+            android:includeFontPadding="true"
+            android:paddingHorizontal="10dp"
+            android:paddingBottom="4dp"
             android:text="Cloy"
-            android:textColor="@color/cloy_text"
-            android:textSize="36sp"
-            android:textStyle="bold" />
-
-        <TextView
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:text="PLEASE READ CAREFULLY BEFORE YOU START"
-            android:textColor="@color/cloy_text_tertiary"
-            android:textSize="11sp"
-            android:textStyle="bold"
-            android:letterSpacing="0.06"
-            android:layout_marginBottom="12dp" />
-
-        <!-- Instructions Card -->
-        <LinearLayout
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:background="@drawable/bg_card"
-            android:orientation="vertical"
-            android:padding="18dp">
-
-            <!-- Tip 1 -->
-            <LinearLayout
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:orientation="horizontal"
-                android:layout_marginBottom="16dp">
-                <TextView
-                    android:layout_width="24dp"
-                    android:layout_height="24dp"
-                    android:background="@drawable/bg_pill_accent"
-                    android:gravity="center"
-                    android:text="1"
-                    android:textColor="@color/cloy_accent"
-                    android:textSize="11.5sp"
-                    android:textStyle="bold" />
-                <LinearLayout
-                    android:layout_width="0dp"
-                    android:layout_height="wrap_content"
-                    android:layout_weight="1"
-                    android:layout_marginStart="12dp"
-                    android:orientation="vertical">
-                    <TextView
-                        android:layout_width="match_parent"
-                        android:layout_height="wrap_content"
-                        android:text="Use clear full screenshots"
-                        android:textColor="@color/cloy_text"
-                        android:textSize="13.5sp"
-                        android:textStyle="bold" />
-                    <TextView
-                        android:layout_width="match_parent"
-                        android:layout_height="wrap_content"
-                        android:layout_marginTop="3dp"
-                        android:text="Upload your timetable screenshot directly — no cropping needed."
-                        android:textColor="@color/cloy_text_secondary"
-                        android:textSize="12.5sp"
-                        android:lineSpacingExtra="2dp" />
-                </LinearLayout>
-            </LinearLayout>
-
-            <!-- Tip 2 -->
-            <LinearLayout
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:orientation="horizontal"
-                android:layout_marginBottom="16dp">
-                <TextView
-                    android:layout_width="24dp"
-                    android:layout_height="24dp"
-                    android:background="@drawable/bg_pill_accent"
-                    android:gravity="center"
-                    android:text="2"
-                    android:textColor="@color/cloy_accent"
-                    android:textSize="11.5sp"
-                    android:textStyle="bold" />
-                <LinearLayout
-                    android:layout_width="0dp"
-                    android:layout_height="wrap_content"
-                    android:layout_weight="1"
-                    android:layout_marginStart="12dp"
-                    android:orientation="vertical">
-                    <TextView
-                        android:layout_width="match_parent"
-                        android:layout_height="wrap_content"
-                        android:text="Upload clear images"
-                        android:textColor="@color/cloy_text"
-                        android:textSize="13.5sp"
-                        android:textStyle="bold" />
-                    <TextView
-                        android:layout_width="match_parent"
-                        android:layout_height="wrap_content"
-                        android:layout_marginTop="3dp"
-                        android:text="Use sharp, readable screenshots instead of blurry or zoomed-out photos."
-                        android:textColor="@color/cloy_text_secondary"
-                        android:textSize="12.5sp"
-                        android:lineSpacingExtra="2dp" />
-                </LinearLayout>
-            </LinearLayout>
-
-            <!-- Tip 3 -->
-            <LinearLayout
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:orientation="horizontal"
-                android:layout_marginBottom="16dp">
-                <TextView
-                    android:layout_width="24dp"
-                    android:layout_height="24dp"
-                    android:background="@drawable/bg_pill_accent"
-                    android:gravity="center"
-                    android:text="3"
-                    android:textColor="@color/cloy_accent"
-                    android:textSize="11.5sp"
-                    android:textStyle="bold" />
-                <LinearLayout
-                    android:layout_width="0dp"
-                    android:layout_height="wrap_content"
-                    android:layout_weight="1"
-                    android:layout_marginStart="12dp"
-                    android:orientation="vertical">
-                    <TextView
-                        android:layout_width="match_parent"
-                        android:layout_height="wrap_content"
-                        android:text="DO means Day Order"
-                        android:textColor="@color/cloy_text"
-                        android:textSize="13.5sp"
-                        android:textStyle="bold" />
-                    <TextView
-                        android:layout_width="match_parent"
-                        android:layout_height="wrap_content"
-                        android:layout_marginTop="3dp"
-                        android:text="DO 1 to DO 5 automatically match each date on the semester calendar."
-                        android:textColor="@color/cloy_text_secondary"
-                        android:textSize="12.5sp"
-                        android:lineSpacingExtra="2dp" />
-                </LinearLayout>
-            </LinearLayout>
-
-            <!-- Tip 4 -->
-            <LinearLayout
-                android:id="@+id/rowIntroFeedback"
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:orientation="horizontal"
-                android:clickable="true"
-                android:focusable="true">
-                <TextView
-                    android:layout_width="24dp"
-                    android:layout_height="24dp"
-                    android:background="@drawable/bg_pill_accent"
-                    android:gravity="center"
-                    android:text="4"
-                    android:textColor="@color/cloy_accent"
-                    android:textSize="11.5sp"
-                    android:textStyle="bold" />
-                <LinearLayout
-                    android:layout_width="0dp"
-                    android:layout_height="wrap_content"
-                    android:layout_weight="1"
-                    android:layout_marginStart="12dp"
-                    android:orientation="vertical">
-                    <TextView
-                        android:layout_width="match_parent"
-                        android:layout_height="wrap_content"
-                        android:text="Found an issue or have an idea?"
-                        android:textColor="@color/cloy_text"
-                        android:textSize="13.5sp"
-                        android:textStyle="bold" />
-                    <TextView
-                        android:id="@+id/tvIntroEmail"
-                        android:layout_width="wrap_content"
-                        android:layout_height="wrap_content"
-                        android:layout_marginTop="3dp"
-                        android:text="Email us at nagaabisheik.r@gmail.com"
-                        android:textColor="@color/cloy_accent"
-                        android:textSize="12.5sp"
-                        android:textStyle="bold" />
-                </LinearLayout>
-            </LinearLayout>
-        </LinearLayout>
-
-        <View
-            android:layout_width="match_parent"
-            android:layout_height="1dp"
-            android:layout_marginVertical="24dp"
-            android:background="@color/cloy_border" />
-
-        <!-- ONLY "Let's build a healthier society." (no Steve Jobs quote here) -->
-        <TextView
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:gravity="center"
-            android:text="Let's build a healthier society."
-            android:textColor="@color/cloy_text"
-            android:textSize="16sp"
+            android:textColor="@color/cloy_accent"
+            android:textSize="48sp"
             android:textStyle="bold" />
 
         <View
             android:layout_width="match_parent"
             android:layout_height="0dp"
-            android:layout_weight="1" />
+            android:layout_weight="1"
+            android:minHeight="18dp" />
 
-        <com.google.android.material.button.MaterialButton
+        <!-- Sculptural Messy Grid -> Arrow -> Live Class Card Transformation -->
+        <LinearLayout
+            android:layout_width="256dp"
+            android:layout_height="wrap_content"
+            android:orientation="vertical"
+            android:gravity="center_horizontal">
+
+            <!-- Quiet messy grid silhouette -->
+            <LinearLayout
+                android:layout_width="196dp"
+                android:layout_height="wrap_content"
+                android:background="@drawable/bg_card"
+                android:alpha="0.86"
+                android:orientation="vertical"
+                android:padding="12dp">
+                <LinearLayout
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:orientation="horizontal"
+                    android:gravity="center_vertical"
+                    android:layout_marginBottom="8dp">
+                    <View android:layout_width="7dp" android:layout_height="7dp" android:background="@drawable/bg_pill_muted" android:layout_marginEnd="5dp" />
+                    <View android:layout_width="44dp" android:layout_height="6dp" android:background="@drawable/bg_pill_muted" />
+                </LinearLayout>
+                <LinearLayout android:layout_width="match_parent" android:layout_height="14dp" android:orientation="horizontal" android:layout_marginBottom="5dp">
+                    <View android:layout_width="0dp" android:layout_height="match_parent" android:layout_weight="1" android:layout_marginEnd="4dp" android:background="@drawable/bg_pill_accent" />
+                    <View android:layout_width="0dp" android:layout_height="match_parent" android:layout_weight="1" android:layout_marginEnd="4dp" android:background="@drawable/bg_pill_muted" />
+                    <View android:layout_width="0dp" android:layout_height="match_parent" android:layout_weight="1" android:layout_marginEnd="4dp" android:background="@drawable/bg_pill_ok" />
+                    <View android:layout_width="0dp" android:layout_height="match_parent" android:layout_weight="1" android:background="@drawable/bg_pill_muted" />
+                </LinearLayout>
+                <LinearLayout android:layout_width="match_parent" android:layout_height="14dp" android:orientation="horizontal">
+                    <View android:layout_width="0dp" android:layout_height="match_parent" android:layout_weight="1" android:layout_marginEnd="4dp" android:background="@drawable/bg_pill_muted" />
+                    <View android:layout_width="0dp" android:layout_height="match_parent" android:layout_weight="1" android:layout_marginEnd="4dp" android:background="@drawable/bg_pill_accent" />
+                    <View android:layout_width="0dp" android:layout_height="match_parent" android:layout_weight="1" android:layout_marginEnd="4dp" android:background="@drawable/bg_pill_muted" />
+                    <View android:layout_width="0dp" android:layout_height="match_parent" android:layout_weight="1" android:background="@drawable/bg_pill_ok" />
+                </LinearLayout>
+            </LinearLayout>
+
+            <!-- Clean connector arrow badge -->
+            <TextView
+                android:layout_width="28dp"
+                android:layout_height="28dp"
+                android:layout_marginVertical="10dp"
+                android:background="@drawable/bg_card"
+                android:elevation="3dp"
+                android:gravity="center"
+                android:text="↓"
+                android:textColor="@color/cloy_accent"
+                android:textSize="14sp"
+                android:textStyle="bold" />
+
+            <!-- Resolved live CLOY class card -->
+            <LinearLayout
+                android:id="@+id/introHeroCard"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:background="@drawable/bg_aurora_hero"
+                android:elevation="8dp"
+                android:orientation="vertical"
+                android:padding="16dp">
+                <LinearLayout
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:orientation="horizontal"
+                    android:gravity="center_vertical">
+                    <TextView
+                        android:layout_width="0dp"
+                        android:layout_height="wrap_content"
+                        android:layout_weight="1"
+                        android:text="UP NEXT · 5M"
+                        android:textColor="#E6FFFFFF"
+                        android:textSize="11sp"
+                        android:textStyle="bold"
+                        android:letterSpacing="0.08" />
+                    <TextView
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:background="#33FFFFFF"
+                        android:fontFeatureSettings="tnum"
+                        android:paddingHorizontal="9dp"
+                        android:paddingVertical="3dp"
+                        android:text="8205"
+                        android:textColor="#FFFFFF"
+                        android:textSize="11.5sp"
+                        android:textStyle="bold" />
+                </LinearLayout>
+                <TextView
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="10dp"
+                    android:text="CSE209"
+                    android:textColor="#FFFFFF"
+                    android:textSize="20sp"
+                    android:textStyle="bold" />
+                <TextView
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="2dp"
+                    android:fontFeatureSettings="tnum"
+                    android:text="9:00 AM – 9:50 AM · DO 5"
+                    android:textColor="#E6FFFFFF"
+                    android:textSize="12sp" />
+            </LinearLayout>
+        </LinearLayout>
+
+        <!-- Auto-rotating Caption Carousel (#1, #2, #5, #7, #8) -->
+        <LinearLayout
+            android:id="@+id/introCaptionBlock"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="30dp"
+            android:minHeight="104dp"
+            android:gravity="center"
+            android:orientation="vertical"
+            android:paddingHorizontal="4dp">
+            <TextView
+                android:id="@+id/tvIntroHeadline"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:gravity="center"
+                android:text="Still asking “what Day Order?” at 8:55 AM?"
+                android:textColor="@color/cloy_text"
+                android:textSize="21sp"
+                android:textStyle="bold"
+                android:lineSpacingExtra="2dp" />
+            <TextView
+                android:id="@+id/tvIntroSub"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="8dp"
+                android:gravity="center"
+                android:text="30 seconds once beats 120 confused mornings."
+                android:textColor="@color/cloy_text_secondary"
+                android:textSize="13.5sp"
+                android:lineSpacingExtra="2dp" />
+        </LinearLayout>
+
+        <!-- Interactive carousel dots -->
+        <LinearLayout
+            android:id="@+id/introDotsRow"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="10dp"
+            android:gravity="center"
+            android:orientation="horizontal" />
+
+        <View
+            android:layout_width="match_parent"
+            android:layout_height="0dp"
+            android:layout_weight="1"
+            android:minHeight="24dp" />
+
+        <!-- Signature Soul Line + Single Pill CTA -->
+        <TextView
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:gravity="center"
+            android:layout_marginBottom="16dp"
+            android:text="Let's build a healthier society."
+            android:textColor="@color/cloy_text_secondary"
+            android:textSize="13.5sp"
+            android:textStyle="bold" />
+
+        <TextView
             android:id="@+id/btnIntroContinue"
             android:layout_width="match_parent"
             android:layout_height="52dp"
-            android:layout_marginTop="24dp"
-            android:text="Continue"
+            android:background="@drawable/bg_brand_icon"
+            android:elevation="6dp"
+            android:gravity="center"
+            android:text="Get started →"
+            android:textColor="#FFFFFF"
             android:textSize="15sp"
-            android:textStyle="bold" />
+            android:textStyle="bold"
+            android:clickable="true"
+            android:focusable="true" />
 
         <TextView
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:layout_marginTop="10dp"
             android:gravity="center"
-            android:text="100% offline"
+            android:text="No cropping · DO 1–5 synced · 100% offline"
             android:textColor="@color/cloy_text_tertiary"
-            android:textSize="11sp" />
+            android:textSize="11.5sp" />
 
     </LinearLayout>
 </ScrollView>

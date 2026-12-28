@@ -10,6 +10,7 @@ import android.view.Gravity;
 import android.view.LayoutInflater;
 import android.view.View;
 import android.view.ViewGroup;
+import android.widget.FrameLayout;
 import android.widget.LinearLayout;
 import android.widget.TextView;
 import android.widget.Toast;
@@ -22,6 +23,7 @@ import androidx.core.content.ContextCompat;
 import androidx.fragment.app.Fragment;
 
 import java.io.File;
+import java.util.Arrays;
 import java.util.List;
 import java.util.Map;
 
@@ -40,6 +42,7 @@ public class TimetableFragment extends Fragment {
     private int selectedDay = 1;
     private LinearLayout dayTabRow, timetableList, missingBanner, rowEditSubjectNames;
     private TextView tvTtMissing, tvEmptyTimetable;
+    private OrbitFabHelper orbitFab;
     private File pendingScanFile;
     private Uri pendingScanUri;
 
@@ -96,24 +99,27 @@ public class TimetableFragment extends Fragment {
         CalendarDay today = CloyDbHelper.get(requireContext()).getCalendarDay(TimeUtil.todayIso());
         if (today != null) selectedDay = today.dayOrder;
 
-        v.findViewById(R.id.btnShareCode).setOnClickListener(x ->
-                UiDialogs.showQrSheet(
-                        requireContext(),
-                        CloyDbHelper.get(requireContext()).getAllClasses(),
-                        this::requestCameraAndScanQr,
-                        () -> pickQrImageLauncher.launch("image/*"),
-                        this::importDecodedShare
-                ));
-        v.findViewById(R.id.btnImportImages).setOnClickListener(x ->
-                startActivity(new Intent(requireContext(), ImportActivity.class)));
-        v.findViewById(R.id.btnAddSlot).setOnClickListener(x ->
-                UiDialogs.showEditClassDialog(requireContext(), null, selectedDay, entry -> {
-                    CloyDbHelper.get(requireContext()).insertClass(entry);
-                    AlarmScheduler.rescheduleAll(requireContext());
-                    CloyWidgetProvider.updateAll(requireContext());
-                    selectedDay = entry.dayOrder;
-                    render();
-                }, null));
+        FrameLayout ttRoot = v.findViewById(R.id.timetableRoot);
+        orbitFab = new OrbitFabHelper(ttRoot, Arrays.asList(
+                new OrbitFabHelper.Action(R.drawable.ic_plus, "Add", true, () ->
+                        UiDialogs.showEditClassDialog(requireContext(), null, selectedDay, entry -> {
+                            CloyDbHelper.get(requireContext()).insertClass(entry);
+                            AlarmScheduler.rescheduleAll(requireContext());
+                            CloyWidgetProvider.updateAll(requireContext());
+                            selectedDay = entry.dayOrder;
+                            render();
+                        }, null)),
+                new OrbitFabHelper.Action(R.drawable.ic_upload, "Upload", false, () ->
+                        startActivity(new Intent(requireContext(), ImportActivity.class))),
+                new OrbitFabHelper.Action(R.drawable.ic_qr_code, "QR", false, () ->
+                        UiDialogs.showQrSheet(
+                                requireContext(),
+                                CloyDbHelper.get(requireContext()).getAllClasses(),
+                                this::requestCameraAndScanQr,
+                                () -> pickQrImageLauncher.launch("image/*"),
+                                this::importDecodedShare
+                        ))
+        ));
 
         return v;
     }
@@ -177,7 +183,14 @@ public class TimetableFragment extends Fragment {
     @Override
     public void onResume() {
         super.onResume();
+        if (orbitFab != null) orbitFab.refreshTheme();
         render();
+    }
+
+    @Override
+    public void onPause() {
+        super.onPause();
+        if (orbitFab != null) orbitFab.cleanup();
     }
 
     private void render() {

@@ -1093,6 +1093,7 @@ public class AttendanceSessionActivity extends AppCompatActivity {
 
         LinearLayout tblTop = new LinearLayout(this);
         tblTop.setOrientation(LinearLayout.HORIZONTAL);
+        tblTop.setGravity(Gravity.CENTER_VERTICAL);
         TextView ta = new TextView(this);
         ta.setText("ABSENT STUDENTS (" + snap.absentCount + ")");
         ta.setTextSize(TypedValue.COMPLEX_UNIT_SP, 11f);
@@ -1100,12 +1101,30 @@ public class AttendanceSessionActivity extends AppCompatActivity {
         ta.setLetterSpacing(0.06f);
         ta.setTextColor(AttendanceViews.color(this, R.color.cloy_err_text));
         ta.setLayoutParams(new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
-        TextView tapHint = new TextView(this);
-        tapHint.setText("Tap to copy number");
-        tapHint.setTextSize(TypedValue.COMPLEX_UNIT_SP, 11f);
-        tapHint.setTextColor(AttendanceViews.color(this, R.color.cloy_text_tertiary));
         tblTop.addView(ta);
-        tblTop.addView(tapHint);
+
+        if (!snap.absents.isEmpty()) {
+            TextView btnCopyRegs = new TextView(this);
+            btnCopyRegs.setText("Copy Reg. Nos.");
+            btnCopyRegs.setTextSize(TypedValue.COMPLEX_UNIT_SP, 11f);
+            btnCopyRegs.setTypeface(null, Typeface.BOLD);
+            btnCopyRegs.setTextColor(CloyTheme.accentColor(this));
+            btnCopyRegs.setBackground(AttendanceViews.roundedBox(
+                    CloyTheme.accentSoftColor(this),
+                    AttendanceViews.color(this, R.color.cloy_border), dp(1), dp(99)));
+            btnCopyRegs.setPadding(dp(10), dp(4), dp(10), dp(4));
+            btnCopyRegs.setClickable(true);
+            btnCopyRegs.setFocusable(true);
+            btnCopyRegs.setOnClickListener(v -> {
+                StringBuilder regs = new StringBuilder();
+                for (int i = 0; i < snap.absents.size(); i++) {
+                    if (i > 0) regs.append(", ");
+                    regs.append(snap.absents.get(i).regNo);
+                }
+                copyText(regs.toString(), "Copied " + snap.absents.size() + " register numbers");
+            });
+            tblTop.addView(btnCopyRegs);
+        }
         tblWrap.addView(tblTop);
 
         if (snap.absents.isEmpty()) {

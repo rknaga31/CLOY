@@ -8,6 +8,7 @@ import android.view.Gravity;
 import android.view.LayoutInflater;
 import android.view.View;
 import android.view.ViewGroup;
+import android.widget.FrameLayout;
 import android.widget.LinearLayout;
 import android.widget.TextView;
 import android.widget.Toast;
@@ -20,6 +21,7 @@ import androidx.fragment.app.Fragment;
 import com.google.android.material.dialog.MaterialAlertDialogBuilder;
 
 import java.text.SimpleDateFormat;
+import java.util.Arrays;
 import java.util.Calendar;
 import java.util.List;
 import java.util.Locale;
@@ -38,6 +40,7 @@ public class CalendarFragment extends Fragment {
     private String selectedIso;
     private TextView tvMonthTitle, tvSelectedDate, tvSelectedStatus, tvSelectedEvent, tvNextEventPreview;
     private LinearLayout calendarGrid;
+    private OrbitFabHelper orbitFab;
 
     @Nullable
     @Override
@@ -67,13 +70,33 @@ public class CalendarFragment extends Fragment {
         v.findViewById(R.id.rowEventsFolder).setOnClickListener(x ->
                 startActivity(new Intent(requireContext(), EventsActivity.class)));
 
+        FrameLayout calRoot = v.findViewById(R.id.calendarRoot);
+        orbitFab = new OrbitFabHelper(calRoot, Arrays.asList(
+                new OrbitFabHelper.Action(R.drawable.ic_qg_edit, "Edit Day", true, () -> showDateEditDialog(selectedIso)),
+                new OrbitFabHelper.Action(R.drawable.ic_nav_calendar, "Events", false, () ->
+                        startActivity(new Intent(requireContext(), EventsActivity.class))),
+                new OrbitFabHelper.Action(R.drawable.ic_nav_today, "Today", false, () -> {
+                    displayMonth = Calendar.getInstance();
+                    displayMonth.set(Calendar.DAY_OF_MONTH, 1);
+                    selectedIso = TimeUtil.todayIso();
+                    render();
+                })
+        ));
+
         return v;
     }
 
     @Override
     public void onResume() {
         super.onResume();
+        if (orbitFab != null) orbitFab.refreshTheme();
         render();
+    }
+
+    @Override
+    public void onPause() {
+        super.onPause();
+        if (orbitFab != null) orbitFab.cleanup();
     }
 
     private void render() {

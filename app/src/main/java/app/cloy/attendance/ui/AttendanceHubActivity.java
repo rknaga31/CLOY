@@ -35,6 +35,7 @@ public class AttendanceHubActivity extends AppCompatActivity {
     public static final String EXTRA_TAB = "tab"; // "classes" or "past"
 
     private boolean showPast = false;
+    private boolean pendingOnly = false;
     private TextView tabClasses, tabPast;
     private LinearLayout bodyHost;
 
@@ -105,7 +106,13 @@ public class AttendanceHubActivity extends AppCompatActivity {
         List<AttendanceModels.Roster> rosters = attDb.getAllRosters();
         List<AttendanceModels.Session> sessions = attDb.getRecentSessions();
 
-        tabPast.setText("Past (" + sessions.size() + ")");
+        int pendingCount = 0;
+        for (AttendanceModels.Session s : sessions) {
+            if (!s.portalEntered) pendingCount++;
+        }
+        tabPast.setText(pendingCount > 0
+                ? "Past (" + sessions.size() + " · " + pendingCount + " left)"
+                : "Past (" + sessions.size() + ")");
         int accent = CloyTheme.accentColor(this);
         tabClasses.setBackground(!showPast ? AttendanceViews.roundedBox(accent, 0, 0, dp(9)) : null);
         tabClasses.setTextColor(!showPast ? 0xFFFFFFFF : AttendanceViews.color(this, R.color.cloy_text_secondary));
@@ -437,14 +444,77 @@ public class AttendanceHubActivity extends AppCompatActivity {
             return;
         }
 
+        int pendingCount = 0;
+        int expiringCount = 0;
+        long nowMs = System.currentTimeMillis();
         for (AttendanceModels.Session s : sessions) {
+            if (!s.portalEntered) {
+                pendingCount++;
+                int daysLeft = daysLeftUntilExpiry(s, nowMs);
+                if (daysLeft <= 5) expiringCount++;
+            }
+        }
+
+        if (expiringCount > 0) {
+            LinearLayout warn = new LinearLayout(this);
+            warn.setOrientation(LinearLayout.HORIZONTAL);
+            warn.setGravity(Gravity.CENTER_VERTICAL);
+            warn.setBackground(AttendanceViews.roundedBox(
+                    AttendanceViews.color(this, R.color.cloy_warn_bg),
+                    AttendanceViews.color(this, R.color.cloy_warn_border), dp(1), dp(12)));
+            warn.setPadding(dp(12), dp(9), dp(12), dp(9));
+            TextView wTv = new TextView(this);
+            wTv.setText(expiringCount == 1
+                    ? "1 un-entered list expires within 5 days"
+                    : expiringCount + " un-entered lists expire within 5 days");
+            wTv.setTextSize(TypedValue.COMPLEX_UNIT_SP, 12f);
+            wTv.setTypeface(null, android.graphics.Typeface.BOLD);
+            wTv.setTextColor(AttendanceViews.color(this, R.color.cloy_warn_text));
+            warn.addView(wTv);
+            addWithBottomMargin(warn, 10);
+        }
+
+        // All / Pending filter pills
+        LinearLayout filterRow = new LinearLayout(this);
+        filterRow.setOrientation(LinearLayout.HORIZONTAL);
+        TextView pillAll = makeFilterPill("All (" + sessions.size() + ")", !pendingOnly);
+        pillAll.setOnClickListener(v -> { pendingOnly = false; render(); });
+        TextView pillPending = makeFilterPill("Pending (" + pendingCount + ")", pendingOnly);
+        pillPending.setOnClickListener(v -> { pendingOnly = true; render(); });
+        LinearLayout.LayoutParams flp1 = new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+        flp1.rightMargin = dp(8);
+        filterRow.addView(pillAll, flp1);
+        filterRow.addView(pillPending);
+        addWithBottomMargin(filterRow, 10);
+
+        List<AttendanceModels.Session> shown = new java.util.ArrayList<>();
+        for (AttendanceModels.Session s : sessions) {
+            if (!pendingOnly || !s.portalEntered) shown.add(s);
+        }
+        if (shown.isEmpty()) {
+            TextView done = new TextView(this);
+            done.setText("All caught up! Nothing pending.");
+            done.setGravity(Gravity.CENTER);
+            done.setTextSize(TypedValue.COMPLEX_UNIT_SP, 13f);
+            done.setTypeface(null, android.graphics.Typeface.BOLD);
+            done.setTextColor(AttendanceViews.color(this, R.color.cloy_ok_text));
+            done.setBackground(AttendanceViews.roundedBox(
+                    AttendanceViews.color(this, R.color.cloy_surface),
+                    AttendanceViews.color(this, R.color.cloy_border), dp(1), dp(16)));
+            done.setPadding(dp(16), dp(26), dp(16), dp(26));
+            bodyHost.addView(done);
+            return;
+        }
+
+        for (AttendanceModels.Session s : shown) {
             LinearLayout card = new LinearLayout(this);
             card.setOrientation(LinearLayout.VERTICAL);
             card.setBackground(AttendanceViews.roundedBox(
                     AttendanceViews.color(this, R.color.cloy_surface),
                     AttendanceViews.color(this, R.color.cloy_border),
                     dp(1), dp(16)));
-            card.setPadding(dp(15), dp(14), dp(15), dp(14));
+            card.setPadding(dp(15), dp(13), dp(15), dp(11));
             card.setClickable(true);
             card.setFocusable(true);
             card.setOnClickListener(v -> {
@@ -464,17 +534,30 @@ public class AttendanceHubActivity extends AppCompatActivity {
             tvCode.setLayoutParams(new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
             top.addView(tvCode);
 
+            int daysLeft = daysLeftUntilExpiry(s, nowMs);
+            boolean expiring = !s.portalEntered && daysLeft <= 5;
             TextView tvStatus = new TextView(this);
-            tvStatus.setText(s.portalEntered ? "Entered ✓" : s.dateLabel);
-            tvStatus.setTextSize(TypedValue.COMPLEX_UNIT_SP, 11.5f);
+            tvStatus.setText(s.portalEntered ? "Entered ✓" : (expiring ? daysLeft + "d left" : "Pending"));
+            tvStatus.setTextSize(TypedValue.COMPLEX_UNIT_SP, 11f);
             tvStatus.setTypeface(null, android.graphics.Typeface.BOLD);
-            tvStatus.setTextColor(AttendanceViews.color(this,
-                    s.portalEntered ? R.color.cloy_ok_text : R.color.cloy_text_tertiary));
+            int stBg = s.portalEntered ? R.color.cloy_ok_bg : (expiring ? R.color.cloy_warn_bg : R.color.cloy_accent_soft);
+            int stFg = s.portalEntered ? R.color.cloy_ok_text : (expiring ? R.color.cloy_warn_text : R.color.cloy_accent);
+            tvStatus.setBackground(AttendanceViews.roundedBox(
+                    AttendanceViews.color(this, stBg), 0, 0, dp(99)));
+            tvStatus.setTextColor(AttendanceViews.color(this, stFg));
+            tvStatus.setPadding(dp(9), dp(3), dp(9), dp(3));
+            tvStatus.setClickable(true);
+            tvStatus.setOnClickListener(v -> {
+                s.portalEntered = !s.portalEntered;
+                AttendanceDbHelper.get(this).setPortalEntered(s.id, s.portalEntered);
+                render();
+            });
             top.addView(tvStatus);
             card.addView(top);
 
             String mid = (s.topic == null || s.topic.trim().isEmpty())
-                    ? s.periodLabel : s.topic.trim() + " · " + s.periodLabel;
+                    ? s.dateLabel + " · " + s.periodLabel
+                    : s.topic.trim() + " · " + s.dateLabel;
             TextView tvMid = new TextView(this);
             tvMid.setText(mid);
             tvMid.setTextSize(TypedValue.COMPLEX_UNIT_SP, 12f);
@@ -483,8 +566,16 @@ public class AttendanceHubActivity extends AppCompatActivity {
             LinearLayout.LayoutParams mlp = new LinearLayout.LayoutParams(
                     ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
             mlp.topMargin = dp(3);
+            mlp.bottomMargin = dp(8);
             tvMid.setLayoutParams(mlp);
             card.addView(tvMid);
+
+            card.addView(AttendanceViews.makeHairline(this));
+
+            LinearLayout bottomRow = new LinearLayout(this);
+            bottomRow.setOrientation(LinearLayout.HORIZONTAL);
+            bottomRow.setGravity(Gravity.CENTER_VERTICAL);
+            bottomRow.setPadding(0, dp(8), 0, 0);
 
             TextView tvAbs = new TextView(this);
             tvAbs.setText(s.absentCount == 0 ? "All present" : s.absentCount + " Absent");
@@ -492,12 +583,20 @@ public class AttendanceHubActivity extends AppCompatActivity {
             tvAbs.setTypeface(null, android.graphics.Typeface.BOLD);
             tvAbs.setTextColor(AttendanceViews.color(this,
                     s.absentCount == 0 ? R.color.cloy_ok_text : R.color.cloy_err_text));
-            LinearLayout.LayoutParams alp = new LinearLayout.LayoutParams(
-                    ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT);
-            alp.topMargin = dp(6);
-            tvAbs.setLayoutParams(alp);
-            card.addView(tvAbs);
+            tvAbs.setLayoutParams(new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
+            bottomRow.addView(tvAbs);
 
+            TextView btnDel = new TextView(this);
+            btnDel.setText("Delete");
+            btnDel.setTextSize(TypedValue.COMPLEX_UNIT_SP, 11.5f);
+            btnDel.setTypeface(null, android.graphics.Typeface.BOLD);
+            btnDel.setTextColor(AttendanceViews.color(this, R.color.cloy_err_text));
+            btnDel.setPadding(dp(10), dp(3), dp(2), dp(3));
+            btnDel.setClickable(true);
+            btnDel.setOnClickListener(v -> confirmDeleteSession(s));
+            bottomRow.addView(btnDel);
+
+            card.addView(bottomRow);
             addWithBottomMargin(card, 10);
         }
 
@@ -508,6 +607,45 @@ public class AttendanceHubActivity extends AppCompatActivity {
         foot.setTextColor(AttendanceViews.color(this, R.color.cloy_text_tertiary));
         foot.setPadding(dp(8), dp(10), dp(8), dp(6));
         bodyHost.addView(foot);
+    }
+
+    private TextView makeFilterPill(String label, boolean active) {
+        TextView tv = new TextView(this);
+        tv.setText(label);
+        tv.setTextSize(TypedValue.COMPLEX_UNIT_SP, 12f);
+        tv.setTypeface(null, android.graphics.Typeface.BOLD);
+        tv.setPadding(dp(12), dp(6), dp(12), dp(6));
+        tv.setClickable(true);
+        tv.setFocusable(true);
+        if (active) {
+            tv.setBackground(CloyTheme.makeAccentGradientButton(this, 99f));
+            tv.setTextColor(0xFFFFFFFF);
+        } else {
+            tv.setBackground(AttendanceViews.roundedBox(
+                    AttendanceViews.color(this, R.color.cloy_surface_solid),
+                    AttendanceViews.color(this, R.color.cloy_border), dp(1), dp(99)));
+            tv.setTextColor(AttendanceViews.color(this, R.color.cloy_text_secondary));
+        }
+        return tv;
+    }
+
+    private int daysLeftUntilExpiry(AttendanceModels.Session s, long nowMs) {
+        long expireAt = s.createdAtMs + AttendanceDbHelper.RETENTION_MS;
+        long remMs = Math.max(0L, expireAt - nowMs);
+        return (int) Math.ceil(remMs / (24.0 * 60.0 * 60.0 * 1000.0));
+    }
+
+    private void confirmDeleteSession(AttendanceModels.Session s) {
+        new com.google.android.material.dialog.MaterialAlertDialogBuilder(this, R.style.Theme_CLOY_Dialog)
+                .setTitle("Delete " + s.courseCode + " (" + s.dateLabel + ")?")
+                .setMessage("Removes this saved attendance list from your phone. Your semester class PDF stays safe.")
+                .setNegativeButton("Cancel", null)
+                .setPositiveButton("Delete", (d, w) -> {
+                    AttendanceDbHelper.get(this).deleteSession(s.id);
+                    android.widget.Toast.makeText(this, "Attendance list deleted", android.widget.Toast.LENGTH_SHORT).show();
+                    render();
+                })
+                .show();
     }
 
     private void addWithBottomMargin(View child, int bottomDp) {
