@@ -85,7 +85,7 @@ public class FaqActivity extends AppCompatActivity {
             bindStarterSteps(starterSteps, new String[]{
                     "Upload your single faculty timetable screenshot once.",
                     "Set your custom alert lead time (10 min up to 3 hr).",
-                    "Hold & slide the bottom-right button straight to Attendance."
+                    "Tap the bottom-right button anytime to open Attendance."
             });
         } else {
             tvTitle.setText("Simple answers.");
@@ -95,7 +95,7 @@ public class FaqActivity extends AppCompatActivity {
             bindStarterSteps(starterSteps, new String[]{
                     "Snap your SIS screenshot — or scan a classmate's QR in 1 sec.",
                     "Rename codes like CSE207 to short names once (optional).",
-                    "Hold & slide the bottom-right button to jump anywhere."
+                    "Tap the bottom-right button to jump anywhere."
             });
         }
 
@@ -295,7 +295,7 @@ public class FaqActivity extends AppCompatActivity {
                 "SIS prints (0) or (1) when a room isn't set yet. Add your section's Excel sheet in slot 2, or tap Set venue once on Review — it fills every period of that course."));
         list.add(new FaqItem("Setup",
                 "My friend already set it up — can I skip uploading?",
-                "Yes, and it's faster. Hold the bento button → QR, scan their screen (or paste their code), and get the exact timetable in 1 second offline."));
+                "Yes, and it's faster. Tap the bento button → QR, scan their screen (or paste their code), and get the exact timetable in 1 second offline."));
         list.add(new FaqItem("Alerts",
                 "Why didn't my class alert ring on time?",
                 "Battery saver pauses background apps. Open Settings → Reminders → Battery → Unrestricted, allow On-time alerts, and tap Send test alert."));
@@ -315,7 +315,7 @@ public class FaqActivity extends AppCompatActivity {
                 "Open Settings → Reminders → Notify before class. Pick 15m, 30m, 1 hr, 2 hr, or dial in any custom time up to 3 hr."));
         list.add(new FaqItem("Attendance",
                 "Where do I take roll call quickly?",
-                "Hold and slide the bento button → Attendance (or tap the whisper card during class). Mark only the absentees and save — everyone else stays Present."));
+                "Tap the bento button → Attendance (or tap the whisper card during class). Mark only the absentees and save — everyone else stays Present."));
         list.add(new FaqItem("Records",
                 "Where are past records & absent reg. nos.?",
                 "Open Attendance → Past Attendance, tap any saved session, and hit Copy Reg. Nos. to paste into SIS or WhatsApp. Sessions stay saved for 30 days."));

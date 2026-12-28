@@ -83,7 +83,8 @@ public final class CreditGuard {
     }
 
     public static String footer() {
-        return decode(FOOTER_ENC, K3);
+        String raw = decode(FOOTER_ENC, K3);
+        return raw.replaceFirst("v\\d+(?:\\.\\d+)+", "v" + BuildConfig.VERSION_NAME);
     }
 
     /** Returns true if credit & release APK signature are genuine; otherwise blocks launch. */

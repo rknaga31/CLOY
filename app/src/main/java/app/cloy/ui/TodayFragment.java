@@ -53,7 +53,7 @@ public class TodayFragment extends Fragment {
     private String activeNudgeSlotKey = "";
     private TextView tvHeadsUp, btnExamPauseToggle, btnTabToday, btnTabNextDay, btnMuteToday;
     private TextView tvHeroLabel, tvHeroTitle, tvHeroRoom, tvHeroSub, tvScheduleHeading, tvClassCount;
-    private LinearLayout heroRoomChip, heroEmptyActions, todayListContainer, cardWidgetTip;
+    private LinearLayout heroRoomChip, heroEmptyActions, todayListContainer;
     private ProgressBar progressHero;
     private boolean viewingNextDay = false;
     private File pendingScanFile;
@@ -132,17 +132,11 @@ public class TodayFragment extends Fragment {
         tvScheduleHeading = v.findViewById(R.id.tvScheduleHeading);
         tvClassCount = v.findViewById(R.id.tvClassCount);
         todayListContainer = v.findViewById(R.id.todayListContainer);
-        cardWidgetTip = v.findViewById(R.id.cardWidgetTip);
         stripAttendanceTip = v.findViewById(R.id.stripAttendanceTip);
         if (stripAttendanceTip != null) stripAttendanceTip.setVisibility(View.GONE);
         v.findViewById(R.id.btnDismissAttTip).setOnClickListener(x -> {
             new app.cloy.attendance.data.AttendancePrefs(requireContext()).setHomeTipSeen(true);
             stripAttendanceTip.setVisibility(View.GONE);
-        });
-
-        v.findViewById(R.id.btnDismissWidgetTip).setOnClickListener(x -> {
-            new Prefs(requireContext()).setWidgetTipDismissed(true);
-            cardWidgetTip.setVisibility(View.GONE);
         });
 
         View.OnClickListener openQr = x -> UiDialogs.showQrSheet(
@@ -409,7 +403,6 @@ public class TodayFragment extends Fragment {
         }
 
         if (totalSaved == 0) {
-            cardWidgetTip.setVisibility(View.GONE);
             stripOemBattery.setVisibility(View.GONE);
             daySwitchRow.setVisibility(View.GONE);
             stripExamPause.setVisibility(View.GONE);
@@ -604,13 +597,6 @@ public class TodayFragment extends Fragment {
 
         renderClassList(todayClasses, nowMin, true, true, todayIso);
         updateOrbitNudge(prefs, prefs.isFaculty(), todayIso, ongoing);
-
-        // One-time dismissible Home Widget tip card
-        if (!prefs.isWidgetTipDismissed()) {
-            cardWidgetTip.setVisibility(View.VISIBLE);
-        } else {
-            cardWidgetTip.setVisibility(View.GONE);
-        }
 
         // One-time Step 1 → Step 2 → Step 3 start guide for both Student & Faculty
         maybeShowStartGuide(false, isHolidayToday);

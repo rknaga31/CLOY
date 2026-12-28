@@ -45,7 +45,7 @@ public class SettingsFragment extends Fragment {
     private TextView tvAccountSummary, tvRemindersSummary, tvFaqSummary, tvSigName;
     private View pillAurora, pillSunset;
     private TextView tvPillAurora, tvPillSunset, pillLight, pillDark;
-    private View cardAppearance, rowRemindersTop, cardFolders, rowDeveloperNote;
+    private View cardAppearance, rowRemindersTop, cardFolders, rowFaq, rowDeveloperNote;
     private View sigEyebrowRow, sigHairLeft, sigHairRight, sigFooterWrap;
     private SettingsGravityOverlay gravityOverlay;
 
@@ -85,7 +85,8 @@ public class SettingsFragment extends Fragment {
         v.findViewById(R.id.rowAccountFolder).setOnClickListener(x -> showAccountSheet());
         v.findViewById(R.id.rowTimetableFolder).setOnClickListener(x -> showTimetableSheet());
         v.findViewById(R.id.rowCloyFolder).setOnClickListener(x -> showCloySheet());
-        v.findViewById(R.id.rowFaq).setOnClickListener(x ->
+        rowFaq = v.findViewById(R.id.rowFaq);
+        rowFaq.setOnClickListener(x ->
                 startActivity(new Intent(requireContext(), FaqActivity.class)));
         rowDeveloperNote.setOnClickListener(x ->
                 startActivity(new Intent(requireContext(), app.cloy.devnote.DeveloperNoteActivity.class)));
@@ -498,7 +499,7 @@ public class SettingsFragment extends Fragment {
             if (!isAdded() || gravityOverlay == null) return;
             List<View> targets = Arrays.asList(
                     cardAppearance, rowRemindersTop, cardFolders,
-                    rowDeveloperNote, sigFooterWrap);
+                    rowFaq, rowDeveloperNote, sigFooterWrap);
             gravityOverlay.triggerDrop(targets, dp(90));
         });
     }

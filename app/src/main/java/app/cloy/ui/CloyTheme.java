@@ -134,7 +134,7 @@ public final class CloyTheme {
                             Color.parseColor("#EA580C"),
                             Color.parseColor("#F97316"),
                             Color.parseColor("#DB2777"),
-                            Color.WHITE,
+                            Color.parseColor("#F59E0B"),
                             Color.parseColor("#7C3AED"),
                             Color.parseColor("#DB2777"),
                             Color.parseColor("#EA580C")}
@@ -142,7 +142,7 @@ public final class CloyTheme {
                             Color.parseColor("#312E81"),
                             Color.parseColor("#4F46E5"),
                             Color.parseColor("#0284C7"),
-                            Color.WHITE,
+                            Color.parseColor("#06B6D4"),
                             Color.parseColor("#0D9488"),
                             Color.parseColor("#4F46E5"),
                             Color.parseColor("#312E81")};
