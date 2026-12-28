@@ -1,5 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
     android:orientation="vertical"
@@ -84,7 +85,8 @@
                 <LinearLayout
                     android:id="@+id/slot1Card"
                     android:layout_width="0dp"
-                    android:layout_height="186dp"
+                    android:layout_height="wrap_content"
+                    android:minHeight="186dp"
                     android:layout_weight="1"
                     android:layout_marginEnd="6dp"
                     android:background="@drawable/bg_card_dashed"
@@ -139,7 +141,8 @@
                 <LinearLayout
                     android:id="@+id/slot2Card"
                     android:layout_width="0dp"
-                    android:layout_height="186dp"
+                    android:layout_height="wrap_content"
+                    android:minHeight="186dp"
                     android:layout_weight="1"
                     android:layout_marginStart="6dp"
                     android:background="@drawable/bg_card_dashed"
@@ -261,18 +264,21 @@
                     android:layout_width="18dp"
                     android:layout_height="18dp"
                     android:src="@drawable/ic_qr_code"
-                    android:tint="@color/cloy_accent"
+                    app:tint="@color/cloy_accent"
                     android:layout_marginEnd="9dp"
                     android:contentDescription="@null" />
                 <LinearLayout
                     android:layout_width="0dp"
                     android:layout_height="wrap_content"
                     android:layout_weight="1"
+                    android:layout_marginEnd="6dp"
                     android:orientation="vertical">
                     <TextView
                         android:id="@+id/tvQrCardTitle"
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
+                        android:singleLine="true"
+                        android:ellipsize="end"
                         android:text="Skip with a friend's QR"
                         android:textColor="@color/cloy_text"
                         android:textSize="12.5sp"
@@ -281,6 +287,8 @@
                         android:id="@+id/tvQrCardSub"
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
+                        android:singleLine="true"
+                        android:ellipsize="end"
                         android:text="Works offline · 2 seconds"
                         android:textColor="@color/cloy_text_tertiary"
                         android:textSize="11sp" />
@@ -290,10 +298,10 @@
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
                     android:background="@drawable/bg_pill_accent"
-                    android:paddingHorizontal="10dp"
+                    android:paddingHorizontal="9dp"
                     android:paddingVertical="5dp"
                     android:layout_marginEnd="5dp"
-                    android:text="Scan QR"
+                    android:text="Scan"
                     android:textColor="@color/cloy_accent"
                     android:textSize="11sp"
                     android:textStyle="bold"

@@ -558,29 +558,33 @@
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 android:orientation="horizontal"
-                android:gravity="center"
-                android:layout_marginBottom="4dp">
+                android:gravity="center_vertical"
+                android:layout_marginBottom="6dp">
 
                 <View
                     android:id="@+id/sigHairLeft"
-                    android:layout_width="56dp"
+                    android:layout_width="0dp"
                     android:layout_height="1dp"
+                    android:layout_weight="1"
                     android:layout_marginEnd="10dp" />
 
                 <TextView
                     android:id="@+id/tvSigEyebrow"
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
-                    android:text=""
-                    android:textColor="@color/cloy_text_tertiary"
-                    android:textSize="9.5sp"
-                    android:textStyle="bold"
-                    android:letterSpacing="0.22" />
+                    android:gravity="center"
+                    android:maxWidth="240dp"
+                    android:text="Built for no reason, just to follow my heart."
+                    android:textColor="@color/cloy_text_secondary"
+                    android:textSize="10.5sp"
+                    android:textStyle="italic"
+                    android:letterSpacing="0.01" />
 
                 <View
                     android:id="@+id/sigHairRight"
-                    android:layout_width="56dp"
+                    android:layout_width="0dp"
                     android:layout_height="1dp"
+                    android:layout_weight="1"
                     android:layout_marginStart="10dp" />
             </LinearLayout>
 
@@ -593,7 +597,7 @@
                 android:paddingHorizontal="8dp"
                 android:text=""
                 android:textColor="@color/cloy_accent"
-                android:textSize="18sp"
+                android:textSize="20sp"
                 android:textStyle="bold" />
 
         </LinearLayout>

@@ -195,12 +195,13 @@ public final class OrbitFabHelper {
             pill.setVisibility(View.GONE);
             pill.setAlpha(0f);
             pill.setText(act.label);
-            pill.setTextSize(TypedValue.COMPLEX_UNIT_SP, 10.5f);
+            // Use DIP so extreme system font-scaling never blows pills into neighboring radial circles
+            pill.setTextSize(TypedValue.COMPLEX_UNIT_DIP, 10.5f);
             pill.setTypeface(null, Typeface.BOLD);
             pill.setSingleLine(true);
             pill.setTextColor(ContextCompat.getColor(ctx, R.color.cloy_text));
             pill.setBackgroundResource(R.drawable.bg_card);
-            pill.setElevation(dp(6));
+            pill.setElevation(dp(8));
             pill.setPadding(dp(8), dp(3), dp(8), dp(3));
             pill.setClickable(true);
             pill.setFocusable(true);
@@ -211,10 +212,21 @@ public final class OrbitFabHelper {
             FrameLayout.LayoutParams llp = new FrameLayout.LayoutParams(
                     ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT);
             llp.gravity = Gravity.BOTTOM | Gravity.END;
-            // All labels sit cleanly to the LEFT of their circle so the top 90° pill
-            // never overlaps Calendar's Events card or Today's top hero card!
-            llp.rightMargin = fabCenterEnd + nodeSize / 2 + dp(10);
-            llp.bottomMargin = fabCenterBottom - dp(11);
+            if (i == 0 && count >= 4) {
+                // 4-node Faculty arc: place top "Attendance" pill cleanly ABOVE its circle
+                // so it can NEVER collide with the 60° "QR" circle underneath.
+                llp.rightMargin = dp(FAB_END_DP);
+                llp.bottomMargin = fabCenterBottom + nodeSize / 2 + dp(6);
+            } else if (i == 0) {
+                // 3-node arc (Calendar/Timetable/Student): left of circle, raised 9dp
+                // to clear both the 45° circle below and Calendar's Events card above.
+                llp.rightMargin = fabCenterEnd + nodeSize / 2 + dp(10);
+                llp.bottomMargin = fabCenterBottom - dp(2);
+            } else {
+                // Diagonal & leftmost (0°) nodes: cleanly to the LEFT of their circle.
+                llp.rightMargin = fabCenterEnd + nodeSize / 2 + dp(10);
+                llp.bottomMargin = fabCenterBottom - dp(11);
+            }
 
             int fabIdx = root.indexOfChild(fabBtn);
             root.addView(circle, Math.max(0, fabIdx), clp);

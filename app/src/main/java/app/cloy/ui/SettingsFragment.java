@@ -77,7 +77,7 @@ public class SettingsFragment extends Fragment {
         sigHairRight = v.findViewById(R.id.sigHairRight);
         TextView tvSigEyebrow = v.findViewById(R.id.tvSigEyebrow);
         tvSigName = v.findViewById(R.id.tvSigName);
-        if (tvSigEyebrow != null) tvSigEyebrow.setText(app.cloy.devnote.CreditGuard.eyebrow());
+        if (tvSigEyebrow != null) tvSigEyebrow.setText("Built for no reason, just to follow my heart.");
         if (tvSigName != null) tvSigName.setText(app.cloy.devnote.CreditGuard.name());
 
         rowRemindersTop.setOnClickListener(x ->

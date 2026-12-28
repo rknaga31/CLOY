@@ -20,13 +20,40 @@
         android:textSize="68sp"
         android:textStyle="bold" />
 
-    <!-- Artistic DESIGNED BY R. Naga Abisheik Gravity Drop signature -->
-    <app.cloy.devnote.GravitySignatureView
+    <!-- Quiet minimal soul tagline (replaces credit on opening splash) -->
+    <LinearLayout
         android:id="@+id/sigRow"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
         android:layout_gravity="bottom|center_horizontal"
-        android:layout_marginBottom="56dp"
-        android:paddingHorizontal="16dp" />
+        android:layout_marginBottom="58dp"
+        android:gravity="center"
+        android:orientation="horizontal"
+        android:paddingHorizontal="20dp">
+
+        <View
+            android:layout_width="14dp"
+            android:layout_height="1dp"
+            android:alpha="0.38"
+            android:background="@color/cloy_text_tertiary" />
+
+        <TextView
+            android:id="@+id/tvSplashTagline"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_marginHorizontal="10dp"
+            android:gravity="center"
+            android:letterSpacing="0.015"
+            android:text="Built for no reason, just to follow my heart."
+            android:textColor="@color/cloy_text_secondary"
+            android:textSize="11.5sp"
+            android:textStyle="italic" />
+
+        <View
+            android:layout_width="14dp"
+            android:layout_height="1dp"
+            android:alpha="0.38"
+            android:background="@color/cloy_text_tertiary" />
+    </LinearLayout>
 
 </FrameLayout>

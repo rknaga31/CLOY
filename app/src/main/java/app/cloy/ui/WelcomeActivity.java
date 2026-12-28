@@ -89,7 +89,8 @@ public class WelcomeActivity extends AppCompatActivity {
 
         TextView tvCredit = findViewById(R.id.tvWelcomeCredit);
         if (tvCredit != null) {
-            tvCredit.setText(app.cloy.devnote.CreditGuard.footer());
+            tvCredit.setText("Built for no reason, just to follow my heart.");
+            tvCredit.setTypeface(null, android.graphics.Typeface.ITALIC);
         }
 
         etName = findViewById(R.id.etName);
