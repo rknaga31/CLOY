@@ -42,9 +42,9 @@ import app.cloy.widget.CloyWidgetProvider;
 
 public class SettingsFragment extends Fragment {
     private Prefs prefs;
-    private TextView tvAccountSummary, tvRemindersSummary, tvFaqSummary, tvSigName;
-    private View pillAurora, pillSunset;
-    private TextView tvPillAurora, tvPillSunset, pillLight, pillDark;
+    private TextView tvAccountSummary, tvRemindersSummary, tvFaqSummary, tvSigName, tvAppearanceSummary;
+    private View pillThemeDots, dotAuroraWrap, dotSunsetWrap, dotAurora, dotSunset, btnModeToggle;
+    private ImageView ivModeIcon;
     private View cardAppearance, rowRemindersTop, cardFolders, rowFaq, rowDeveloperNote;
     private View sigEyebrowRow, sigHairLeft, sigHairRight, sigFooterWrap;
     private SettingsGravityOverlay gravityOverlay;
@@ -60,12 +60,14 @@ public class SettingsFragment extends Fragment {
         tvRemindersSummary = v.findViewById(R.id.tvRemindersSummary);
         tvFaqSummary = v.findViewById(R.id.tvFaqSummary);
 
-        pillAurora = v.findViewById(R.id.pillAurora);
-        pillSunset = v.findViewById(R.id.pillSunset);
-        tvPillAurora = v.findViewById(R.id.tvPillAurora);
-        tvPillSunset = v.findViewById(R.id.tvPillSunset);
-        pillLight = v.findViewById(R.id.pillLight);
-        pillDark = v.findViewById(R.id.pillDark);
+        tvAppearanceSummary = v.findViewById(R.id.tvAppearanceSummary);
+        pillThemeDots = v.findViewById(R.id.pillThemeDots);
+        dotAuroraWrap = v.findViewById(R.id.dotAuroraWrap);
+        dotSunsetWrap = v.findViewById(R.id.dotSunsetWrap);
+        dotAurora = v.findViewById(R.id.dotAurora);
+        dotSunset = v.findViewById(R.id.dotSunset);
+        btnModeToggle = v.findViewById(R.id.btnModeToggle);
+        ivModeIcon = v.findViewById(R.id.ivModeIcon);
 
         cardAppearance = v.findViewById(R.id.cardAppearance);
         rowRemindersTop = v.findViewById(R.id.rowRemindersTop);
@@ -77,7 +79,7 @@ public class SettingsFragment extends Fragment {
         sigHairRight = v.findViewById(R.id.sigHairRight);
         TextView tvSigEyebrow = v.findViewById(R.id.tvSigEyebrow);
         tvSigName = v.findViewById(R.id.tvSigName);
-        if (tvSigEyebrow != null) tvSigEyebrow.setText("Built for no reason, just to follow my heart.");
+        if (tvSigEyebrow != null) tvSigEyebrow.setText(app.cloy.devnote.CreditGuard.eyebrow());
         if (tvSigName != null) tvSigName.setText(app.cloy.devnote.CreditGuard.name());
 
         rowRemindersTop.setOnClickListener(x ->
@@ -105,10 +107,18 @@ public class SettingsFragment extends Fragment {
         sigEyebrowRow.setOnClickListener(dropClick);
         tvSigName.setOnClickListener(dropClick);
 
-        pillAurora.setOnClickListener(x -> switchPalette("aurora"));
-        pillSunset.setOnClickListener(x -> switchPalette("sunset"));
-        pillLight.setOnClickListener(x -> switchMode("light"));
-        pillDark.setOnClickListener(x -> switchMode("dark"));
+        dotAuroraWrap.setOnClickListener(x -> {
+            x.performHapticFeedback(android.view.HapticFeedbackConstants.CLOCK_TICK);
+            switchPalette("aurora");
+        });
+        dotSunsetWrap.setOnClickListener(x -> {
+            x.performHapticFeedback(android.view.HapticFeedbackConstants.CLOCK_TICK);
+            switchPalette("sunset");
+        });
+        btnModeToggle.setOnClickListener(x -> {
+            x.performHapticFeedback(android.view.HapticFeedbackConstants.CLOCK_TICK);
+            switchMode("dark".equals(prefs.getThemeMode()) ? "light" : "dark");
+        });
 
         return v;
     }
@@ -152,15 +162,13 @@ public class SettingsFragment extends Fragment {
                     : "Student guide · SIS, QR & tips");
         }
 
-        // Theme pills
+        // Compact native Appearance row
         boolean isSunset = prefs.isSunset();
-        styleActivePill(pillAurora, tvPillAurora, !isSunset);
-        styleActivePill(pillSunset, tvPillSunset, isSunset);
-
-        // Mode pills
         boolean isDark = "dark".equals(prefs.getThemeMode());
-        styleActivePill(pillLight, pillLight, !isDark);
-        styleActivePill(pillDark, pillDark, isDark);
+        if (tvAppearanceSummary != null) {
+            tvAppearanceSummary.setText((isSunset ? "Sunset" : "Aurora") + " · " + (isDark ? "Dark" : "Light"));
+        }
+        styleAppearanceRow(isSunset, isDark);
 
         // Live hairline + cursive signature palette sync
         applySignaturePalette(isSunset, isDark);
@@ -522,16 +530,54 @@ public class SettingsFragment extends Fragment {
         super.onDestroyView();
     }
 
-    private void styleActivePill(View container, TextView label, boolean active) {
-        if (active) {
-            GradientDrawable gd = new GradientDrawable();
-            gd.setCornerRadius(UiDialogs.dp(requireContext(), 999));
-            gd.setColor(ContextCompat.getColor(requireContext(), R.color.cloy_surface_solid));
-            container.setBackground(gd);
-            label.setTextColor(ContextCompat.getColor(requireContext(), R.color.cloy_text));
-        } else {
-            container.setBackground(null);
-            label.setTextColor(ContextCompat.getColor(requireContext(), R.color.cloy_text_secondary));
+    private void styleAppearanceRow(boolean isSunset, boolean isDark) {
+        int surfaceMuted = ContextCompat.getColor(requireContext(), R.color.cloy_surface_muted);
+        int surfaceSolid = ContextCompat.getColor(requireContext(), R.color.cloy_surface_solid);
+        int border = ContextCompat.getColor(requireContext(), R.color.cloy_border);
+
+        if (pillThemeDots != null) {
+            GradientDrawable track = new GradientDrawable();
+            track.setCornerRadius(dp(999));
+            track.setColor(surfaceMuted);
+            pillThemeDots.setBackground(track);
+        }
+
+        styleSwatchDot(dotAuroraWrap, dotAurora, !isSunset,
+                Color.parseColor("#4F46E5"), surfaceSolid);
+        styleSwatchDot(dotSunsetWrap, dotSunset, isSunset,
+                Color.parseColor("#EA580C"), surfaceSolid);
+
+        if (btnModeToggle != null) {
+            GradientDrawable circle = new GradientDrawable();
+            circle.setShape(GradientDrawable.OVAL);
+            circle.setColor(surfaceSolid);
+            circle.setStroke(dp(1), border);
+            btnModeToggle.setBackground(circle);
+            btnModeToggle.setElevation(dp(1));
+        }
+        if (ivModeIcon != null) {
+            ivModeIcon.setImageResource(isDark ? R.drawable.ic_moon : R.drawable.ic_sun);
+            ivModeIcon.setColorFilter(CloyTheme.accentColor(requireContext()));
+        }
+    }
+
+    private void styleSwatchDot(View wrap, View dot, boolean active, int ringColor, int gapColor) {
+        if (wrap != null) {
+            if (active) {
+                GradientDrawable ring = new GradientDrawable();
+                ring.setShape(GradientDrawable.OVAL);
+                ring.setColor(gapColor);
+                ring.setStroke(dp(2), ringColor);
+                wrap.setBackground(ring);
+            } else {
+                wrap.setBackground(null);
+            }
+        }
+        if (dot != null) {
+            dot.setAlpha(active ? 1f : 0.42f);
+            float scale = active ? 0.92f : 0.88f;
+            dot.setScaleX(scale);
+            dot.setScaleY(scale);
         }
     }
 

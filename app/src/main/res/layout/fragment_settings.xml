@@ -23,183 +23,111 @@
             android:textStyle="bold"
             android:layout_marginBottom="18dp" />
 
-        <!-- APPEARANCE -->
-        <TextView
-            android:layout_width="wrap_content"
-            android:layout_height="wrap_content"
-            android:text="APPEARANCE"
-            android:textColor="@color/cloy_text_tertiary"
-            android:textSize="11sp"
-            android:textStyle="bold"
-            android:letterSpacing="0.08"
-            android:layout_marginStart="4dp"
-            android:layout_marginBottom="7dp" />
-
+        <!-- APPEARANCE (single compact native row: Theme dots + Day/Night toggle) -->
         <LinearLayout
             android:id="@+id/cardAppearance"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:background="@drawable/bg_card"
-            android:orientation="vertical"
-            android:layout_marginBottom="18dp">
+            android:orientation="horizontal"
+            android:gravity="center_vertical"
+            android:paddingHorizontal="14dp"
+            android:paddingVertical="14dp"
+            android:layout_marginBottom="12dp">
 
-            <!-- Theme: Aurora / Sunset -->
+            <FrameLayout
+                android:layout_width="36dp"
+                android:layout_height="36dp"
+                android:background="@drawable/bg_settings_icon"
+                android:layout_marginEnd="12dp">
+                <ImageView
+                    android:layout_width="18dp"
+                    android:layout_height="18dp"
+                    android:layout_gravity="center"
+                    android:src="@drawable/ic_palette"
+                    android:contentDescription="@null" />
+            </FrameLayout>
+
             <LinearLayout
-                android:layout_width="match_parent"
+                android:layout_width="0dp"
                 android:layout_height="wrap_content"
-                android:orientation="horizontal"
-                android:gravity="center_vertical"
-                android:paddingHorizontal="14dp"
-                android:paddingVertical="12dp">
-
-                <FrameLayout
-                    android:layout_width="34dp"
-                    android:layout_height="34dp"
-                    android:background="@drawable/bg_settings_icon"
-                    android:layout_marginEnd="12dp">
-                    <ImageView
-                        android:layout_width="18dp"
-                        android:layout_height="18dp"
-                        android:layout_gravity="center"
-                        android:src="@drawable/ic_palette"
-                        android:contentDescription="@null" />
-                </FrameLayout>
-
+                android:layout_weight="1"
+                android:orientation="vertical"
+                android:layout_marginEnd="8dp">
                 <TextView
-                    android:layout_width="0dp"
-                    android:layout_height="wrap_content"
-                    android:layout_weight="1"
-                    android:text="Theme"
-                    android:textColor="@color/cloy_text"
-                    android:textSize="14sp"
-                    android:textStyle="bold" />
-
-                <LinearLayout
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
-                    android:background="@drawable/bg_pill_muted"
-                    android:orientation="horizontal"
-                    android:padding="3dp">
-
-                    <LinearLayout
-                        android:id="@+id/pillAurora"
-                        android:layout_width="wrap_content"
-                        android:layout_height="wrap_content"
-                        android:orientation="horizontal"
-                        android:gravity="center_vertical"
-                        android:paddingHorizontal="10dp"
-                        android:paddingVertical="6dp"
-                        android:clickable="true"
-                        android:focusable="true">
-                        <View
-                            android:layout_width="10dp"
-                            android:layout_height="10dp"
-                            android:background="@drawable/bg_swatch_aurora"
-                            android:layout_marginEnd="5dp" />
-                        <TextView
-                            android:id="@+id/tvPillAurora"
-                            android:layout_width="wrap_content"
-                            android:layout_height="wrap_content"
-                            android:text="Aurora"
-                            android:textColor="@color/cloy_text"
-                            android:textSize="11.5sp"
-                            android:textStyle="bold" />
-                    </LinearLayout>
-
-                    <LinearLayout
-                        android:id="@+id/pillSunset"
-                        android:layout_width="wrap_content"
-                        android:layout_height="wrap_content"
-                        android:orientation="horizontal"
-                        android:gravity="center_vertical"
-                        android:paddingHorizontal="10dp"
-                        android:paddingVertical="6dp"
-                        android:clickable="true"
-                        android:focusable="true">
-                        <View
-                            android:layout_width="10dp"
-                            android:layout_height="10dp"
-                            android:background="@drawable/bg_swatch_sunset"
-                            android:layout_marginEnd="5dp" />
-                        <TextView
-                            android:id="@+id/tvPillSunset"
-                            android:layout_width="wrap_content"
-                            android:layout_height="wrap_content"
-                            android:text="Sunset"
-                            android:textColor="@color/cloy_text_secondary"
-                            android:textSize="11.5sp"
-                            android:textStyle="bold" />
-                    </LinearLayout>
-                </LinearLayout>
-            </LinearLayout>
-
-            <View android:layout_width="match_parent" android:layout_height="1dp" android:layout_marginStart="60dp" android:layout_marginEnd="14dp" android:background="@color/cloy_border" />
-
-            <!-- Mode: Light / Dark -->
-            <LinearLayout
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:orientation="horizontal"
-                android:gravity="center_vertical"
-                android:paddingHorizontal="14dp"
-                android:paddingVertical="12dp">
-
-                <FrameLayout
-                    android:layout_width="34dp"
-                    android:layout_height="34dp"
-                    android:background="@drawable/bg_settings_icon"
-                    android:layout_marginEnd="12dp">
-                    <ImageView
-                        android:layout_width="18dp"
-                        android:layout_height="18dp"
-                        android:layout_gravity="center"
-                        android:src="@drawable/ic_moon"
-                        android:contentDescription="@null" />
-                </FrameLayout>
-
-                <TextView
-                    android:layout_width="0dp"
-                    android:layout_height="wrap_content"
-                    android:layout_weight="1"
-                    android:text="Mode"
+                    android:text="Appearance"
                     android:textColor="@color/cloy_text"
-                    android:textSize="14sp"
+                    android:textSize="14.5sp"
                     android:textStyle="bold" />
-
-                <LinearLayout
+                <TextView
+                    android:id="@+id/tvAppearanceSummary"
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
-                    android:background="@drawable/bg_pill_muted"
-                    android:orientation="horizontal"
-                    android:padding="3dp">
-
-                    <TextView
-                        android:id="@+id/pillLight"
-                        android:layout_width="wrap_content"
-                        android:layout_height="wrap_content"
-                        android:paddingHorizontal="12dp"
-                        android:paddingVertical="6dp"
-                        android:text="Light"
-                        android:textColor="@color/cloy_text"
-                        android:textSize="11.5sp"
-                        android:textStyle="bold"
-                        android:clickable="true"
-                        android:focusable="true" />
-
-                    <TextView
-                        android:id="@+id/pillDark"
-                        android:layout_width="wrap_content"
-                        android:layout_height="wrap_content"
-                        android:paddingHorizontal="12dp"
-                        android:paddingVertical="6dp"
-                        android:text="Dark"
-                        android:textColor="@color/cloy_text_secondary"
-                        android:textSize="11.5sp"
-                        android:textStyle="bold"
-                        android:clickable="true"
-                        android:focusable="true" />
-                </LinearLayout>
+                    android:text="Aurora · Light"
+                    android:textColor="@color/cloy_text_secondary"
+                    android:textSize="11.5sp" />
             </LinearLayout>
+
+            <!-- Compact twin-dot Theme toggle pill -->
+            <LinearLayout
+                android:id="@+id/pillThemeDots"
+                android:layout_width="wrap_content"
+                android:layout_height="34dp"
+                android:orientation="horizontal"
+                android:gravity="center_vertical"
+                android:paddingHorizontal="5dp"
+                android:layout_marginEnd="8dp">
+
+                <FrameLayout
+                    android:id="@+id/dotAuroraWrap"
+                    android:layout_width="26dp"
+                    android:layout_height="26dp"
+                    android:layout_marginEnd="2dp"
+                    android:clickable="true"
+                    android:focusable="true"
+                    android:contentDescription="Aurora theme">
+                    <View
+                        android:id="@+id/dotAurora"
+                        android:layout_width="16dp"
+                        android:layout_height="16dp"
+                        android:layout_gravity="center"
+                        android:background="@drawable/bg_swatch_aurora" />
+                </FrameLayout>
+
+                <FrameLayout
+                    android:id="@+id/dotSunsetWrap"
+                    android:layout_width="26dp"
+                    android:layout_height="26dp"
+                    android:clickable="true"
+                    android:focusable="true"
+                    android:contentDescription="Sunset theme">
+                    <View
+                        android:id="@+id/dotSunset"
+                        android:layout_width="16dp"
+                        android:layout_height="16dp"
+                        android:layout_gravity="center"
+                        android:background="@drawable/bg_swatch_sunset" />
+                </FrameLayout>
+            </LinearLayout>
+
+            <!-- Compact circular Light / Dark toggle -->
+            <FrameLayout
+                android:id="@+id/btnModeToggle"
+                android:layout_width="34dp"
+                android:layout_height="34dp"
+                android:clickable="true"
+                android:focusable="true"
+                android:contentDescription="Toggle light or dark mode">
+                <ImageView
+                    android:id="@+id/ivModeIcon"
+                    android:layout_width="17dp"
+                    android:layout_height="17dp"
+                    android:layout_gravity="center"
+                    android:src="@drawable/ic_sun"
+                    android:contentDescription="@null" />
+            </FrameLayout>
         </LinearLayout>
 
         <!-- REMINDERS (promoted right above Account so both Student & Faculty find it instantly) -->
@@ -558,33 +486,29 @@
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 android:orientation="horizontal"
-                android:gravity="center_vertical"
-                android:layout_marginBottom="6dp">
+                android:gravity="center"
+                android:layout_marginBottom="4dp">
 
                 <View
                     android:id="@+id/sigHairLeft"
-                    android:layout_width="0dp"
+                    android:layout_width="56dp"
                     android:layout_height="1dp"
-                    android:layout_weight="1"
                     android:layout_marginEnd="10dp" />
 
                 <TextView
                     android:id="@+id/tvSigEyebrow"
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
-                    android:gravity="center"
-                    android:maxWidth="240dp"
-                    android:text="Built for no reason, just to follow my heart."
-                    android:textColor="@color/cloy_text_secondary"
-                    android:textSize="10.5sp"
-                    android:textStyle="italic"
-                    android:letterSpacing="0.01" />
+                    android:text=""
+                    android:textColor="@color/cloy_text_tertiary"
+                    android:textSize="9.5sp"
+                    android:textStyle="bold"
+                    android:letterSpacing="0.22" />
 
                 <View
                     android:id="@+id/sigHairRight"
-                    android:layout_width="0dp"
+                    android:layout_width="56dp"
                     android:layout_height="1dp"
-                    android:layout_weight="1"
                     android:layout_marginStart="10dp" />
             </LinearLayout>
 
@@ -597,7 +521,7 @@
                 android:paddingHorizontal="8dp"
                 android:text=""
                 android:textColor="@color/cloy_accent"
-                android:textSize="20sp"
+                android:textSize="18sp"
                 android:textStyle="bold" />
 
         </LinearLayout>

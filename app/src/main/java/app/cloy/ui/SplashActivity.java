@@ -65,8 +65,30 @@ public class SplashActivity extends AppCompatActivity {
         }
         if (sigRow != null) {
             sigRow.setAlpha(0f);
-            sigRow.setTranslationY(UiDialogs.dp(this, 6));
-            sigRow.animate().alpha(0.92f).translationY(0f).setStartDelay(220L).setDuration(420L).start();
+            sigRow.animate().alpha(1f).setStartDelay(160L).setDuration(300L).start();
+            if (sigRow instanceof GravitySignatureView) {
+                GravitySignatureView sig = (GravitySignatureView) sigRow;
+                sig.setOnDropListener(() -> {
+                    if (navigateRunnable != null) handler.removeCallbacks(navigateRunnable);
+                    if (silkFlowView != null && tvWordmark != null) {
+                        silkPlaying = true;
+                        silkFlowView.play(tvWordmark, sigRow, () -> {
+                            silkPlaying = false;
+                            if (!isFinishing() && !isDestroyed() && navigateRunnable != null) {
+                                handler.removeCallbacks(navigateRunnable);
+                                handler.postDelayed(navigateRunnable, 750L);
+                            }
+                        });
+                    }
+                });
+                sig.setOnCompleteListener(() -> {
+                    if (silkPlaying) return;
+                    if (!isFinishing() && !isDestroyed() && navigateRunnable != null) {
+                        handler.removeCallbacks(navigateRunnable);
+                        handler.postDelayed(navigateRunnable, 650L);
+                    }
+                });
+            }
         }
 
         navigateRunnable = () -> {
