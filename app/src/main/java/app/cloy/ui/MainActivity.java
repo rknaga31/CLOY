@@ -18,6 +18,7 @@ import android.view.animation.OvershootInterpolator;
 import android.widget.ImageView;
 import android.widget.TextView;
 
+import androidx.activity.OnBackPressedCallback;
 import androidx.activity.result.ActivityResultLauncher;
 import androidx.activity.result.contract.ActivityResultContracts;
 import androidx.appcompat.app.AppCompatActivity;
@@ -35,8 +36,10 @@ import app.cloy.alarm.AlarmScheduler;
 
 public class MainActivity extends AppCompatActivity {
     private CosmicBurstView cosmicOverlay;
-    private View dockTabRow, dockGlidePill;
+    private View dockTabRow, dockGlidePill, topScrimOverlay, mainBrandBar, contentColumn;
     private View bgOrb1, bgOrb2, bgOrb3;
+    private Runnable onTopScrimTap;
+    private OrbitFabHelper activeOrbit;
     private final View[] tabContainers = new View[4];
     private final ImageView[] tabIcons = new ImageView[4];
     private final TextView[] tabLabels = new TextView[4];
@@ -59,6 +62,14 @@ public class MainActivity extends AppCompatActivity {
         bgOrb3 = findViewById(R.id.bgOrb3);
         dockTabRow = findViewById(R.id.dockTabRow);
         dockGlidePill = findViewById(R.id.dockGlidePill);
+        mainBrandBar = findViewById(R.id.mainBrandBar);
+        contentColumn = findViewById(R.id.contentColumn);
+        topScrimOverlay = findViewById(R.id.topScrimOverlay);
+        if (topScrimOverlay != null) {
+            topScrimOverlay.setOnClickListener(v -> {
+                if (onTopScrimTap != null) onTopScrimTap.run();
+            });
+        }
 
         tabContainers[0] = findViewById(R.id.nav_today);
         tabContainers[1] = findViewById(R.id.nav_timetable);
@@ -101,6 +112,24 @@ public class MainActivity extends AppCompatActivity {
 
         requestNotifPermissionIfNeeded();
         AlarmScheduler.rescheduleAll(this);
+
+        getOnBackPressedDispatcher().addCallback(this, new OnBackPressedCallback(true) {
+            @Override
+            public void handleOnBackPressed() {
+                if (activeOrbit != null && activeOrbit.isOpen()) {
+                    activeOrbit.setOpen(false, true);
+                    return;
+                }
+                setEnabled(false);
+                getOnBackPressedDispatcher().onBackPressed();
+                setEnabled(true);
+            }
+        });
+    }
+
+    /** Tracks any expanded Orbit Radial Arc so Android Back closes it before exiting. */
+    public void setActiveOrbit(OrbitFabHelper orbit) {
+        this.activeOrbit = orbit;
     }
 
     @Override
@@ -198,6 +227,38 @@ public class MainActivity extends AppCompatActivity {
                         .setInterpolator(new OvershootInterpolator(2.4f))
                         .start();
             }
+        }
+    }
+
+    /** Syncs top scrim covering status bar + Cloy brand bar seamlessly with OrbitFabHelper. */
+    public void setTopScrimVisible(boolean open, boolean animate, Runnable onDismiss) {
+        if (topScrimOverlay == null) return;
+        this.onTopScrimTap = open ? onDismiss : null;
+        int topH = 0;
+        if (contentColumn != null) topH += contentColumn.getPaddingTop();
+        if (mainBrandBar != null) topH += mainBrandBar.getHeight();
+        if (topH > 0) {
+            ViewGroup.LayoutParams lp = topScrimOverlay.getLayoutParams();
+            if (lp.height != topH) {
+                lp.height = topH;
+                topScrimOverlay.setLayoutParams(lp);
+            }
+        }
+        topScrimOverlay.animate().cancel();
+        if (open) {
+            topScrimOverlay.setVisibility(View.VISIBLE);
+            if (animate) {
+                topScrimOverlay.animate().alpha(1f).setDuration(190L).start();
+            } else {
+                topScrimOverlay.setAlpha(1f);
+            }
+        } else if (animate) {
+            topScrimOverlay.animate().alpha(0f).setDuration(160L)
+                    .withEndAction(() -> topScrimOverlay.setVisibility(View.GONE))
+                    .start();
+        } else {
+            topScrimOverlay.setAlpha(0f);
+            topScrimOverlay.setVisibility(View.GONE);
         }
     }
 

@@ -124,6 +124,7 @@ public class ImportActivity extends AppCompatActivity {
             s1lp.setMarginEnd(0);
             slot1Card.setLayoutParams(s1lp);
             slot2Card.setVisibility(View.GONE);
+            slot3Card.setVisibility(View.GONE);
         }
 
         btnBack.setOnClickListener(v -> finish());

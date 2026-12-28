@@ -7,11 +7,19 @@ import android.content.res.ColorStateList;
 import android.graphics.Canvas;
 import android.graphics.Color;
 import android.graphics.DashPathEffect;
+import android.graphics.LinearGradient;
 import android.graphics.Paint;
+import android.graphics.Path;
+import android.graphics.Shader;
 import android.graphics.Typeface;
 import android.graphics.drawable.GradientDrawable;
+import android.os.Build;
+import android.os.Handler;
+import android.os.Looper;
 import android.util.TypedValue;
 import android.view.Gravity;
+import android.view.HapticFeedbackConstants;
+import android.view.MotionEvent;
 import android.view.View;
 import android.view.ViewGroup;
 import android.view.animation.DecelerateInterpolator;
@@ -51,14 +59,18 @@ public final class OrbitFabHelper {
 
     private static final int FAB_SIZE_DP = 56;
     private static final int FAB_END_DP = 16;
-    private static final int FAB_BOTTOM_DP = 92; // clears floating dock (62+14=76dp) + 16dp gap
+    private static final int FAB_BOTTOM_DP = 98; // clears floating dock (62+14=76dp) + 22dp breathing gap
     private static final int NODE_SIZE_DP = 42;
     private static final int RADIUS_DP = 104;
+    private static final long HOLD_DELAY_MS = 150L;
+    private static final int SNAP_RADIUS_DP = 42;
 
     private final Context ctx;
     private final FrameLayout root;
     private final View scrim;
     private final ArcRingView ringView;
+    private final LiquidTetherView tetherView;
+    private final TextView dragHintPill;
     private final View pulseView;
     private final FrameLayout fabBtn;
     private final ImageView fabIcon;
@@ -67,6 +79,14 @@ public final class OrbitFabHelper {
     private final List<Action> currentActions = new ArrayList<>();
     private final List<Float> targetTx = new ArrayList<>();
     private final List<Float> targetTy = new ArrayList<>();
+
+    private final Handler holdHandler = new Handler(Looper.getMainLooper());
+    private Runnable holdRunnable;
+    private boolean isDragging = false;
+    private int snappedIdx = -1;
+    private float downRawX = 0f;
+    private float downRawY = 0f;
+    private final int[] rootLoc = new int[2];
 
     private LinearLayout whisperCard;
     private ObjectAnimator pulseAnim;
@@ -106,6 +126,28 @@ public final class OrbitFabHelper {
         rlp.bottomMargin = fabCenterBottom - radiusPx;
         root.addView(ringView, rlp);
 
+        // 02 · Gooey Liquid Tether overlay (waist-pinched metaball droplet bridge on hold-drag)
+        tetherView = new LiquidTetherView(ctx);
+        tetherView.setVisibility(View.GONE);
+        root.addView(tetherView, new FrameLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
+
+        // Floating drag preview pill above arc ("Slide onto an icon" / "Release to open ...")
+        dragHintPill = new TextView(ctx);
+        dragHintPill.setVisibility(View.GONE);
+        dragHintPill.setAlpha(0f);
+        dragHintPill.setTextSize(TypedValue.COMPLEX_UNIT_SP, 11.5f);
+        dragHintPill.setTypeface(null, Typeface.BOLD);
+        dragHintPill.setPadding(dp(12), dp(6), dp(12), dp(6));
+        dragHintPill.setElevation(dp(12));
+        dragHintPill.setSingleLine(true);
+        FrameLayout.LayoutParams hlp = new FrameLayout.LayoutParams(
+                ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+        hlp.gravity = Gravity.BOTTOM | Gravity.END;
+        hlp.rightMargin = fabEnd;
+        hlp.bottomMargin = fabBottom + fabSize + radiusPx + dp(20);
+        root.addView(dragHintPill, hlp);
+
         // Optional gentle pulse ring behind FAB (for Today smart whisper nudge)
         pulseView = new View(ctx);
         pulseView.setVisibility(View.GONE);
@@ -120,7 +162,7 @@ public final class OrbitFabHelper {
         fabBtn.setElevation(dp(10));
         fabBtn.setClickable(true);
         fabBtn.setFocusable(true);
-        fabBtn.setContentDescription("Quick actions");
+        fabBtn.setContentDescription("Quick actions — tap or hold and slide");
         fabIcon = new ImageView(ctx);
         fabIcon.setImageResource(R.drawable.ic_quick_bento);
         fabBtn.addView(fabIcon, new FrameLayout.LayoutParams(dp(24), dp(24), Gravity.CENTER));
@@ -128,7 +170,7 @@ public final class OrbitFabHelper {
         flp.gravity = Gravity.BOTTOM | Gravity.END;
         flp.rightMargin = fabEnd;
         flp.bottomMargin = fabBottom;
-        fabBtn.setOnClickListener(v -> setOpen(!isOpen, true));
+        fabBtn.setOnTouchListener(this::handleFabTouch);
         root.addView(fabBtn, flp);
 
         setActions(actions);
@@ -211,13 +253,10 @@ public final class OrbitFabHelper {
                 // Top (90°): right-aligned directly ABOVE the circle
                 llp.rightMargin = fabCenterEnd - nodeSize / 2;
                 llp.bottomMargin = fabCenterBottom + nodeSize / 2 + dp(6);
-            } else if (i == count - 1) {
-                // Leftmost (0°): cleanly BELOW the circle
-                llp.rightMargin = fabCenterEnd - nodeSize / 2;
-                llp.bottomMargin = fabCenterBottom - nodeSize / 2 - dp(25);
             } else {
-                // Diagonal: cleanly to the LEFT of the circle, vertically centered
-                llp.rightMargin = fabCenterEnd + nodeSize / 2 + dp(7);
+                // Diagonal & leftmost (0°) nodes: cleanly to the LEFT of the circle
+                // (never drops below into the floating bottom dock!)
+                llp.rightMargin = fabCenterEnd + nodeSize / 2 + dp(8);
                 llp.bottomMargin = fabCenterBottom - dp(10);
             }
 
@@ -234,6 +273,9 @@ public final class OrbitFabHelper {
         fabBtn.setBackground(CloyTheme.makeAccentGradientButton(ctx, 18f));
         pulseView.setBackground(CloyTheme.makeAccentGradientButton(ctx, 18f));
         ringView.setRingColor(CloyTheme.accentColor(ctx));
+        tetherView.setSunset(CloyTheme.isSunset(ctx));
+        dragHintPill.setTextColor(ContextCompat.getColor(ctx, R.color.cloy_text));
+        dragHintPill.setBackgroundResource(R.drawable.bg_card);
         styleNodes();
     }
 
@@ -292,6 +334,11 @@ public final class OrbitFabHelper {
 
         scrim.animate().cancel();
         ringView.animate().cancel();
+        if (ctx instanceof MainActivity) {
+            MainActivity act = (MainActivity) ctx;
+            act.setTopScrimVisible(open, animate, () -> setOpen(false, true));
+            act.setActiveOrbit(open ? this : null);
+        }
         if (open) {
             scrim.setVisibility(View.VISIBLE);
             ringView.setVisibility(View.VISIBLE);
@@ -299,12 +346,12 @@ public final class OrbitFabHelper {
                 scrim.animate().alpha(1f).setDuration(190L).start();
                 ringView.setScaleX(0.45f);
                 ringView.setScaleY(0.45f);
-                ringView.animate().alpha(0.32f).scaleX(1f).scaleY(1f)
+                ringView.animate().alpha(0.42f).scaleX(1f).scaleY(1f)
                         .setInterpolator(new OvershootInterpolator(1.1f))
                         .setDuration(280L).start();
             } else {
                 scrim.setAlpha(1f);
-                ringView.setAlpha(0.32f);
+                ringView.setAlpha(0.42f);
                 ringView.setScaleX(1f);
                 ringView.setScaleY(1f);
             }
@@ -490,8 +537,281 @@ public final class OrbitFabHelper {
     }
 
     public void cleanup() {
+        cancelHoldTimer();
+        endTetherVisuals();
         if (isOpen) setOpen(false, false);
         setPulseVisible(false);
+    }
+
+    // ---- 02 · Gooey Liquid Tether Hold-Drag-Release Gesture ----
+
+    private boolean handleFabTouch(View v, MotionEvent ev) {
+        switch (ev.getActionMasked()) {
+            case MotionEvent.ACTION_DOWN:
+                downRawX = ev.getRawX();
+                downRawY = ev.getRawY();
+                isDragging = false;
+                snappedIdx = -1;
+                fabBtn.animate().scaleX(0.92f).scaleY(0.92f).setDuration(90L).start();
+                cancelHoldTimer();
+                holdRunnable = () -> {
+                    isDragging = true;
+                    root.getLocationOnScreen(rootLoc);
+                    fabBtn.performHapticFeedback(HapticFeedbackConstants.CLOCK_TICK);
+                    if (!isOpen) setOpen(true, true);
+                    showDragHint("Slide onto an icon");
+                    tetherView.setVisibility(View.VISIBLE);
+                    tetherView.setActive(false, 0f, 0f, 0f, 0f, false);
+                    fabBtn.getParent().requestDisallowInterceptTouchEvent(true);
+                };
+                holdHandler.postDelayed(holdRunnable, HOLD_DELAY_MS);
+                return true;
+
+            case MotionEvent.ACTION_MOVE:
+                if (!isDragging) return true;
+                updateDragPosition(ev.getRawX(), ev.getRawY());
+                return true;
+
+            case MotionEvent.ACTION_UP:
+                cancelHoldTimer();
+                fabBtn.animate().scaleX(1f).scaleY(1f).setDuration(120L).start();
+                if (isDragging) {
+                    int chosen = snappedIdx;
+                    isDragging = false;
+                    snappedIdx = -1;
+                    endTetherVisuals();
+                    if (chosen >= 0 && chosen < currentActions.size()) {
+                        fireConfirmHaptic();
+                        Action act = currentActions.get(chosen);
+                        setOpen(false, true);
+                        if (act.onClick != null) act.onClick.run();
+                    } else {
+                        setOpen(false, true);
+                    }
+                } else {
+                    // Quick tap toggles Orbit normally
+                    float dx = Math.abs(ev.getRawX() - downRawX);
+                    float dy = Math.abs(ev.getRawY() - downRawY);
+                    if (dx < dp(24) && dy < dp(24)) {
+                        v.performHapticFeedback(HapticFeedbackConstants.CLOCK_TICK);
+                        setOpen(!isOpen, true);
+                    }
+                }
+                return true;
+
+            case MotionEvent.ACTION_CANCEL:
+                cancelHoldTimer();
+                fabBtn.animate().scaleX(1f).scaleY(1f).setDuration(120L).start();
+                if (isDragging) {
+                    isDragging = false;
+                    snappedIdx = -1;
+                    endTetherVisuals();
+                    setOpen(false, true);
+                }
+                return true;
+        }
+        return false;
+    }
+
+    private void updateDragPosition(float rawX, float rawY) {
+        root.getLocationOnScreen(rootLoc);
+        float px = rawX - rootLoc[0];
+        float py = rawY - rootLoc[1];
+        float fx = fabBtn.getX() + fabBtn.getWidth() / 2f;
+        float fy = fabBtn.getY() + fabBtn.getHeight() / 2f;
+
+        int bestIdx = -1;
+        float bestDist = dp(SNAP_RADIUS_DP);
+        for (int i = 0; i < currentActions.size(); i++) {
+            float nx = fx + targetTx.get(i);
+            float ny = fy + targetTy.get(i);
+            float d = (float) Math.hypot(px - nx, py - ny);
+            if (d < bestDist) {
+                bestDist = d;
+                bestIdx = i;
+            }
+        }
+
+        if (bestIdx != snappedIdx) {
+            snappedIdx = bestIdx;
+            applySnappedNodeStyles(snappedIdx);
+            if (snappedIdx >= 0) {
+                fabBtn.performHapticFeedback(HapticFeedbackConstants.VIRTUAL_KEY);
+                showDragHint("Release to open " + currentActions.get(snappedIdx).label);
+            } else {
+                showDragHint("Slide onto an icon");
+            }
+        }
+
+        if (snappedIdx >= 0) {
+            float nx = fx + targetTx.get(snappedIdx);
+            float ny = fy + targetTy.get(snappedIdx);
+            tetherView.setActive(true, fx, fy, nx, ny, true);
+        } else {
+            float dragDist = (float) Math.hypot(px - fx, py - fy);
+            if (dragDist > dp(16)) {
+                tetherView.setActive(true, fx, fy, px, py, false);
+            } else {
+                tetherView.setActive(false, fx, fy, px, py, false);
+            }
+        }
+    }
+
+    private void applySnappedNodeStyles(int activeIdx) {
+        int textCol = ContextCompat.getColor(ctx, R.color.cloy_text);
+        int solidCol = ContextCompat.getColor(ctx, R.color.cloy_surface_solid);
+        int borderCol = ContextCompat.getColor(ctx, R.color.cloy_border);
+        int accentCol = CloyTheme.accentColor(ctx);
+
+        for (int i = 0; i < nodeContainers.size(); i++) {
+            FrameLayout circle = nodeContainers.get(i);
+            ImageView iv = (ImageView) circle.getChildAt(0);
+            TextView pill = i < nodeLabels.size() ? nodeLabels.get(i) : null;
+            boolean active = (i == activeIdx);
+            boolean primary = "primary".equals(circle.getTag());
+
+            circle.animate().cancel();
+            if (active) {
+                circle.setBackground(CloyTheme.makeAccentGradientButton(ctx, 21f));
+                iv.setImageTintList(ColorStateList.valueOf(Color.WHITE));
+                circle.animate().scaleX(1.28f).scaleY(1.28f).setDuration(130L)
+                        .setInterpolator(new OvershootInterpolator(1.5f)).start();
+                if (pill != null) pill.setTextColor(accentCol);
+            } else {
+                if (primary) {
+                    circle.setBackground(CloyTheme.makeAccentGradientButton(ctx, 21f));
+                    iv.setImageTintList(ColorStateList.valueOf(Color.WHITE));
+                } else {
+                    GradientDrawable gd = new GradientDrawable();
+                    gd.setShape(GradientDrawable.OVAL);
+                    gd.setColor(solidCol);
+                    gd.setStroke(dp(1), borderCol);
+                    circle.setBackground(gd);
+                    iv.setImageTintList(ColorStateList.valueOf(textCol));
+                }
+                circle.animate().scaleX(1f).scaleY(1f).setDuration(130L).start();
+                if (pill != null) pill.setTextColor(textCol);
+            }
+        }
+    }
+
+    private void showDragHint(String text) {
+        dragHintPill.setText(text);
+        if (dragHintPill.getVisibility() != View.VISIBLE) {
+            dragHintPill.setVisibility(View.VISIBLE);
+            dragHintPill.animate().alpha(1f).setDuration(140L).start();
+        }
+    }
+
+    private void endTetherVisuals() {
+        tetherView.setActive(false, 0f, 0f, 0f, 0f, false);
+        tetherView.setVisibility(View.GONE);
+        dragHintPill.animate().cancel();
+        dragHintPill.setAlpha(0f);
+        dragHintPill.setVisibility(View.GONE);
+    }
+
+    private void cancelHoldTimer() {
+        if (holdRunnable != null) {
+            holdHandler.removeCallbacks(holdRunnable);
+            holdRunnable = null;
+        }
+    }
+
+    private void fireConfirmHaptic() {
+        int code = Build.VERSION.SDK_INT >= Build.VERSION_CODES.R
+                ? HapticFeedbackConstants.CONFIRM
+                : HapticFeedbackConstants.VIRTUAL_KEY;
+        fabBtn.performHapticFeedback(code);
+    }
+
+    /** 02 · Gooey Liquid Tether Canvas View — waist-pinched Aurora/Sunset metaball droplet bridge. */
+    private static final class LiquidTetherView extends View {
+        private final Paint fillPaint = new Paint(Paint.ANTI_ALIAS_FLAG);
+        private final Paint glowPaint = new Paint(Paint.ANTI_ALIAS_FLAG);
+        private final Paint ringPaint = new Paint(Paint.ANTI_ALIAS_FLAG);
+        private final Path path = new Path();
+        private boolean active = false;
+        private boolean snapped = false;
+        private boolean sunset = false;
+        private float fx, fy, tx, ty;
+        private final float density;
+
+        LiquidTetherView(Context ctx) {
+            super(ctx);
+            this.density = ctx.getResources().getDisplayMetrics().density;
+            fillPaint.setStyle(Paint.Style.FILL);
+            glowPaint.setStyle(Paint.Style.FILL);
+            ringPaint.setStyle(Paint.Style.STROKE);
+            ringPaint.setStrokeWidth(2.2f * density);
+        }
+
+        void setSunset(boolean sunset) {
+            this.sunset = sunset;
+            invalidate();
+        }
+
+        void setActive(boolean active, float fx, float fy, float tx, float ty, boolean snapped) {
+            this.active = active;
+            this.fx = fx;
+            this.fy = fy;
+            this.tx = tx;
+            this.ty = ty;
+            this.snapped = snapped;
+            invalidate();
+        }
+
+        @Override
+        protected void onDraw(Canvas canvas) {
+            super.onDraw(canvas);
+            if (!active) return;
+
+            float dx = tx - fx;
+            float dy = ty - fy;
+            float dist = (float) Math.hypot(dx, dy);
+            if (dist < 16f * density) return;
+
+            float ux = dx / dist;
+            float uy = dy / dist;
+            float nx = -uy;
+            float ny = ux;
+
+            float r1 = 22f * density;
+            float r2 = (snapped ? 19f : 11f) * density;
+            float waist = Math.max(3.5f * density, 12f * density - dist * 0.055f);
+            float mx = (fx + tx) * 0.5f;
+            float my = (fy + ty) * 0.5f;
+
+            path.reset();
+            path.moveTo(fx + nx * r1, fy + ny * r1);
+            path.quadTo(mx + nx * waist, my + ny * waist, tx + nx * r2, ty + ny * r2);
+            path.lineTo(tx - nx * r2, ty - ny * r2);
+            path.quadTo(mx - nx * waist, my - ny * waist, fx - nx * r1, fy - ny * r1);
+            path.close();
+
+            int cStart = sunset ? 0xDDF97316 : 0xDD4F46E5;
+            int cMid = sunset ? 0xCCDB2777 : 0xCC0EA5E9;
+            int cEnd = sunset ? 0xDD7C3AED : 0xDD0D9488;
+            LinearGradient grad = new LinearGradient(fx, fy, tx, ty,
+                    new int[]{cStart, cMid, cEnd}, null, Shader.TileMode.CLAMP);
+
+            // Soft outer halo behind the liquid tether
+            glowPaint.setShader(grad);
+            glowPaint.setAlpha(72);
+            canvas.save();
+            canvas.drawPath(path, glowPaint);
+            canvas.restore();
+
+            // Crisp liquid droplet bridge
+            fillPaint.setShader(grad);
+            fillPaint.setAlpha(185);
+            canvas.drawPath(path, fillPaint);
+
+            // Subtle glowing bead at the tip / halo ring when snapped
+            ringPaint.setColor(sunset ? 0xFFDB2777 : 0xFF0EA5E9);
+            ringPaint.setAlpha(snapped ? 210 : 140);
+            canvas.drawCircle(tx, ty, (snapped ? 27f : 10f) * density, ringPaint);
+        }
     }
 
     private void setPulseVisible(boolean show) {

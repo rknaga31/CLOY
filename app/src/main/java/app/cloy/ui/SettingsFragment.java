@@ -42,7 +42,7 @@ import app.cloy.widget.CloyWidgetProvider;
 
 public class SettingsFragment extends Fragment {
     private Prefs prefs;
-    private TextView tvAccountSummary, tvRemindersSummary, tvSigName;
+    private TextView tvAccountSummary, tvRemindersSummary, tvFaqSummary, tvSigName;
     private View pillAurora, pillSunset;
     private TextView tvPillAurora, tvPillSunset, pillLight, pillDark;
     private View cardAppearance, rowRemindersTop, cardFolders, rowDeveloperNote;
@@ -58,6 +58,7 @@ public class SettingsFragment extends Fragment {
 
         tvAccountSummary = v.findViewById(R.id.tvAccountSummary);
         tvRemindersSummary = v.findViewById(R.id.tvRemindersSummary);
+        tvFaqSummary = v.findViewById(R.id.tvFaqSummary);
 
         pillAurora = v.findViewById(R.id.pillAurora);
         pillSunset = v.findViewById(R.id.pillSunset);
@@ -84,6 +85,8 @@ public class SettingsFragment extends Fragment {
         v.findViewById(R.id.rowAccountFolder).setOnClickListener(x -> showAccountSheet());
         v.findViewById(R.id.rowTimetableFolder).setOnClickListener(x -> showTimetableSheet());
         v.findViewById(R.id.rowCloyFolder).setOnClickListener(x -> showCloySheet());
+        v.findViewById(R.id.rowFaq).setOnClickListener(x ->
+                startActivity(new Intent(requireContext(), FaqActivity.class)));
         rowDeveloperNote.setOnClickListener(x ->
                 startActivity(new Intent(requireContext(), app.cloy.devnote.DeveloperNoteActivity.class)));
 
@@ -142,6 +145,11 @@ public class SettingsFragment extends Fragment {
                 ? "On · " + Prefs.formatLeadTime(prefs.getReminderMinutes()) + " before class"
                 : "Off · Tap to manage";
         if (tvRemindersSummary != null) tvRemindersSummary.setText(remText);
+        if (tvFaqSummary != null) {
+            tvFaqSummary.setText(prefs.isFaculty()
+                    ? "Faculty guide · Alerts & attendance"
+                    : "Student guide · SIS, QR & tips");
+        }
 
         // Theme pills
         boolean isSunset = prefs.isSunset();

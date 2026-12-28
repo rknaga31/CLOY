@@ -65,6 +65,10 @@
             android:exported="false" />
 
         <activity
+            android:name=".ui.FaqActivity"
+            android:exported="false" />
+
+        <activity
             android:name=".devnote.DeveloperNoteActivity"
             android:exported="false" />
 

@@ -48,4 +48,25 @@
         <item name="cornerFamily">rounded</item>
         <item name="cornerSize">18dp</item>
     </style>
+
+    <style name="Theme.CLOY.TimePicker" parent="ThemeOverlay.Material3.MaterialTimePicker">
+        <item name="colorPrimary">@color/cloy_accent</item>
+        <item name="colorOnPrimary">@color/cloy_accent_text</item>
+        <item name="colorPrimaryContainer">@color/cloy_accent_soft</item>
+        <item name="colorOnPrimaryContainer">@color/cloy_accent</item>
+        <item name="colorTertiaryContainer">@color/cloy_surface_muted</item>
+        <item name="colorOnTertiaryContainer">@color/cloy_text</item>
+        <item name="colorSurface">@color/cloy_surface_solid</item>
+        <item name="colorSurfaceContainerHigh">@color/cloy_surface_solid</item>
+        <item name="colorSurfaceContainerHighest">@color/cloy_surface_muted</item>
+        <item name="colorOnSurface">@color/cloy_text</item>
+        <item name="colorOnSurfaceVariant">@color/cloy_text_secondary</item>
+        <item name="colorOutline">@color/cloy_border_strong</item>
+        <item name="shapeAppearanceOverlay">@style/Shape.CLOY.TimePicker</item>
+    </style>
+
+    <style name="Shape.CLOY.TimePicker" parent="">
+        <item name="cornerFamily">rounded</item>
+        <item name="cornerSize">24dp</item>
+    </style>
 </resources>

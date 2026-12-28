@@ -208,58 +208,70 @@ public final class OfflineOcrParser {
 
         if (!isFaculty && !res1.isFacultySheet && res1.isPersonalPortal && tableSplitY < Integer.MAX_VALUE && tableSplitY > 120) {
             // --- SIS PORTAL SPLIT-CROP ---
-            // Crop A: Top Grid ONLY (from column header down to tableSplitY - 4), zoomed independently!
-            List<Anchor> rows = findRowAnchors(words1, lines1, oriented.getWidth());
+            // Crop A: Top Grid ONLY (from column header down to tableSplitY - 2), zoomed independently to 2600px!
+            int sidebarX = detectDarkLeftSidebarRightX(oriented);
+            List<Anchor> rows = findStudentRowAnchors(words1, lines1, oriented.getWidth(), sidebarX);
             int topY = 0;
             if (!rows.isEmpty()) {
                 int rStep = computeMedianStep(rows, Math.max(48, oriented.getHeight() / 9));
-                topY = Math.max(0, rows.get(0).pos - (int) (rStep * 1.9f));
+                topY = Math.max(0, rows.get(0).pos - (int) (rStep * 2.4f));
             }
             int botY = Math.min(oriented.getHeight(), tableSplitY - 2);
             if (botY - topY > 100) {
-                Bitmap gridCrop = cropAndUpscale(oriented, 0, topY, oriented.getWidth(), botY, 2400);
+                Bitmap gridCrop = cropAndUpscale(oriented, sidebarX, topY, oriented.getWidth(), botY, 2600);
                 try {
-                    // FIRST: Exact pixel-grid + per-header-cell OCR + majority-vote period timing (Student SIS Portal ONLY!)
-                    List<ParsedSlot> exactGridSlots = parseStudentExactPixelGrid(recognizer, gridCrop);
-                    if (exactGridSlots != null && exactGridSlots.size() >= 3) {
-                        ImageResult exactRes = new ImageResult();
-                        exactRes.isPersonalPortal = true;
-                        exactRes.slots = exactGridSlots;
-                        exactRes.tableRooms.putAll(best.tableRooms);
-                        best = exactRes;
+                    // FIRST: Student SIS Header-Regression Grid Solver (works on faint #EFEFEF borders + Day1..Day5 w/ dates + EXS200 variable heights!)
+                    Bitmap gridGray = applyContrastCopy(gridCrop, 1.25f, true, 14f);
+                    List<OcrToken> gLinesA = Collections.emptyList();
+                    List<OcrToken> gWordsA = Collections.emptyList();
+                    try {
+                        Text gOcrA = Tasks.await(recognizer.process(InputImage.fromBitmap(gridGray, 0)), 30, TimeUnit.SECONDS);
+                        gLinesA = flattenLines(gOcrA);
+                        gWordsA = flattenWords(gOcrA);
+                    } finally {
+                        gridGray.recycle();
+                    }
+
+                    List<ParsedSlot> sisHeaderSlots = parseStudentSisHeaderGrid(recognizer, gridCrop, gLinesA, gWordsA);
+                    if (sisHeaderSlots != null && sisHeaderSlots.size() >= 3) {
+                        ImageResult sisRes = new ImageResult();
+                        sisRes.isPersonalPortal = true;
+                        sisRes.slots = sisHeaderSlots;
+                        sisRes.tableRooms.putAll(best.tableRooms);
+                        best = sisRes;
                     } else {
-                        Bitmap gridGray = applyContrastCopy(gridCrop, 1.25f, true, 16f);
-                        try {
-                            Text gOcrA = Tasks.await(recognizer.process(InputImage.fromBitmap(gridGray, 0)), 30, TimeUnit.SECONDS);
-                            List<OcrToken> gLinesA = flattenLines(gOcrA);
-                            List<OcrToken> gWordsA = flattenWords(gOcrA);
+                        // Fallback 1: Exact dark-border pixel grid
+                        List<ParsedSlot> exactGridSlots = parseStudentExactPixelGrid(recognizer, gridCrop);
+                        if (exactGridSlots != null && exactGridSlots.size() >= 3) {
+                            ImageResult exactRes = new ImageResult();
+                            exactRes.isPersonalPortal = true;
+                            exactRes.slots = exactGridSlots;
+                            exactRes.tableRooms.putAll(best.tableRooms);
+                            best = exactRes;
+                        } else {
+                            // Fallback 2: Standard grayscale + B&W analysis
                             if (!gLinesA.isEmpty()) {
                                 ImageResult gResA = analyzeImage(gLinesA, gWordsA, gridCrop.getWidth(), gridCrop.getHeight(), false);
                                 gResA.isPersonalPortal = true;
                                 if (gResA.slots.size() >= best.slots.size()) {
-                                    // Preserve table rooms from Pass 1
                                     gResA.tableRooms.putAll(best.tableRooms);
                                     best = gResA;
                                 } else {
                                     mergeMissingIntoResult(best, gResA);
                                 }
                             }
-                        } finally {
-                            gridGray.recycle();
-                        }
-
-                        // Pass B crisp B&W on top grid ONLY if we didn't get exact pixel grid
-                        Bitmap gridBw = applyContrastCopy(gridCrop, 2.0f, true, 26f);
-                        try {
-                            Text gOcrB = Tasks.await(recognizer.process(InputImage.fromBitmap(gridBw, 0)), 30, TimeUnit.SECONDS);
-                            List<OcrToken> gLinesB = flattenLines(gOcrB);
-                            List<OcrToken> gWordsB = flattenWords(gOcrB);
-                            if (!gLinesB.isEmpty()) {
-                                ImageResult gResB = analyzeImage(gLinesB, gWordsB, gridCrop.getWidth(), gridCrop.getHeight(), false);
-                                mergeMissingIntoResult(best, gResB);
+                            Bitmap gridBw = applyContrastCopy(gridCrop, 2.0f, true, 26f);
+                            try {
+                                Text gOcrB = Tasks.await(recognizer.process(InputImage.fromBitmap(gridBw, 0)), 30, TimeUnit.SECONDS);
+                                List<OcrToken> gLinesB = flattenLines(gOcrB);
+                                List<OcrToken> gWordsB = flattenWords(gOcrB);
+                                if (!gLinesB.isEmpty()) {
+                                    ImageResult gResB = analyzeImage(gLinesB, gWordsB, gridCrop.getWidth(), gridCrop.getHeight(), false);
+                                    mergeMissingIntoResult(best, gResB);
+                                }
+                            } finally {
+                                gridBw.recycle();
                             }
-                        } finally {
-                            gridBw.recycle();
                         }
                     }
                 } finally {
@@ -270,7 +282,8 @@ public final class OfflineOcrParser {
             // Crop B: Bottom Room Table ONLY
             int tblTop = Math.max(0, tableSplitY - 20);
             if (oriented.getHeight() - tblTop > 100) {
-                Bitmap tblCrop = cropAndUpscale(oriented, 0, tblTop, oriented.getWidth(), oriented.getHeight(), 2200);
+                int tblLeft = detectDarkLeftSidebarRightX(oriented);
+                Bitmap tblCrop = cropAndUpscale(oriented, tblLeft, tblTop, oriented.getWidth(), oriented.getHeight(), 2200);
                 try {
                     Bitmap tblGray = applyContrastCopy(tblCrop, 1.25f, true, 16f);
                     try {
@@ -278,8 +291,9 @@ public final class OfflineOcrParser {
                         List<OcrToken> tLines = flattenLines(tOcr);
                         Map<String, String> tRooms = extractTableRoomsOnly(tLines, tblCrop.getWidth());
                         for (Map.Entry<String, String> e : tRooms.entrySet()) {
-                            if (!best.tableRooms.containsKey(e.getKey()) && !e.getValue().isEmpty()) {
-                                best.tableRooms.put(e.getKey(), e.getValue());
+                            String cleaned = normalizeStudentRoom(e.getValue());
+                            if (!cleaned.isEmpty() && !best.tableRooms.containsKey(e.getKey())) {
+                                best.tableRooms.put(e.getKey(), cleaned);
                             }
                         }
                     } finally {
@@ -294,15 +308,41 @@ public final class OfflineOcrParser {
         }
 
         // --- EXCEL / FACULTY / SINGLE-GRID SHEET: Auto-Crop + Dual-Pass Grayscale & Crisp B&W ---
-        // If Student uploaded a pre-cropped SIS Portal grid without the bottom table, try exact pixel-grid first!
+        // If Student uploaded a pre-cropped SIS Portal grid without the bottom table, run header-regression solver first!
         if (!isFaculty && !res1.isFacultySheet && res1.isPersonalPortal) {
-            List<ParsedSlot> exactCropped = parseStudentExactPixelGrid(recognizer, oriented);
-            if (exactCropped != null && exactCropped.size() >= 3) {
-                ImageResult exactRes = new ImageResult();
-                exactRes.isPersonalPortal = true;
-                exactRes.slots = exactCropped;
-                exactRes.tableRooms.putAll(best.tableRooms);
-                return exactRes;
+            int sidebarX = detectDarkLeftSidebarRightX(oriented);
+            Bitmap croppedGrid = sidebarX > 0
+                    ? cropAndUpscale(oriented, sidebarX, 0, oriented.getWidth(), oriented.getHeight(), 2600)
+                    : cropAndUpscale(oriented, 0, 0, oriented.getWidth(), oriented.getHeight(), 2600);
+            try {
+                Bitmap gGray = applyContrastCopy(croppedGrid, 1.25f, true, 14f);
+                List<OcrToken> gLines = Collections.emptyList();
+                List<OcrToken> gWords = Collections.emptyList();
+                try {
+                    Text gOcr = Tasks.await(recognizer.process(InputImage.fromBitmap(gGray, 0)), 30, TimeUnit.SECONDS);
+                    gLines = flattenLines(gOcr);
+                    gWords = flattenWords(gOcr);
+                } finally {
+                    gGray.recycle();
+                }
+                List<ParsedSlot> sisHeaderCropped = parseStudentSisHeaderGrid(recognizer, croppedGrid, gLines, gWords);
+                if (sisHeaderCropped != null && sisHeaderCropped.size() >= 3) {
+                    ImageResult sisRes = new ImageResult();
+                    sisRes.isPersonalPortal = true;
+                    sisRes.slots = sisHeaderCropped;
+                    sisRes.tableRooms.putAll(best.tableRooms);
+                    return sisRes;
+                }
+                List<ParsedSlot> exactCropped = parseStudentExactPixelGrid(recognizer, croppedGrid);
+                if (exactCropped != null && exactCropped.size() >= 3) {
+                    ImageResult exactRes = new ImageResult();
+                    exactRes.isPersonalPortal = true;
+                    exactRes.slots = exactCropped;
+                    exactRes.tableRooms.putAll(best.tableRooms);
+                    return exactRes;
+                }
+            } finally {
+                if (croppedGrid != oriented) croppedGrid.recycle();
             }
         }
 
@@ -375,7 +415,7 @@ public final class OfflineOcrParser {
     private static int findPortalTableHeaderY(List<OcrToken> lines, List<OcrToken> words,
                                               int imgW, int imgH, boolean skipForFaculty) {
         if (skipForFaculty) return Integer.MAX_VALUE;
-        List<Anchor> initialRows = findRowAnchors(words, lines, imgW);
+        List<Anchor> initialRows = findStudentRowAnchors(words, lines, imgW, 0);
         int lastGridRowY = initialRows.isEmpty() ? -1 : initialRows.get(initialRows.size() - 1).pos;
         Map<Integer, List<OcrToken>> headerRowCandidates = new LinkedHashMap<>();
         int rowBucket = Math.max(24, imgH / 40);
@@ -542,6 +582,25 @@ public final class OfflineOcrParser {
         return "";
     }
 
+    /** Student-only room normalizer: rejects SIS unassigned placeholders (0) and (1) while keeping real rooms. */
+    static String normalizeStudentRoom(String raw) {
+        String r = ClassEntry.normalizeRoom(raw);
+        if (r.isEmpty()) return "";
+        String bare = r.replaceAll("^[\\(\\[]+|[\\)\\]]+$", "").trim();
+        if (bare.matches("^[01]$")) return "";
+        return r;
+    }
+
+    /** Student-only course code extraction with safe OCR lookalike fixes (e.g. 1ED100 -> IED100). */
+    static String extractStudentCourseCode(String raw) {
+        if (raw == null || raw.isEmpty()) return "";
+        String fixed = raw.toUpperCase(Locale.US)
+                .replaceAll("(?<![A-Z0-9])[1L](?=(?:ED|NT|OT|EE|CE|SC)\\d{3})", "I");
+        String code = extractCourseCode(fixed);
+        if (!code.isEmpty()) return code;
+        return extractCourseCode(raw);
+    }
+
     /** Balanced parenthesis extractor so nested strings like "(11405 (Mon); 11311 (Tue))" stay intact. */
     private static String extractFirstBalancedParen(String text) {
         if (text == null) return "";
@@ -557,6 +616,11 @@ public final class OfflineOcrParser {
                     return text.substring(start + 1, i).replaceAll("\\s+", " ").trim();
                 }
             }
+        }
+        // Fallback if OCR clipped final ')' on a tight cell (e.g. "(11405 (Mon); 11311 (Tue)")
+        String tail = text.substring(start + 1).replaceAll("\\s+", " ").trim();
+        if (tail.matches(".*\\d{3,5}.*;.*\\d{3,5}.*")) {
+            return tail.replaceAll("\\)+$", "").trim();
         }
         return "";
     }
@@ -673,14 +737,20 @@ public final class OfflineOcrParser {
         int lastGridRowY = initialRows.isEmpty() ? -1 : initialRows.get(initialRows.size() - 1).pos;
 
         int parenRoomHits = 0;
+        int sisCellPatternHits = 0;
+        int sisHeaderTimeHits = 0;
         Map<Integer, List<OcrToken>> headerRowCandidates = new LinkedHashMap<>();
         int rowBucket = Math.max(24, imgH / 40);
 
         for (OcrToken l : lines) {
             String low = l.text.toLowerCase(Locale.US);
             String paren = extractFirstBalancedParen(l.text);
-            if (!paren.isEmpty() && isValidStudentParenRoom(paren) && !extractCourseCode(l.text).isEmpty()) {
+            if (!paren.isEmpty() && isValidStudentParenRoom(paren) && !extractStudentCourseCode(l.text).isEmpty()) {
                 parenRoomHits++;
+            }
+            if (!paren.isEmpty() && !extractStudentCourseCode(l.text).isEmpty()
+                    && paren.trim().matches("^\\d{1,5}.*$")) {
+                sisCellPatternHits++;
             }
             if (low.contains("registration details")) res.isPersonalPortal = true;
             if (low.contains("periods/week") || low.contains("period/week") || low.contains("periods per week")) {
@@ -699,7 +769,18 @@ public final class OfflineOcrParser {
                 }
             }
         }
-        if (!isFacultyMode && !res.isFacultySheet && parenRoomHits >= 2) {
+        if (!isFacultyMode && !res.isFacultySheet) {
+            for (OcrToken w : words) {
+                if (w.cy() < imgH * 0.45f) {
+                    String norm = normalizeStudentTimeText(w.text);
+                    if (norm.matches(".*\\b(0?[7-9]|1[0-2]|0?[1-6])[:.]00\\b.*")) {
+                        sisHeaderTimeHits++;
+                    }
+                }
+            }
+        }
+        if (!isFacultyMode && !res.isFacultySheet
+                && (parenRoomHits >= 2 || sisCellPatternHits >= 3 || sisHeaderTimeHits >= 4)) {
             res.isPersonalPortal = true;
         }
 
@@ -753,7 +834,9 @@ public final class OfflineOcrParser {
     private static List<ParsedSlot> extractGrid(List<OcrToken> words, List<OcrToken> lines,
                                                 int tableHeaderY, int imgW, int imgH,
                                                 boolean strictFaculty) {
-        List<Anchor> rawRows = findRowAnchors(words, lines, imgW);
+        List<Anchor> rawRows = strictFaculty
+                ? findRowAnchors(words, lines, imgW)
+                : findStudentRowAnchors(words, lines, imgW, 0);
         if (rawRows.isEmpty()) return new ArrayList<>();
 
         int rowStep = computeMedianStep(rawRows, Math.max(48, imgH / 9));
@@ -801,7 +884,11 @@ public final class OfflineOcrParser {
             if (wy < rowBounds[0] || wy > rowBounds[rows.size()]) continue;
             if (wx < colBounds[0] || wx > colBounds[cols.size()]) continue;
 
-            if (parseDayOrder(w.text) > 0) continue;
+            if (strictFaculty) {
+                if (parseDayOrder(w.text) > 0) continue;
+            } else {
+                if (parseStudentDayOrder(w.text) > 0) continue;
+            }
             String low = w.text.toLowerCase(Locale.US).trim();
             if (low.equals("day") || low.equals("time")) continue;
             if (wy < rows.get(0).pos - (int) (rowStep * 0.45f)
@@ -891,12 +978,12 @@ public final class OfflineOcrParser {
                 }
             } else {
                 // STUDENT MODE: pure course code only!
-                s.courseCode = code;
+                s.courseCode = extractStudentCourseCode(fullText);
 
-                // 1) Balanced nested parentheses check with strict (DSB)/(EXSEL)/(SKILL) guard
+                // 1) Balanced nested parentheses check with strict (DSB)/(EXSEL)/(SKILL) guard + (0)/(1) rejection
                 String parenInside = extractFirstBalancedParen(fullText);
                 if (!parenInside.isEmpty() && isValidStudentParenRoom(parenInside)) {
-                    String normalized = ClassEntry.normalizeRoom(parenInside);
+                    String normalized = normalizeStudentRoom(parenInside);
                     if (!normalized.isEmpty()) {
                         s.room = normalized;
                     }
@@ -905,7 +992,7 @@ public final class OfflineOcrParser {
                 // 2) Walk BOTTOM-UP across lines in cell to capture full venue (TPO Lab, 11311, 8205, 8501-A)
                 if (s.room.isEmpty()) {
                     for (int i = cellLineTexts.size() - 1; i >= 0; i--) {
-                        String found = extractVenueFromLine(cellLineTexts.get(i), code, false);
+                        String found = normalizeStudentRoom(extractVenueFromLine(cellLineTexts.get(i), s.courseCode, false));
                         if (!found.isEmpty()) {
                             s.room = found;
                             break;
@@ -1192,8 +1279,8 @@ public final class OfflineOcrParser {
 
         Collections.sort(headerCandidates, Comparator.comparingInt(OcrToken::cx));
         List<List<OcrToken>> colGroups = new ArrayList<>();
-        // Wider cluster threshold keeps stacked/paired "09:00" & "09:50" in the SAME column!
-        int clusterThresh = Math.max(28, imgW / 18);
+        // Tighter cluster threshold keeps narrow 12-column mobile SIS headers (09:00 vs 10:00) separate!
+        int clusterThresh = Math.max(18, imgW / 26);
         for (OcrToken t : headerCandidates) {
             boolean placed = false;
             for (List<OcrToken> g : colGroups) {
@@ -1561,6 +1648,19 @@ public final class OfflineOcrParser {
         int roomLeft = (colFacultyX + colRoomX) / 2;
         int roomRight = colWaX > colRoomX ? (colRoomX + colWaX) / 2 : colRoomX + (colRoomX - colFacultyX) / 2;
 
+        int botBoundBase = 180;
+        if (order.size() >= 2) {
+            List<Integer> gaps = new ArrayList<>();
+            for (int k = 1; k < order.size(); k++) {
+                int g = codeAnchors.get(order.get(k)).cy() - codeAnchors.get(order.get(k - 1)).cy();
+                if (g > 20) gaps.add(g);
+            }
+            if (!gaps.isEmpty()) {
+                Collections.sort(gaps);
+                botBoundBase = Math.max(180, (int) (gaps.get(gaps.size() / 2) * 1.4f));
+            }
+        }
+
         for (int k = 0; k < order.size(); k++) {
             int curIdx = order.get(k);
             OcrToken anchor = codeAnchors.get(curIdx);
@@ -1570,7 +1670,7 @@ public final class OfflineOcrParser {
                     ? (headerBandY > 0 ? headerBandY : anchor.cy() - 45)
                     : (codeAnchors.get(order.get(k - 1)).cy() + anchor.cy()) / 2;
             int botBound = (k == order.size() - 1)
-                    ? anchor.cy() + 180
+                    ? anchor.cy() + botBoundBase
                     : (anchor.cy() + codeAnchors.get(order.get(k + 1)).cy()) / 2;
 
             StringBuilder multiLineRoom = new StringBuilder();
@@ -1611,14 +1711,14 @@ public final class OfflineOcrParser {
         for (ImageResult r : results) {
             if (r.isFacultySheet) detectedFaculty = true;
             for (Map.Entry<String, String> e : r.tableRooms.entrySet()) {
-                String rm = ClassEntry.normalizeRoom(e.getValue());
+                String rm = detectedFaculty ? ClassEntry.normalizeRoom(e.getValue()) : normalizeStudentRoom(e.getValue());
                 String key = normalizeCodeKey(e.getKey());
                 if (!rm.isEmpty() && !key.isEmpty() && !allTableRooms.containsKey(key)) {
                     allTableRooms.put(key, rm);
                 }
             }
             for (ParsedSlot s : r.slots) {
-                s.room = ClassEntry.normalizeRoom(s.room);
+                s.room = detectedFaculty ? ClassEntry.normalizeRoom(s.room) : normalizeStudentRoom(s.room);
             }
         }
 
@@ -1739,26 +1839,59 @@ public final class OfflineOcrParser {
         // Step 2: For every SIS period, map course code -> Excel venue (never drop valid venues).
         for (ParsedSlot s : baseSlots) {
             String cKey = normalizeCodeKey(s.courseCode);
+            s.room = normalizeStudentRoom(s.room);
             if (!s.room.isEmpty() && looksLikeCourseCodeRoom(s.room)) {
                 s.room = "";
             }
             if (s.room.isEmpty()) {
                 String rm = excelByExactSlot.get(s.dayOrder + "_" + s.startHour() + "_" + cKey);
-                if (rm != null) s.room = rm;
+                if (rm != null) s.room = normalizeStudentRoom(rm);
             }
             if (s.room.isEmpty()) {
                 String rm = excelByDayAndCode.get(s.dayOrder + "_" + cKey);
-                if (rm != null) s.room = rm;
+                if (rm != null) s.room = normalizeStudentRoom(rm);
             }
             if (s.room.isEmpty()) {
                 String rm = excelByCode.get(cKey);
-                if (rm != null) s.room = rm;
+                if (rm != null) s.room = normalizeStudentRoom(rm);
             }
-            // Fallback to SIS bottom Room column if present
+            // Fallback to SIS bottom Room column if present (rejecting 0 / 1 placeholders)
             if (s.room.isEmpty()) {
                 String fromTbl = allTableRooms.get(cKey);
-                if (fromTbl != null && !fromTbl.isEmpty() && !looksLikeCourseCodeRoom(fromTbl)) {
-                    s.room = fromTbl;
+                if (fromTbl != null) {
+                    String cleaned = normalizeStudentRoom(fromTbl);
+                    if (!cleaned.isEmpty() && !looksLikeCourseCodeRoom(cleaned)) {
+                        s.room = cleaned;
+                    }
+                }
+            }
+        }
+
+        // Step 2b: Auto-fingerprint 2nd-Year Section (25S01..25S15 + 25-SHIP) when SIS shows (0)/(1)
+        // Only fills STILL-EMPTY rooms — never overrides real SIS rooms or uploaded Excel sheet rooms!
+        List<SecondYearVenueDb.QuerySlot> querySlots = new ArrayList<>(baseSlots.size());
+        Map<String, Integer> dayCodeHourCount = new HashMap<>();
+        for (ParsedSlot s : baseSlots) {
+            querySlots.add(new SecondYearVenueDb.QuerySlot(s.dayOrder, s.startHour(), s.courseCode));
+            String dck = s.dayOrder + "_" + SecondYearVenueDb.baseCode(s.courseCode);
+            dayCodeHourCount.put(dck, dayCodeHourCount.getOrDefault(dck, 0) + 1);
+        }
+        SecondYearVenueDb.SectionMatch matchedSection = SecondYearVenueDb.matchSection(querySlots);
+        if (matchedSection != null) {
+            // Detect whether a slot belongs to a consecutive 2-hour block of the same course (lab)
+            Map<String, List<Integer>> hoursByDayCode = new HashMap<>();
+            for (ParsedSlot s : baseSlots) {
+                String dck = s.dayOrder + "_" + SecondYearVenueDb.baseCode(s.courseCode);
+                hoursByDayCode.computeIfAbsent(dck, k -> new ArrayList<>()).add(s.startHour());
+            }
+            for (ParsedSlot s : baseSlots) {
+                if (!s.room.isEmpty()) continue;
+                String dck = s.dayOrder + "_" + SecondYearVenueDb.baseCode(s.courseCode);
+                List<Integer> hrs = hoursByDayCode.get(dck);
+                boolean isMulti = hrs != null && (hrs.contains(s.startHour() - 1) || hrs.contains(s.startHour() + 1));
+                String dbRoom = SecondYearVenueDb.lookupRoom(matchedSection, s.dayOrder, s.startHour(), s.courseCode, isMulti);
+                if (!dbRoom.isEmpty()) {
+                    s.room = normalizeStudentRoom(dbRoom);
                 }
             }
         }
@@ -1800,14 +1933,16 @@ public final class OfflineOcrParser {
             }
             String dedupKey = s.dayOrder + "_" + s.startHour() + "_" + normalizeCodeKey(code);
             if (!dedup.containsKey(dedupKey)) {
-                String finalRoom = ClassEntry.normalizeRoom(s.room);
+                String finalRoom = normalizeStudentRoom(s.room);
                 if (looksLikeCourseCodeRoom(finalRoom)) {
                     finalRoom = "";
                 }
+                boolean isLab = matchedSection != null
+                        && SecondYearVenueDb.isLabSlot(matchedSection, s.dayOrder, s.startHour(), code);
                 dedup.put(dedupKey, new ClassEntry(
                         s.dayOrder, s.startMin, s.endMin,
                         code, "", "",
-                        finalRoom, false, color
+                        finalRoom, isLab, color
                 ));
             }
         }
@@ -2053,7 +2188,7 @@ public final class OfflineOcrParser {
                 int dayOrder = 0;
                 if (firstPeriodCol > 0) {
                     String dayTxt = ocrSingleCell(recognizer, src, colEdges[0], y1, colEdges[1], y2, 320);
-                    dayOrder = parseDayOrder(dayTxt);
+                    dayOrder = parseStudentDayOrder(dayTxt);
                 }
                 if (dayOrder == 0) {
                     // Stop if we've already captured all 5 day orders and hit a non-day footer row
@@ -2075,7 +2210,7 @@ public final class OfflineOcrParser {
                     String low = cellTxt.toLowerCase(Locale.US);
                     if (low.contains("lunch") || low.equals("l") || low.equals("break")) continue;
 
-                    String code = extractCourseCode(cellTxt);
+                    String code = extractStudentCourseCode(cellTxt);
                     if (code.isEmpty()) continue;
 
                     int startMin = pStart[p];
@@ -2101,12 +2236,12 @@ public final class OfflineOcrParser {
 
                     String paren = extractFirstBalancedParen(cellTxt);
                     if (!paren.isEmpty() && isValidStudentParenRoom(paren)) {
-                        slot.room = ClassEntry.normalizeRoom(paren);
+                        slot.room = normalizeStudentRoom(paren);
                     }
                     if (slot.room.isEmpty()) {
                         String[] lines = cellTxt.split("\\n");
                         for (int li = lines.length - 1; li >= 0; li--) {
-                            String found = extractVenueFromLine(lines[li], code, false);
+                            String found = normalizeStudentRoom(extractVenueFromLine(lines[li], code, false));
                             if (!found.isEmpty()) {
                                 slot.room = found;
                                 break;
@@ -2316,5 +2451,455 @@ public final class OfflineOcrParser {
         } finally {
             prep.recycle();
         }
+    }
+
+    // ============================================================================================
+    // Student SIS Portal ONLY: Faint-Border-Proof Header-Regression + Variable-Row-Height Solver
+    // Never called for Faculty sheets.
+    // ============================================================================================
+
+    private static final Pattern SIS_HEADER_TIME_START_PATTERN =
+            Pattern.compile("(?<!\\d)(0?[7-9]|1[0-2]|0?[1-6])[:.]00(?!\\d)");
+    private static final Pattern SIS_DATE_TOKEN_PATTERN =
+            Pattern.compile("^\\d{2}[-/]?$|^20\\d{2}$");
+
+    /**
+     * Student-only day-order parser supporting:
+     *  - Monday..Friday (with OCR typo tolerance)
+     *  - Day1..Day5 WITH or WITHOUT date suffixes ("Day1 29-12-2026", "Day1\n29-\n12-\n2026", "Day129-", "Dayl")
+     *  - DO 1..5 / Day Order 1..5
+     */
+    static int parseStudentDayOrder(String raw) {
+        if (raw == null || raw.isEmpty()) return 0;
+        String base = parseDayOrder(raw) > 0 ? raw : null;
+        if (base != null) return parseDayOrder(base);
+
+        // Take first line or normalized prefix
+        String firstLine = raw.trim().split("[\\r\\n]+")[0].trim();
+        String norm = firstLine.toLowerCase(Locale.US)
+                .replaceAll("[^a-z0-9/\\- ]", " ")
+                .replaceAll("\\s+", " ").trim();
+
+        // Day1..Day5 / DO 1..5 / Dayl / DayI followed by end, space, or date ("29-12-2026", "04-")
+        Matcher m = Pattern.compile("^(?:do|day\\s*order|day)\\s*([1-5li])(?:$|\\s+(?:\\d{1,2}[-/]?.*)?$|(?=[0-3]\\d[-/]))").matcher(norm);
+        if (m.find()) {
+            String d = m.group(1);
+            if (d.equals("l") || d.equals("i")) return 1;
+            return Integer.parseInt(d);
+        }
+        // OCR typo: "dayl 29-12-2026" or "dayi 29-12-2026"
+        if (norm.matches("^day[li](?:$|\\s+\\d.*)$")) return 1;
+
+        // Prefix check for weekday names inside slightly noisy line ("Monday", "Tuesdav", etc.)
+        Matcher mw = Pattern.compile("^(mon(?:day)?|m0nday|tue(?:s|sday)?|thuesday|wed(?:nesday)?|wcdn[a-z]*|thu(?:r|rs|rsday)?|fri(?:day)?|frlday|fnday|frday)\\b").matcher(norm);
+        if (mw.find()) {
+            String w = mw.group(1);
+            if (w.startsWith("m")) return 1;
+            if (w.startsWith("tu") || w.startsWith("thue")) return 2;
+            if (w.startsWith("w")) return 3;
+            if (w.startsWith("th")) return 4;
+            if (w.startsWith("f")) return 5;
+        }
+        return 0;
+    }
+
+    /** Detects the dark left navigation sidebar in mobile Chrome SIS screenshots (returns 0 if absent). */
+    private static int detectDarkLeftSidebarRightX(Bitmap src) {
+        if (src == null || src.getWidth() < 300 || src.getHeight() < 300) return 0;
+        int w = src.getWidth(), h = src.getHeight();
+        int maxCheck = Math.max(12, Math.round(w * 0.14f));
+        int stepY = Math.max(4, h / 80);
+        int yStart = Math.round(h * 0.18f);
+        int yEnd = Math.round(h * 0.85f);
+        int sidebarEnd = 0;
+        for (int x = 0; x < maxCheck; x++) {
+            long sumL = 0;
+            int cnt = 0;
+            for (int y = yStart; y < yEnd; y += stepY) {
+                int c = src.getPixel(x, y);
+                sumL += (Color.red(c) * 30 + Color.green(c) * 59 + Color.blue(c) * 11) / 100;
+                cnt++;
+            }
+            int avgL = cnt > 0 ? (int) (sumL / cnt) : 255;
+            if (avgL < 95) {
+                sidebarEnd = x + 1;
+            } else {
+                // Stop once we exit the continuous dark sidebar strip
+                break;
+            }
+        }
+        // Real sidebar is at least 2.5% of screen width; ignore thin phone border shadows
+        return sidebarEnd >= w * 0.025f ? Math.min(maxCheck, sidebarEnd + 4) : 0;
+    }
+
+    /** Student-only row anchor finder accepting both Monday..Friday and Day1..Day5 w/ dates. */
+    private static List<Anchor> findStudentRowAnchors(List<OcrToken> words, List<OcrToken> lines, int imgW, int sidebarX) {
+        Map<Integer, Anchor> found = new LinkedHashMap<>();
+        int maxLeftX = sidebarX + (int) ((imgW - sidebarX) * 0.28f);
+
+        for (OcrToken l : lines) {
+            if (l.cx() < sidebarX || l.box.left > maxLeftX) continue;
+            int d = parseStudentDayOrder(l.text);
+            if (d >= 1 && d <= 5 && !found.containsKey(d)) {
+                found.put(d, new Anchor(d, l.box.top, l.cy()));
+            }
+        }
+        if (found.size() < 5) {
+            for (OcrToken w : words) {
+                if (w.cx() < sidebarX || w.box.left > maxLeftX) continue;
+                int d = parseStudentDayOrder(w.text);
+                if (d >= 1 && d <= 5 && !found.containsKey(d)) {
+                    found.put(d, new Anchor(d, w.box.top, w.cy()));
+                }
+            }
+        }
+        // Handle OCR splitting "Day" and "1" into two adjacent horizontal tokens
+        if (found.size() < 5) {
+            for (int i = 0; i < words.size(); i++) {
+                OcrToken w = words.get(i);
+                if (w.cx() < sidebarX || w.box.left > maxLeftX) continue;
+                String low = w.text.toLowerCase(Locale.US).trim();
+                if (!low.equals("day") && !low.equals("do")) continue;
+                for (int j = 0; j < words.size(); j++) {
+                    if (j == i) continue;
+                    OcrToken n = words.get(j);
+                    if (Math.abs(n.cy() - w.cy()) > Math.max(12, w.box.height())) continue;
+                    if (n.box.left < w.box.left || n.box.left > w.box.right + w.box.height() * 2) continue;
+                    String nt = n.text.trim();
+                    if (nt.matches("^[1-5]$")) {
+                        int d = Integer.parseInt(nt);
+                        if (!found.containsKey(d)) {
+                            found.put(d, new Anchor(d, Math.min(w.box.top, n.box.top), (w.cy() + n.cy()) / 2));
+                        }
+                    }
+                }
+            }
+        }
+        List<Anchor> list = new ArrayList<>(found.values());
+        Collections.sort(list, Comparator.comparingInt(a -> a.pos));
+        return list;
+    }
+
+    /** Maps SIS Portal displayed hour (07..12, 01..06) unambiguously to 24-hour clock (7..18). */
+    private static int sisHourTo24(int h) {
+        if (h >= 7 && h <= 12) return h;
+        if (h >= 1 && h <= 6) return h + 12;
+        return -1;
+    }
+
+    /**
+     * Student SIS Header-Regression Grid Solver:
+     *  - Immune to near-invisible #EFEFEF SIS borders
+     *  - Recovers missing/empty 07:00, 08:00, 05:00, 06:00 columns accurately via linear regression
+     *  - Handles Day1..Day5 w/ dates AND variable-height rows (e.g. EXS200 multi-line cells)
+     *  - Assigns words (not merged lines) strictly into exact (row, col) boxes
+     *  - Runs fast per-cell zoomed OCR fallback ONLY on non-blank cells missed by the full-grid pass
+     */
+    private static List<ParsedSlot> parseStudentSisHeaderGrid(TextRecognizer recognizer, Bitmap src,
+                                                              List<OcrToken> preLines, List<OcrToken> preWords) {
+        if (src == null || preWords == null || preWords.isEmpty()) return null;
+        int imgW = src.getWidth();
+        int imgH = src.getHeight();
+        int sidebarX = detectDarkLeftSidebarRightX(src);
+
+        // 1) Collect all HH:00 start-time header tokens inside top 42% of grid image
+        List<int[]> startTimePts = new ArrayList<>(); // [hour24, cx, cy, top, bottom]
+        for (OcrToken w : preWords) {
+            if (w.cx() < sidebarX) continue;
+            if (w.cy() > imgH * 0.42f) continue;
+            String norm = normalizeStudentTimeText(w.text);
+            Matcher m = SIS_HEADER_TIME_START_PATTERN.matcher(norm);
+            if (m.find()) {
+                int h24 = sisHourTo24(Integer.parseInt(m.group(1)));
+                if (h24 >= 7 && h24 <= 18) {
+                    startTimePts.add(new int[]{h24, w.cx(), w.cy(), w.box.top, w.box.bottom});
+                }
+            }
+        }
+        if (startTimePts.size() < 3) return null;
+
+        // 2) Pick the dominant horizontal y-band (drops Chrome status bar clock / stray times)
+        int bandTol = Math.max(22, imgH / 28);
+        List<int[]> bestBand = new ArrayList<>();
+        for (int[] p : startTimePts) {
+            List<int[]> band = new ArrayList<>();
+            for (int[] q : startTimePts) {
+                if (Math.abs(q[2] - p[2]) <= bandTol) band.add(q);
+            }
+            if (band.size() > bestBand.size()) bestBand = band;
+        }
+        if (bestBand.size() < 3) return null;
+
+        // Deduplicate same-hour tokens within the band by keeping median cx
+        Map<Integer, int[]> byHour = new LinkedHashMap<>();
+        int headerBotY = 0;
+        for (int[] p : bestBand) {
+            headerBotY = Math.max(headerBotY, p[4]);
+            if (!byHour.containsKey(p[0])) byHour.put(p[0], p);
+        }
+        List<int[]> uniq = new ArrayList<>(byHour.values());
+        if (uniq.size() < 3) return null;
+
+        // 3) Robust linear regression: cx = x0 + colStep * (hour - 7)
+        List<Float> slopes = new ArrayList<>();
+        float minPlausibleStep = imgW / 18f;
+        float maxPlausibleStep = imgW / 5.5f;
+        for (int i = 0; i < uniq.size(); i++) {
+            for (int j = i + 1; j < uniq.size(); j++) {
+                int dh = uniq.get(j)[0] - uniq.get(i)[0];
+                int dx = uniq.get(j)[1] - uniq.get(i)[1];
+                if (dh == 0) continue;
+                float sl = dx / (float) dh;
+                if (sl >= minPlausibleStep && sl <= maxPlausibleStep) slopes.add(sl);
+            }
+        }
+        if (slopes.isEmpty()) return null;
+        Collections.sort(slopes);
+        float colStep = slopes.get(slopes.size() / 2);
+
+        List<Float> intercepts = new ArrayList<>();
+        for (int[] p : uniq) {
+            intercepts.add(p[1] - colStep * (p[0] - 7));
+        }
+        Collections.sort(intercepts);
+        float x0 = intercepts.get(intercepts.size() / 2);
+
+        int inliers = 0;
+        int minDetHour = 18, maxDetHour = 7;
+        for (int[] p : uniq) {
+            float pred = x0 + colStep * (p[0] - 7);
+            if (Math.abs(p[1] - pred) <= colStep * 0.30f) {
+                inliers++;
+                minDetHour = Math.min(minDetHour, p[0]);
+                maxDetHour = Math.max(maxDetHour, p[0]);
+            }
+        }
+        if (inliers < 3) return null;
+
+        // Determine full visible SIS period column span [colStartHour..colEndHour]
+        // Include 07:00..08:00 if the regressed center fits comfortably to the right of sidebar + Day col
+        int colStartHour = minDetHour;
+        while (colStartHour > 7 && (x0 + colStep * (colStartHour - 1 - 7)) - colStep * 0.48f >= sidebarX + colStep * 0.55f) {
+            colStartHour--;
+        }
+        int colEndHour = maxDetHour;
+        while (colEndHour < 18 && (x0 + colStep * (colEndHour + 1 - 7)) + colStep * 0.42f <= imgW) {
+            colEndHour++;
+        }
+        int numCols = colEndHour - colStartHour + 1;
+        if (numCols < 4) return null;
+
+        int[] colLeft = new int[numCols];
+        int[] colRight = new int[numCols];
+        for (int c = 0; c < numCols; c++) {
+            float cx = x0 + colStep * (colStartHour + c - 7);
+            colLeft[c] = Math.max(sidebarX, Math.round(cx - colStep * 0.50f));
+            colRight[c] = Math.min(imgW, Math.round(cx + colStep * 0.50f));
+        }
+        int dayColRight = colLeft[0];
+
+        // Estimate bottom of stacked header block ("09:00 / AM - / 09:50 / AM")
+        int headerBandEndY = headerBotY;
+        for (OcrToken w : preWords) {
+            if (w.cx() < sidebarX || w.box.top < headerBotY - 12 || w.cy() > headerBotY + colStep * 1.45f) continue;
+            String up = w.text.toUpperCase(Locale.US).trim();
+            if (up.equals("AM") || up.equals("PM") || up.equals("-") || up.contains(":50")) {
+                headerBandEndY = Math.max(headerBandEndY, w.box.bottom);
+            }
+        }
+
+        // 4) Find Day1..Day5 (or Monday..Friday) anchors strictly inside the Day column below the header
+        Map<Integer, int[]> dayAnchorsMap = new LinkedHashMap<>(); // dayOrder -> [topY, cy, botY]
+        for (OcrToken w : preWords) {
+            if (w.cx() < sidebarX || w.cx() >= dayColRight + 6) continue;
+            if (w.cy() <= headerBandEndY - 4) continue;
+            int d = parseStudentDayOrder(w.text);
+            if (d >= 1 && d <= 5 && !dayAnchorsMap.containsKey(d)) {
+                dayAnchorsMap.put(d, new int[]{w.box.top, w.cy(), w.box.bottom});
+            }
+        }
+        if (dayAnchorsMap.size() < 4) {
+            for (OcrToken l : preLines) {
+                if (l.cx() < sidebarX || l.cx() >= dayColRight + 6) continue;
+                if (l.cy() <= headerBandEndY - 4) continue;
+                int d = parseStudentDayOrder(l.text);
+                if (d >= 1 && d <= 5 && !dayAnchorsMap.containsKey(d)) {
+                    dayAnchorsMap.put(d, new int[]{l.box.top, l.cy(), l.box.bottom});
+                }
+            }
+        }
+        // Handle split "Day" + "1" tokens inside Day column
+        if (dayAnchorsMap.size() < 5) {
+            for (int i = 0; i < preWords.size(); i++) {
+                OcrToken w = preWords.get(i);
+                if (w.cx() < sidebarX || w.cx() >= dayColRight + 6 || w.cy() <= headerBandEndY - 4) continue;
+                String low = w.text.toLowerCase(Locale.US).trim();
+                if (!low.equals("day") && !low.equals("do")) continue;
+                for (int j = 0; j < preWords.size(); j++) {
+                    if (j == i) continue;
+                    OcrToken n = preWords.get(j);
+                    if (Math.abs(n.cy() - w.cy()) <= Math.max(12, w.box.height())
+                            && n.box.left >= w.box.left && n.box.left <= w.box.right + w.box.height() * 2
+                            && n.text.trim().matches("^[1-5]$")) {
+                        int d = Integer.parseInt(n.text.trim());
+                        if (!dayAnchorsMap.containsKey(d)) {
+                            dayAnchorsMap.put(d, new int[]{Math.min(w.box.top, n.box.top), (w.cy() + n.cy()) / 2, Math.max(w.box.bottom, n.box.bottom)});
+                        }
+                    }
+                }
+            }
+        }
+        if (dayAnchorsMap.size() < 2) return null;
+
+        // Sort anchors visually top-to-bottom (note: Day1..Day5 are always top-to-bottom in SIS)
+        List<int[]> dayRows = new ArrayList<>(); // [dayOrder, topY, cy, botY]
+        for (Map.Entry<Integer, int[]> e : dayAnchorsMap.entrySet()) {
+            dayRows.add(new int[]{e.getKey(), e.getValue()[0], e.getValue()[1], e.getValue()[2]});
+        }
+        Collections.sort(dayRows, Comparator.comparingInt(a -> a[1]));
+
+        // Compute median row gap for recovery / padding
+        List<Integer> rGaps = new ArrayList<>();
+        for (int i = 1; i < dayRows.size(); i++) {
+            int g = dayRows.get(i)[1] - dayRows.get(i - 1)[1];
+            if (g > 24) rGaps.add(g);
+        }
+        int medRowGap = rGaps.isEmpty() ? Math.max(60, Math.round(colStep * 1.15f))
+                : rGaps.get(rGaps.size() / 2);
+
+        // Recover any single missing Day row (e.g. Day5) via median spacing
+        if (dayRows.size() < 5) {
+            Map<Integer, int[]> byDay = new HashMap<>();
+            for (int[] dr : dayRows) byDay.put(dr[0], dr);
+            int[] first = dayRows.get(0);
+            for (int d = 1; d <= 5; d++) {
+                if (!byDay.containsKey(d)) {
+                    int estTop = first[1] + (d - first[0]) * medRowGap;
+                    if (estTop > headerBandEndY && estTop < imgH - medRowGap * 0.35f) {
+                        dayRows.add(new int[]{d, estTop, estTop + medRowGap / 2, estTop + 20});
+                    }
+                }
+            }
+            Collections.sort(dayRows, Comparator.comparingInt(a -> a[1]));
+        }
+
+        // Detect whether Day labels are TOP-aligned with date sub-lines ("Day1\n29-\n12-\n2026")
+        int dateTokenHits = 0;
+        for (OcrToken w : preWords) {
+            if (w.cx() < sidebarX || w.cx() >= dayColRight + 6 || w.cy() <= headerBandEndY) continue;
+            if (SIS_DATE_TOKEN_PATTERN.matcher(w.text.trim()).matches()) dateTokenHits++;
+        }
+        boolean topAlignedWithDates = dateTokenHits >= 3;
+
+        int numRows = dayRows.size();
+        int[] rowTop = new int[numRows];
+        int[] rowBot = new int[numRows];
+        if (topAlignedWithDates) {
+            int topPad = Math.min(18, Math.max(6, Math.round(medRowGap * 0.11f)));
+            for (int r = 0; r < numRows; r++) {
+                rowTop[r] = Math.max(headerBandEndY - 2, dayRows.get(r)[1] - topPad);
+                if (r + 1 < numRows) {
+                    rowBot[r] = Math.max(rowTop[r] + 24, dayRows.get(r + 1)[1] - topPad);
+                } else {
+                    rowBot[r] = Math.min(imgH, rowTop[r] + Math.round(medRowGap * 1.15f));
+                }
+            }
+        } else {
+            // Single-line Monday..Friday labels are vertically centered in uniform HTML rows
+            for (int r = 0; r < numRows; r++) {
+                if (r == 0) {
+                    rowTop[r] = Math.max(headerBandEndY - 2, dayRows.get(r)[2] - Math.round(medRowGap * 0.52f));
+                } else {
+                    rowTop[r] = (dayRows.get(r - 1)[2] + dayRows.get(r)[2]) / 2;
+                }
+                if (r + 1 < numRows) {
+                    rowBot[r] = (dayRows.get(r)[2] + dayRows.get(r + 1)[2]) / 2;
+                } else {
+                    rowBot[r] = Math.min(imgH, dayRows.get(r)[2] + Math.round(medRowGap * 0.55f));
+                }
+            }
+        }
+
+        // 5) Bucket all words strictly into exact (rowIdx, colIdx) cell boxes!
+        @SuppressWarnings("unchecked")
+        List<OcrToken>[][] cellTokens = new ArrayList[numRows][numCols];
+        for (OcrToken w : preWords) {
+            int wx = w.cx(), wy = w.cy();
+            if (wx < colLeft[0] || wx >= colRight[numCols - 1]) continue;
+            if (wy < rowTop[0] || wy >= rowBot[numRows - 1]) continue;
+
+            int rIdx = -1;
+            for (int r = 0; r < numRows; r++) {
+                if (wy >= rowTop[r] && wy < rowBot[r]) { rIdx = r; break; }
+            }
+            int cIdx = -1;
+            for (int c = 0; c < numCols; c++) {
+                if (wx >= colLeft[c] && wx < colRight[c]) { cIdx = c; break; }
+            }
+            if (rIdx < 0 || cIdx < 0) continue;
+            if (cellTokens[rIdx][cIdx] == null) cellTokens[rIdx][cIdx] = new ArrayList<>();
+            cellTokens[rIdx][cIdx].add(w);
+        }
+
+        // 6) Extract course code + balanced-paren room from each cell (with fast per-cell rescue for missed non-blank cells!)
+        List<ParsedSlot> slots = new ArrayList<>();
+        int rescuedCalls = 0;
+        final int MAX_RESCUE_CELLS = 24;
+
+        for (int r = 0; r < numRows; r++) {
+            int dayOrder = dayRows.get(r)[0];
+            for (int c = 0; c < numCols; c++) {
+                int hour24 = colStartHour + c;
+                String cellText = "";
+                List<OcrToken> tokens = cellTokens[r][c];
+                if (tokens != null && !tokens.isEmpty()) {
+                    List<String> lineTexts = groupWordsIntoLines(tokens);
+                    StringBuilder sb = new StringBuilder();
+                    for (String lt : lineTexts) {
+                        if (sb.length() > 0) sb.append(' ');
+                        sb.append(lt);
+                    }
+                    cellText = sb.toString().trim();
+                }
+
+                String code = extractStudentCourseCode(cellText);
+
+                // Per-cell zoomed OCR rescue if full-grid pass missed a non-blank cell!
+                if (code.isEmpty() && rescuedCalls < MAX_RESCUE_CELLS
+                        && !isCellBlank(src, colLeft[c], rowTop[r], colRight[c], rowBot[r])) {
+                    try {
+                        rescuedCalls++;
+                        String rescued = ocrSingleCell(recognizer, src, colLeft[c], rowTop[r], colRight[c], rowBot[r], 420);
+                        String rc = extractStudentCourseCode(rescued.replace('\n', ' '));
+                        if (!rc.isEmpty()) {
+                            cellText = rescued.replace('\n', ' ').replaceAll("\\s+", " ").trim();
+                            code = rc;
+                        }
+                    } catch (Throwable ignored) {}
+                }
+
+                if (code.isEmpty()) continue;
+                String low = cellText.toLowerCase(Locale.US);
+                if (low.contains("lunch") || low.equals("break")) continue;
+
+                ParsedSlot slot = new ParsedSlot();
+                slot.dayOrder = dayOrder;
+                slot.startMin = hour24 * 60;
+                slot.endMin = hour24 * 60 + 50;
+                slot.courseCode = code;
+
+                String paren = extractFirstBalancedParen(cellText);
+                if (!paren.isEmpty() && isValidStudentParenRoom(paren)) {
+                    slot.room = normalizeStudentRoom(paren);
+                }
+                if (slot.room.isEmpty()) {
+                    String found = normalizeStudentRoom(extractVenueFromLine(cellText, code, false));
+                    if (!found.isEmpty()) slot.room = found;
+                }
+                slots.add(slot);
+            }
+        }
+
+        return slots.size() >= 3 ? slots : null;
     }
 }

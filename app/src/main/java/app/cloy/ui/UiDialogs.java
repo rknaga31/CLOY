@@ -29,9 +29,12 @@ import android.widget.TextView;
 import android.widget.Toast;
 
 import androidx.core.content.ContextCompat;
+import androidx.fragment.app.FragmentActivity;
 
 import com.google.android.material.bottomsheet.BottomSheetDialog;
 import com.google.android.material.dialog.MaterialAlertDialogBuilder;
+import com.google.android.material.timepicker.MaterialTimePicker;
+import com.google.android.material.timepicker.TimeFormat;
 
 import java.util.List;
 
@@ -94,20 +97,20 @@ public final class UiDialogs {
         btnPickStart.setOnClickListener(v -> {
             int h = (chosenStart[0] / 60) % 24;
             int m = chosenStart[0] % 60;
-            new TimePickerDialog(ctx, (picker, hourOfDay, minute) -> {
+            showModernTimePicker(ctx, "Start time", h, m, (hourOfDay, minute) -> {
                 chosenStart[0] = hourOfDay * 60 + minute;
                 tvStartPick.setText(TimeUtil.format12(chosenStart[0]));
                 if (chosenEnd[0] <= chosenStart[0]) {
                     chosenEnd[0] = Math.min(23 * 60 + 59, chosenStart[0] + 50);
                     tvEndPick.setText(TimeUtil.format12(chosenEnd[0]));
                 }
-            }, h, m, false).show();
+            });
         });
 
         btnPickEnd.setOnClickListener(v -> {
             int h = (chosenEnd[0] / 60) % 24;
             int m = chosenEnd[0] % 60;
-            new TimePickerDialog(ctx, (picker, hourOfDay, minute) -> {
+            showModernTimePicker(ctx, "End time", h, m, (hourOfDay, minute) -> {
                 int picked = hourOfDay * 60 + minute;
                 if (picked <= chosenStart[0]) {
                     Toast.makeText(ctx, "End time must be after start time", Toast.LENGTH_SHORT).show();
@@ -115,7 +118,7 @@ public final class UiDialogs {
                 }
                 chosenEnd[0] = picked;
                 tvEndPick.setText(TimeUtil.format12(chosenEnd[0]));
-            }, h, m, false).show();
+            });
         });
 
         MaterialAlertDialogBuilder builder = new MaterialAlertDialogBuilder(ctx, R.style.Theme_CLOY_Dialog)
@@ -154,6 +157,25 @@ public final class UiDialogs {
             builder.setNeutralButton("Delete", (d, w) -> onDelete.onDelete(existing));
         }
         builder.show();
+    }
+
+    private interface OnTimeChosen { void onTime(int hourOfDay, int minute); }
+
+    private static void showModernTimePicker(Context ctx, String title, int hour24, int minute, OnTimeChosen listener) {
+        if (ctx instanceof FragmentActivity) {
+            MaterialTimePicker picker = new MaterialTimePicker.Builder()
+                    .setTimeFormat(TimeFormat.CLOCK_12H)
+                    .setHour(hour24)
+                    .setMinute(minute)
+                    .setInputMode(MaterialTimePicker.INPUT_MODE_CLOCK)
+                    .setTitleText(title)
+                    .setTheme(R.style.Theme_CLOY_TimePicker)
+                    .build();
+            picker.addOnPositiveButtonClickListener(v -> listener.onTime(picker.getHour(), picker.getMinute()));
+            picker.show(((FragmentActivity) ctx).getSupportFragmentManager(), "cloy_time_picker");
+        } else {
+            new TimePickerDialog(ctx, (p, h, m) -> listener.onTime(h, m), hour24, minute, false).show();
+        }
     }
 
     public static void showSetRoomDialog(Context ctx, String courseLabel, OnTextSaved onSave) {

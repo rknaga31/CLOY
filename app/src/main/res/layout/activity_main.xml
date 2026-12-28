@@ -195,6 +195,18 @@
         </LinearLayout>
     </FrameLayout>
 
+    <!-- Top seamless scrim matched strictly to OrbitFabHelper scrim (status bar + Cloy brand bar) -->
+    <View
+        android:id="@+id/topScrimOverlay"
+        android:layout_width="match_parent"
+        android:layout_height="0dp"
+        android:layout_gravity="top"
+        android:alpha="0"
+        android:background="#3D0F172A"
+        android:clickable="true"
+        android:focusable="true"
+        android:visibility="gone" />
+
     <!-- Non-blocking E1 Cosmic Stars & Comets overlay (0% CPU when idle) -->
     <app.cloy.ui.CosmicBurstView
         android:id="@+id/cosmicBurstOverlay"
