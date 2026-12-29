@@ -6,6 +6,7 @@
     android:background="@android:color/transparent">
 
 <ScrollView
+    android:id="@+id/todayScroll"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
     android:fillViewport="true"
@@ -19,7 +20,7 @@
         android:orientation="vertical"
         android:paddingHorizontal="18dp"
         android:paddingTop="8dp"
-        android:paddingBottom="102dp">
+        android:paddingBottom="172dp">
 
         <!-- Greeting Header -->
         <TextView

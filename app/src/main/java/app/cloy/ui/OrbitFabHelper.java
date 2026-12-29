@@ -74,6 +74,7 @@ public final class OrbitFabHelper {
     private Runnable onFirstOpenListener;
     private boolean isOpen = false;
     private boolean whisperActive = false;
+    private boolean scrollTucked = false;
 
     public OrbitFabHelper(@NonNull FrameLayout root, @NonNull List<Action> actions) {
         this.ctx = root.getContext();
@@ -501,8 +502,43 @@ public final class OrbitFabHelper {
         }
     }
 
+    /** Softly tucks the FAB away while scrolling down so room pills stay 100% readable. */
+    public void setScrollTucked(boolean tucked) {
+        if (isOpen || whisperActive || scrollTucked == tucked) return;
+        scrollTucked = tucked;
+        fabBtn.animate().cancel();
+        if (tucked) {
+            fabBtn.setClickable(false);
+            fabBtn.animate()
+                    .translationY(dp(18))
+                    .scaleX(0.72f)
+                    .scaleY(0.72f)
+                    .alpha(0f)
+                    .setDuration(210L)
+                    .setInterpolator(new DecelerateInterpolator())
+                    .start();
+        } else {
+            fabBtn.setClickable(true);
+            fabBtn.animate()
+                    .translationY(0f)
+                    .scaleX(1f)
+                    .scaleY(1f)
+                    .alpha(1f)
+                    .setDuration(230L)
+                    .setInterpolator(new OvershootInterpolator(1.1f))
+                    .start();
+        }
+    }
+
     public void cleanup() {
         if (isOpen) setOpen(false, false);
+        scrollTucked = false;
+        fabBtn.animate().cancel();
+        fabBtn.setTranslationY(0f);
+        fabBtn.setScaleX(1f);
+        fabBtn.setScaleY(1f);
+        fabBtn.setAlpha(1f);
+        fabBtn.setClickable(true);
         setPulseVisible(false);
     }
 

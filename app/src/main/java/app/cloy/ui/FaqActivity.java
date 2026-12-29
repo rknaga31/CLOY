@@ -1,18 +1,29 @@
 package app.cloy.ui;
 
+import android.animation.ObjectAnimator;
+import android.animation.PropertyValuesHolder;
+import android.animation.ValueAnimator;
 import android.content.Intent;
+import android.content.res.Configuration;
 import android.graphics.Color;
 import android.graphics.Typeface;
 import android.graphics.drawable.GradientDrawable;
 import android.net.Uri;
 import android.os.Bundle;
-import android.transition.AutoTransition;
-import android.transition.TransitionManager;
+import android.os.Handler;
+import android.os.Looper;
+import android.text.SpannableStringBuilder;
+import android.text.Spanned;
+import android.text.style.ForegroundColorSpan;
 import android.util.TypedValue;
 import android.view.Gravity;
+import android.view.HapticFeedbackConstants;
 import android.view.View;
 import android.view.ViewGroup;
+import android.view.animation.AccelerateDecelerateInterpolator;
+import android.widget.FrameLayout;
 import android.widget.LinearLayout;
+import android.widget.ScrollView;
 import android.widget.TextView;
 import android.widget.Toast;
 
@@ -26,8 +37,10 @@ import app.cloy.R;
 import app.cloy.data.Prefs;
 
 /**
- * Personalized, calm, tap-to-expand Help & FAQ experience tailored separately
- * for Faculty and Student — zero jargon, 100% offline.
+ * Calm, ChatGPT-style offline Help & FAQ experience tailored separately for
+ * Faculty and Student. Tapping any question elevates it into a soft user bubble
+ * and streams CLOY's answer word-by-word beside a glowing pulsing dot cursor —
+ * 100% offline with zero network calls.
  */
 public class FaqActivity extends AppCompatActivity {
 
@@ -43,12 +56,17 @@ public class FaqActivity extends AppCompatActivity {
         }
     }
 
-    private LinearLayout chipRow;
+    private final Handler handler = new Handler(Looper.getMainLooper());
+    private Runnable thinkRunnable;
+    private Runnable streamRunnable;
+    private View activeBadge;
+    private ObjectAnimator dotPulseAnim;
+
+    private ScrollView faqScroll;
+    private LinearLayout chatStage;
     private LinearLayout listContainer;
     private List<FaqItem> allItems = new ArrayList<>();
-    private String[] categories;
-    private String selectedCategory = "All";
-    private int expandedIndex = 0; // open the very first question gently so users see how it works
+    private int activeIndex = 0;
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
@@ -57,235 +75,357 @@ public class FaqActivity extends AppCompatActivity {
         CloyTheme.applyWindowBackground(this, findViewById(R.id.faqRoot));
 
         boolean isFaculty = new Prefs(this).isFaculty();
+        int accent = CloyTheme.accentColor(this);
 
         findViewById(R.id.btnFaqBack).setOnClickListener(v -> finish());
         TextView roleBadge = findViewById(R.id.tvFaqRoleBadge);
-        TextView tvTitle = findViewById(R.id.tvFaqTitle);
-        TextView tvSub = findViewById(R.id.tvFaqSub);
-        TextView tvStarter = findViewById(R.id.tvStarterEyebrow);
         TextView tvWrite = findViewById(R.id.tvFaqWriteAction);
+        View onlineDot = findViewById(R.id.dotFaqOnline);
         LinearLayout starterSteps = findViewById(R.id.faqStarterSteps);
-        chipRow = findViewById(R.id.faqChipRow);
+        faqScroll = findViewById(R.id.faqScroll);
+        chatStage = findViewById(R.id.faqChatStage);
         listContainer = findViewById(R.id.faqListContainer);
-        if (chipRow.getParent() instanceof View) {
-            ((View) chipRow.getParent()).setVisibility(View.GONE);
-        }
 
-        int accent = CloyTheme.accentColor(this);
         roleBadge.setText(isFaculty ? "Faculty" : "Student");
         roleBadge.setTextColor(accent);
-        tvStarter.setTextColor(accent);
         tvWrite.setTextColor(accent);
 
+        GradientDrawable dotGd = new GradientDrawable();
+        dotGd.setShape(GradientDrawable.OVAL);
+        dotGd.setColor(CloyTheme.isSunset(this)
+                ? Color.parseColor("#FB923C")
+                : Color.parseColor("#2DD4BF"));
+        onlineDot.setBackground(dotGd);
+
         if (isFaculty) {
-            tvTitle.setText("Calm, fast, clear.");
-            tvSub.setText("Your personal guide to teaching days, custom alerts, and 20-second offline attendance.");
-            categories = new String[]{"All"};
             allItems = buildFacultyFaqs();
-            bindStarterSteps(starterSteps, new String[]{
-                    "Upload your single faculty timetable screenshot once.",
-                    "Set your custom alert lead time (10 min up to 3 hr).",
-                    "Tap the bottom-right button anytime to open Attendance."
+            bindStarterChips(starterSteps, new String[]{
+                    "1 · Upload sheet",
+                    "2 · 10m–3hr alert",
+                    "3 · Attendance"
             });
         } else {
-            tvTitle.setText("Simple answers.");
-            tvSub.setText("Everything a first-time student needs to know — in plain language.");
-            categories = new String[]{"All"};
             allItems = buildStudentFaqs();
-            bindStarterSteps(starterSteps, new String[]{
-                    "Snap your SIS screenshot — or scan a classmate's QR in 1 sec.",
-                    "Rename codes like CSE207 to short names once (optional).",
-                    "Tap the bottom-right button to jump anywhere."
+            bindStarterChips(starterSteps, new String[]{
+                    "1 · Snap SIS / QR",
+                    "2 · Rename codes",
+                    "3 · Bento button"
             });
         }
 
         findViewById(R.id.cardFaqFeedback).setOnClickListener(v -> openFeedbackEmail(isFaculty));
 
-        renderChips();
-        renderQuestions(false);
+        renderQuestionList();
+        showChatAnswer(allItems.get(activeIndex), true);
     }
 
-    private void bindStarterSteps(LinearLayout container, String[] steps) {
+    private void bindStarterChips(LinearLayout container, String[] steps) {
         container.removeAllViews();
-        int accent = CloyTheme.accentColor(this);
-        int textCol = ContextCompat.getColor(this, R.color.cloy_text);
+        int textSec = ContextCompat.getColor(this, R.color.cloy_text_secondary);
+        int borderCol = ContextCompat.getColor(this, R.color.cloy_border);
+        int cardCol = ContextCompat.getColor(this, R.color.cloy_surface_solid);
 
         for (int i = 0; i < steps.length; i++) {
-            LinearLayout row = new LinearLayout(this);
-            row.setOrientation(LinearLayout.HORIZONTAL);
-            row.setGravity(Gravity.CENTER_VERTICAL);
-            LinearLayout.LayoutParams rlp = new LinearLayout.LayoutParams(
-                    ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
-            if (i > 0) rlp.topMargin = dp(9);
-            row.setLayoutParams(rlp);
-
-            TextView num = new TextView(this);
-            num.setText(String.valueOf(i + 1));
-            num.setTextSize(TypedValue.COMPLEX_UNIT_SP, 11f);
-            num.setTypeface(null, Typeface.BOLD);
-            num.setTextColor(Color.WHITE);
-            num.setGravity(Gravity.CENTER);
-            num.setBackground(CloyTheme.makeAccentGradientButton(this, 11f));
-            row.addView(num, new LinearLayout.LayoutParams(dp(22), dp(22)));
-
-            TextView tv = new TextView(this);
-            tv.setText(steps[i]);
-            tv.setTextColor(textCol);
-            tv.setTextSize(TypedValue.COMPLEX_UNIT_SP, 12.5f);
-            tv.setLineSpacing(dp(1), 1f);
-            LinearLayout.LayoutParams tlp = new LinearLayout.LayoutParams(
-                    0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f);
-            tlp.setMarginStart(dp(10));
-            row.addView(tv, tlp);
-
-            // Keep unused warning quiet if theme color swaps later
-            if (i == 0) num.setTag(accent);
-            container.addView(row);
-        }
-    }
-
-    private void renderChips() {
-        chipRow.removeAllViews();
-        int textSec = ContextCompat.getColor(this, R.color.cloy_text_secondary);
-        for (int i = 0; i < categories.length; i++) {
-            final String cat = categories[i];
-            boolean active = cat.equals(selectedCategory);
-
             TextView chip = new TextView(this);
-            chip.setText(cat);
-            chip.setTextSize(TypedValue.COMPLEX_UNIT_SP, 12f);
-            chip.setTypeface(null, active ? Typeface.BOLD : Typeface.NORMAL);
-            chip.setPadding(dp(14), dp(7), dp(14), dp(7));
-            chip.setClickable(true);
-            chip.setFocusable(true);
-            if (active) {
-                chip.setBackground(CloyTheme.makeAccentGradientButton(this, 18f));
-                chip.setTextColor(Color.WHITE);
-            } else {
-                chip.setBackgroundResource(R.drawable.bg_card);
-                chip.setTextColor(textSec);
-            }
+            chip.setText(steps[i]);
+            chip.setTextColor(textSec);
+            chip.setTextSize(TypedValue.COMPLEX_UNIT_SP, 11.5f);
+            chip.setTypeface(null, Typeface.BOLD);
+            chip.setPadding(dp(12), dp(6), dp(12), dp(6));
+
+            GradientDrawable gd = new GradientDrawable();
+            gd.setCornerRadius(dp(999));
+            gd.setColor(cardCol);
+            gd.setStroke(dp(1), borderCol);
+            chip.setBackground(gd);
 
             LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(
                     ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT);
-            if (i > 0) lp.setMarginStart(dp(8));
+            if (i > 0) lp.setMarginStart(dp(7));
             chip.setLayoutParams(lp);
-
-            chip.setOnClickListener(v -> {
-                if (!selectedCategory.equals(cat)) {
-                    selectedCategory = cat;
-                    expandedIndex = 0;
-                    renderChips();
-                    renderQuestions(true);
-                }
-            });
-            chipRow.addView(chip);
+            container.addView(chip);
         }
     }
 
-    private void renderQuestions(boolean animate) {
-        if (animate) {
-            AutoTransition tr = new AutoTransition();
-            tr.setDuration(190L);
-            TransitionManager.beginDelayedTransition(listContainer, tr);
-        }
+    private void renderQuestionList() {
         listContainer.removeAllViews();
-
-        List<FaqItem> filtered = new ArrayList<>();
-        for (FaqItem item : allItems) {
-            if ("All".equals(selectedCategory) || item.category.equals(selectedCategory)) {
-                filtered.add(item);
-            }
-        }
-
         int textCol = ContextCompat.getColor(this, R.color.cloy_text);
-        int textSec = ContextCompat.getColor(this, R.color.cloy_text_secondary);
+        int textTert = ContextCompat.getColor(this, R.color.cloy_text_tertiary);
         int borderCol = ContextCompat.getColor(this, R.color.cloy_border);
         int solidCol = ContextCompat.getColor(this, R.color.cloy_surface_solid);
         int accentCol = CloyTheme.accentColor(this);
+        int activeTint = Color.argb(
+                isDarkMode() ? 46 : 22,
+                Color.red(accentCol), Color.green(accentCol), Color.blue(accentCol));
+        int dotActiveCol = CloyTheme.isSunset(this)
+                ? Color.parseColor("#FB923C")
+                : Color.parseColor("#2DD4BF");
 
-        for (int i = 0; i < filtered.size(); i++) {
+        for (int i = 0; i < allItems.size(); i++) {
             final int idx = i;
-            FaqItem item = filtered.get(i);
-            boolean open = (i == expandedIndex);
+            FaqItem item = allItems.get(i);
+            boolean active = (i == activeIndex);
 
-            LinearLayout card = new LinearLayout(this);
-            card.setOrientation(LinearLayout.VERTICAL);
+            LinearLayout row = new LinearLayout(this);
+            row.setOrientation(LinearLayout.HORIZONTAL);
+            row.setGravity(Gravity.CENTER_VERTICAL);
             GradientDrawable gd = new GradientDrawable();
             gd.setCornerRadius(dp(16));
-            gd.setColor(solidCol);
-            gd.setStroke(dp(open ? 1 : 1), open ? accentCol : borderCol);
-            card.setBackground(gd);
-            card.setPadding(dp(15), dp(13), dp(14), dp(13));
-            card.setClickable(true);
-            card.setFocusable(true);
+            gd.setColor(active ? activeTint : solidCol);
+            gd.setStroke(dp(1), active ? accentCol : borderCol);
+            row.setBackground(gd);
+            row.setPadding(dp(13), dp(12), dp(13), dp(12));
+            row.setClickable(true);
+            row.setFocusable(true);
 
-            LinearLayout.LayoutParams clp = new LinearLayout.LayoutParams(
+            LinearLayout.LayoutParams rlp = new LinearLayout.LayoutParams(
                     ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
-            if (i > 0) clp.topMargin = dp(10);
-            card.setLayoutParams(clp);
+            if (i > 0) rlp.topMargin = dp(8);
+            row.setLayoutParams(rlp);
 
-            // Header row: Category hint + Question + +/− indicator
-            LinearLayout head = new LinearLayout(this);
-            head.setOrientation(LinearLayout.HORIZONTAL);
-            head.setGravity(Gravity.CENTER_VERTICAL);
+            View dot = new View(this);
+            GradientDrawable dgd = new GradientDrawable();
+            dgd.setShape(GradientDrawable.OVAL);
+            dgd.setColor(active ? dotActiveCol : textTert);
+            dot.setBackground(dgd);
+            LinearLayout.LayoutParams dlp = new LinearLayout.LayoutParams(dp(7), dp(7));
+            dlp.setMarginEnd(dp(10));
+            row.addView(dot, dlp);
 
             TextView q = new TextView(this);
             q.setText(item.question);
             q.setTextColor(textCol);
-            q.setTextSize(TypedValue.COMPLEX_UNIT_SP, 14f);
+            q.setTextSize(TypedValue.COMPLEX_UNIT_SP, 13.5f);
             q.setTypeface(null, Typeface.BOLD);
             q.setLineSpacing(dp(1), 1f);
             LinearLayout.LayoutParams qlp = new LinearLayout.LayoutParams(
                     0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f);
-            qlp.setMarginEnd(dp(10));
-            head.addView(q, qlp);
+            qlp.setMarginEnd(dp(8));
+            row.addView(q, qlp);
 
-            TextView sign = new TextView(this);
-            sign.setText(open ? "−" : "+");
-            sign.setTextColor(open ? accentCol : textSec);
-            sign.setTextSize(TypedValue.COMPLEX_UNIT_SP, 19f);
-            sign.setTypeface(null, Typeface.BOLD);
-            sign.setGravity(Gravity.CENTER);
-            head.addView(sign, new LinearLayout.LayoutParams(dp(24), dp(24)));
+            TextView chev = new TextView(this);
+            chev.setText("›");
+            chev.setTextColor(active ? accentCol : textTert);
+            chev.setTextSize(TypedValue.COMPLEX_UNIT_SP, 18f);
+            chev.setAlpha(active ? 0.95f : 0.6f);
+            row.addView(chev);
 
-            card.addView(head);
-
-            if (open) {
-                View div = new View(this);
-                div.setBackgroundColor(borderCol);
-                LinearLayout.LayoutParams dlp = new LinearLayout.LayoutParams(
-                        ViewGroup.LayoutParams.MATCH_PARENT, dp(1));
-                dlp.topMargin = dp(10);
-                dlp.bottomMargin = dp(10);
-                card.addView(div, dlp);
-
-                TextView tag = new TextView(this);
-                tag.setText(item.category.toUpperCase());
-                tag.setTextColor(accentCol);
-                tag.setTextSize(TypedValue.COMPLEX_UNIT_SP, 10f);
-                tag.setTypeface(null, Typeface.BOLD);
-                tag.setLetterSpacing(0.06f);
-                card.addView(tag);
-
-                TextView ans = new TextView(this);
-                ans.setText(item.answer);
-                ans.setTextColor(textSec);
-                ans.setTextSize(TypedValue.COMPLEX_UNIT_SP, 13f);
-                ans.setLineSpacing(dp(2), 1.06f);
-                LinearLayout.LayoutParams alp = new LinearLayout.LayoutParams(
-                        ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
-                alp.topMargin = dp(4);
-                card.addView(ans, alp);
-            }
-
-            card.setOnClickListener(v -> {
-                expandedIndex = (expandedIndex == idx) ? -1 : idx;
-                renderQuestions(true);
+            row.setOnClickListener(v -> {
+                v.performHapticFeedback(HapticFeedbackConstants.CLOCK_TICK);
+                activeIndex = idx;
+                renderQuestionList();
+                showChatAnswer(item, true);
+                if (faqScroll != null) {
+                    faqScroll.post(() -> faqScroll.smoothScrollTo(0, 0));
+                }
             });
 
-            listContainer.addView(card);
+            listContainer.addView(row);
         }
+    }
+
+    private void showChatAnswer(FaqItem item, boolean stream) {
+        stopStream();
+        chatStage.removeAllViews();
+
+        int textCol = ContextCompat.getColor(this, R.color.cloy_text);
+        int textTert = ContextCompat.getColor(this, R.color.cloy_text_tertiary);
+        int accentCol = CloyTheme.accentColor(this);
+        boolean dark = isDarkMode();
+
+        // 1. Right-aligned soft user question bubble
+        LinearLayout userRow = new LinearLayout(this);
+        userRow.setOrientation(LinearLayout.HORIZONTAL);
+        userRow.setGravity(Gravity.END);
+        LinearLayout.LayoutParams urlp = new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+        urlp.bottomMargin = dp(12);
+        userRow.setLayoutParams(urlp);
+
+        TextView userBubble = new TextView(this);
+        userBubble.setText(item.question);
+        userBubble.setTextColor(textCol);
+        userBubble.setTextSize(TypedValue.COMPLEX_UNIT_SP, 13.5f);
+        userBubble.setTypeface(null, Typeface.BOLD);
+        userBubble.setLineSpacing(dp(1), 1.05f);
+        userBubble.setMaxWidth(Math.round(getResources().getDisplayMetrics().widthPixels * 0.78f));
+        userBubble.setPadding(dp(14), dp(10), dp(14), dp(10));
+
+        GradientDrawable bubbleBg = new GradientDrawable();
+        float r = dp(16);
+        float rTail = dp(5);
+        bubbleBg.setCornerRadii(new float[]{r, r, rTail, rTail, r, r, r, r});
+        bubbleBg.setColor(Color.argb(
+                dark ? 58 : 26,
+                Color.red(accentCol), Color.green(accentCol), Color.blue(accentCol)));
+        userBubble.setBackground(bubbleBg);
+        userRow.addView(userBubble);
+
+        userRow.setAlpha(0f);
+        userRow.setTranslationY(dp(6));
+        chatStage.addView(userRow);
+        userRow.animate().alpha(1f).translationY(0f).setDuration(200L).start();
+
+        // 2. Left-aligned CLOY glowing dot badge + streaming answer body
+        LinearLayout botRow = new LinearLayout(this);
+        botRow.setOrientation(LinearLayout.HORIZONTAL);
+        botRow.setGravity(Gravity.TOP);
+
+        FrameLayout badge = new FrameLayout(this);
+        GradientDrawable badgeBg = new GradientDrawable(
+                GradientDrawable.Orientation.TL_BR,
+                CloyTheme.isSunset(this)
+                        ? new int[]{Color.parseColor("#FB923C"), Color.parseColor("#DB2777")}
+                        : new int[]{Color.parseColor("#6366F1"), Color.parseColor("#14B8A6")});
+        badgeBg.setShape(GradientDrawable.OVAL);
+        badge.setBackground(badgeBg);
+
+        View coreDot = new View(this);
+        GradientDrawable coreBg = new GradientDrawable();
+        coreBg.setShape(GradientDrawable.OVAL);
+        coreBg.setColor(Color.WHITE);
+        coreDot.setBackground(coreBg);
+        badge.addView(coreDot, new FrameLayout.LayoutParams(dp(7), dp(7), Gravity.CENTER));
+
+        LinearLayout.LayoutParams blp = new LinearLayout.LayoutParams(dp(22), dp(22));
+        blp.topMargin = dp(2);
+        blp.setMarginEnd(dp(10));
+        botRow.addView(badge, blp);
+
+        LinearLayout body = new LinearLayout(this);
+        body.setOrientation(LinearLayout.VERTICAL);
+        body.setLayoutParams(new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
+
+        // Meta header: CATEGORY · Thinking… / Answering… / Answered offline · 0 KB
+        LinearLayout metaRow = new LinearLayout(this);
+        metaRow.setOrientation(LinearLayout.HORIZONTAL);
+        metaRow.setGravity(Gravity.CENTER_VERTICAL);
+
+        TextView catTv = new TextView(this);
+        catTv.setText(item.category.toUpperCase());
+        catTv.setTextColor(accentCol);
+        catTv.setTextSize(TypedValue.COMPLEX_UNIT_SP, 10f);
+        catTv.setTypeface(null, Typeface.BOLD);
+        catTv.setLetterSpacing(0.08f);
+        metaRow.addView(catTv);
+
+        TextView statusTv = new TextView(this);
+        statusTv.setText("  ·  Thinking…");
+        statusTv.setTextColor(textTert);
+        statusTv.setTextSize(TypedValue.COMPLEX_UNIT_SP, 10.5f);
+        metaRow.addView(statusTv);
+
+        body.addView(metaRow);
+
+        // Answer text with live ChatGPT ● dot cursor
+        TextView ansTv = new TextView(this);
+        ansTv.setTextColor(textCol);
+        ansTv.setTextSize(TypedValue.COMPLEX_UNIT_SP, 13.5f);
+        ansTv.setLineSpacing(dp(3), 1.12f);
+        LinearLayout.LayoutParams alp = new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+        alp.topMargin = dp(5);
+        body.addView(ansTv, alp);
+
+        botRow.addView(body);
+        botRow.setAlpha(0f);
+        botRow.setTranslationY(dp(6));
+        chatStage.addView(botRow);
+        botRow.animate().alpha(1f).translationY(0f).setDuration(220L).start();
+
+        // Tap the answer to replay the stream gently anytime
+        botRow.setOnClickListener(v -> {
+            v.performHapticFeedback(HapticFeedbackConstants.CLOCK_TICK);
+            showChatAnswer(item, true);
+        });
+
+        if (!stream) {
+            ansTv.setText(item.answer);
+            statusTv.setText("  ·  Instant offline");
+            return;
+        }
+
+        // Start gentle pulsing animation on the glowing dot badge while thinking & streaming
+        activeBadge = badge;
+        dotPulseAnim = ObjectAnimator.ofPropertyValuesHolder(
+                badge,
+                PropertyValuesHolder.ofFloat(View.SCALE_X, 0.90f, 1.14f),
+                PropertyValuesHolder.ofFloat(View.SCALE_Y, 0.90f, 1.14f));
+        dotPulseAnim.setDuration(420L);
+        dotPulseAnim.setRepeatMode(ValueAnimator.REVERSE);
+        dotPulseAnim.setRepeatCount(ValueAnimator.INFINITE);
+        dotPulseAnim.setInterpolator(new AccelerateDecelerateInterpolator());
+        dotPulseAnim.start();
+
+        // Thinking dot beat
+        ansTv.setText(withCursorDot("", accentCol));
+        final String[] words = item.answer.split(" ");
+        final int[] wordIdx = {0};
+
+        thinkRunnable = () -> {
+            statusTv.setText("  ·  Answering…");
+            streamRunnable = new Runnable() {
+                @Override
+                public void run() {
+                    if (isFinishing() || isDestroyed()) return;
+                    wordIdx[0]++;
+                    StringBuilder sb = new StringBuilder();
+                    for (int k = 0; k < wordIdx[0] && k < words.length; k++) {
+                        if (k > 0) sb.append(' ');
+                        sb.append(words[k]);
+                    }
+                    if (wordIdx[0] < words.length) {
+                        ansTv.setText(withCursorDot(sb.toString(), accentCol));
+                        handler.postDelayed(this, 46L);
+                    } else {
+                        ansTv.setText(item.answer);
+                        statusTv.setText("  ·  Answered offline · 0 KB");
+                        stopPulse();
+                    }
+                }
+            };
+            handler.post(streamRunnable);
+        };
+        handler.postDelayed(thinkRunnable, 260L);
+    }
+
+    private CharSequence withCursorDot(String text, int accentCol) {
+        SpannableStringBuilder ssb = new SpannableStringBuilder(text);
+        if (!text.isEmpty()) ssb.append(" ");
+        int start = ssb.length();
+        ssb.append("●");
+        ssb.setSpan(new ForegroundColorSpan(accentCol), start, ssb.length(),
+                Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);
+        return ssb;
+    }
+
+    private void stopPulse() {
+        if (dotPulseAnim != null) {
+            dotPulseAnim.cancel();
+            dotPulseAnim = null;
+        }
+        if (activeBadge != null) {
+            activeBadge.setScaleX(1f);
+            activeBadge.setScaleY(1f);
+        }
+    }
+
+    private void stopStream() {
+        if (thinkRunnable != null) {
+            handler.removeCallbacks(thinkRunnable);
+            thinkRunnable = null;
+        }
+        if (streamRunnable != null) {
+            handler.removeCallbacks(streamRunnable);
+            streamRunnable = null;
+        }
+        stopPulse();
+    }
+
+    @Override
+    protected void onDestroy() {
+        stopStream();
+        super.onDestroy();
     }
 
     private List<FaqItem> buildStudentFaqs() {
@@ -301,7 +441,7 @@ public class FaqActivity extends AppCompatActivity {
                 "Battery saver pauses background apps. Open Settings → Reminders → Battery → Unrestricted, allow On-time alerts, and tap Send test alert."));
         list.add(new FaqItem("Schedule",
                 "A class was cancelled or Day Order changed — what now?",
-                "Tap a class card to skip just that session, mute today on Today, or open Calendar → Edit Day when the college swaps a Day Order."));
+                "Long-press a class card to skip just that session, mute today on Today, or open Calendar → Edit Day when the college swaps a Day Order."));
         list.add(new FaqItem("Names",
                 "Can I rename CSE207 to DBMS?",
                 "Yes. Open Timetable → Edit subject names. Your short names show everywhere and carry over when you share your QR code."));
@@ -338,6 +478,11 @@ public class FaqActivity extends AppCompatActivity {
         } catch (Exception e) {
             Toast.makeText(this, "Email: " + IntroActivity.FEEDBACK_EMAIL, Toast.LENGTH_LONG).show();
         }
+    }
+
+    private boolean isDarkMode() {
+        return (getResources().getConfiguration().uiMode
+                & Configuration.UI_MODE_NIGHT_MASK) == Configuration.UI_MODE_NIGHT_YES;
     }
 
     private int dp(int v) {

@@ -157,6 +157,23 @@ public class TodayFragment extends Fragment {
             if (!p.isBentoNudgeSeen()) p.setBentoNudgeSeen(true);
             if (!activeNudgeSlotKey.isEmpty()) p.setAttNudgeDismissedKey(activeNudgeSlotKey);
         });
+
+        android.widget.ScrollView todayScroll = v.findViewById(R.id.todayScroll);
+        if (todayScroll != null) {
+            final int scrollThresh = UiDialogs.dp(requireContext(), 4);
+            final int topZone = UiDialogs.dp(requireContext(), 20);
+            todayScroll.setOnScrollChangeListener((sv, scrollX, scrollY, oldX, oldY) -> {
+                if (orbitFab == null) return;
+                boolean atBottom = !todayScroll.canScrollVertically(1);
+                if (atBottom || scrollY <= topZone) {
+                    orbitFab.setScrollTucked(false);
+                } else if (scrollY - oldY > scrollThresh) {
+                    orbitFab.setScrollTucked(true);
+                } else if (oldY - scrollY > scrollThresh) {
+                    orbitFab.setScrollTucked(false);
+                }
+            });
+        }
         v.findViewById(R.id.btnUploadNow).setOnClickListener(x ->
                 startActivity(new Intent(requireContext(), ImportActivity.class)));
         v.findViewById(R.id.btnAddNow).setOnClickListener(x ->
